@@ -468,6 +468,10 @@
   @media (min-width: 48rem) { .dock-word { font-size: 1.05rem; } }
   @media (max-width: 47.99rem) { .dock-word { font-size: 0.78rem; } }
 
+  .cal-add { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.8rem; margin-top: 0.35rem; font-size: 0.74rem; }
+  .cal-add .cal-lbl { color: var(--text-3); }
+  .cal-add a { color: var(--text-2); text-decoration: none; border-bottom: 1px solid var(--line-strong); }
+  .cal-add a:hover { color: var(--accent); border-color: var(--accent); }
   .row-more {
     appearance: none; background: none; border: 0; padding: 0.3rem 0; margin-top: 0.4rem;
     font: inherit; font-size: 0.76rem; color: var(--text-3); cursor: pointer;
@@ -1055,6 +1059,8 @@
       act = el("span", "row-btn off", "신청 준비 중");
     }
     body.appendChild(act);
+    var ccal = buildCal(ev);
+    if (ccal) body.appendChild(ccal);
     cover.appendChild(body);
     return cover;
   }
@@ -1068,6 +1074,78 @@
     if (!up.length) { box.hidden = true; return; }
     box.hidden = false;
     sortByDate(up).forEach(function (ev) { box.appendChild(renderCover(ev)); });
+  }
+
+
+  /* ---------------- 캘린더에 추가 ----------------
+     '7pm', '1:30pm', '1PM - 3PM', '1-5pm', '점심' 같은 표기를 읽는다. 못 읽으면 종일 일정. */
+  function parseTimes(t) {
+    t = String(t || "").toLowerCase().replace(/\s+/g, "");
+    if (/점심/.test(t)) return { sh: 12, sm: 0, eh: 14, em: 0 };
+    var m = t.match(/^(\d{1,2})(?::(\d{2}))?(am|pm)?(?:[-~](\d{1,2})(?::(\d{2}))?(am|pm)?)?/);
+    if (!m) return null;
+    function h24(h, ap) { h = +h; if (ap === "pm" && h < 12) h += 12; if (ap === "am" && h === 12) h = 0; return h; }
+    var endAp = m[6] || m[3];
+    var startAp = m[3] || endAp;
+    if (!startAp) return null;
+    var sh = h24(m[1], startAp), sm = +(m[2] || 0);
+    var eh, em;
+    if (m[4]) { eh = h24(m[4], endAp); em = +(m[5] || 0); if (eh < sh) eh += 12; }
+    else { eh = sh + 2; em = sm; }
+    return { sh: sh, sm: sm, eh: eh, em: em };
+  }
+  function calDates(ev) {
+    var p = String(ev.date || "").split("-");
+    var times = parseTimes(ev.time);
+    function z(n) { return (n < 10 ? "0" : "") + n; }
+    if (!times) {
+      var d0 = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])), d1 = new Date(d0.getTime() + 86400000);
+      function ymd(d) { return d.getUTCFullYear() + z(d.getUTCMonth() + 1) + z(d.getUTCDate()); }
+      return { allDay: true, start: ymd(d0), end: ymd(d1) };
+    }
+    /* 한국시간을 UTC 로 바꿔 둔다(KST = UTC+9). */
+    function utc(h, mi) {
+      var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2], h - 9, mi));
+      return d.getUTCFullYear() + z(d.getUTCMonth() + 1) + z(d.getUTCDate()) + "T" + z(d.getUTCHours()) + z(d.getUTCMinutes()) + "00Z";
+    }
+    return { allDay: false, start: utc(times.sh, times.sm), end: utc(times.eh, times.em) };
+  }
+  function calDetails(ev) {
+    return [ev.host ? "호스트: " + ev.host : "", ev.fee ? "회비: " + ev.fee : "", ev.note || "",
+      "SEOUL YOUTH CLUB · " + location.href.split("#")[0]].filter(Boolean).join("\n");
+  }
+  function googleCalUrl(ev) {
+    var d = calDates(ev);
+    return "https://calendar.google.com/calendar/render?action=TEMPLATE" +
+      "&text=" + encodeURIComponent(ev.title || "") +
+      "&dates=" + d.start + "/" + d.end +
+      "&details=" + encodeURIComponent(calDetails(ev)) +
+      (ev.place ? "&location=" + encodeURIComponent(ev.place) : "");
+  }
+  function icsEscape(v) { return String(v || "").replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n"); }
+  function icsUrl(ev) {
+    var d = calDates(ev);
+    var lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SEOUL YOUTH CLUB//Events//KO", "BEGIN:VEVENT",
+      "UID:" + ev.id + "@seoulyouthclub",
+      "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, ""),
+      d.allDay ? "DTSTART;VALUE=DATE:" + d.start : "DTSTART:" + d.start,
+      d.allDay ? "DTEND;VALUE=DATE:" + d.end : "DTEND:" + d.end,
+      "SUMMARY:" + icsEscape(ev.title),
+      ev.place ? "LOCATION:" + icsEscape(ev.place) : "",
+      "DESCRIPTION:" + icsEscape(calDetails(ev)),
+      "BEGIN:VALARM", "TRIGGER:-P1D", "ACTION:DISPLAY", "DESCRIPTION:" + icsEscape(ev.title), "END:VALARM",
+      "END:VEVENT", "END:VCALENDAR"].filter(Boolean);
+    return "data:text/calendar;charset=utf-8," + encodeURIComponent(lines.join("\r\n"));
+  }
+  /* 지난 모임·마감 모임에는 붙이지 않는다. */
+  function buildCal(ev) {
+    if (daysUntil(ev.date) < 0) return null;
+    var box = el("div", "cal-add");
+    box.appendChild(el("span", "cal-lbl", "캘린더에 추가"));
+    var g = el("a", null, "Google"); g.href = googleCalUrl(ev); g.target = "_blank"; g.rel = "noopener noreferrer";
+    var a = el("a", null, "Apple · Outlook"); a.href = icsUrl(ev); a.setAttribute("download", (ev.id || "event") + ".ics");
+    box.appendChild(g); box.appendChild(a);
+    return box;
   }
 
   var MONTH_NAMES = ["JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"];
@@ -1132,6 +1210,8 @@
       }
       if (r.waiting.length) tt.appendChild(el("div", "row-meta", "대기 " + r.waiting.length + "명"));
       if (extra) tt.appendChild(toggleButton(extra, "row-more"));
+      var cal = status !== "closed" ? buildCal(ev) : null;
+      if (cal) tt.appendChild(cal);
     }
     main.appendChild(tt);
 
