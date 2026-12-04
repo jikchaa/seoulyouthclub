@@ -373,13 +373,10 @@
             <span class="help">3:4로 잘라서 1200px, JPEG로 저장합니다. 게시할 때 저장소에 함께 올라갑니다.</span>
           </div>
 
-          <div class="field wide" id="attendField">
-            <label for="f_attendInput">참석자 <span class="opt">카톡에서 받은 사람</span></label>
-            <div class="chips-box" id="chipsBox">
-              <span id="chips"></span>
-              <input id="f_attendInput" placeholder="이름 입력 후 Enter" aria-label="참석자 추가" />
-            </div>
-            <span class="help">Enter 또는 쉼표로 추가, Backspace로 마지막 사람 삭제. 페이지에서 신청한 사람은 이 뒤에 자동으로 붙습니다.</span>
+          <div class="field" id="attendField">
+            <label for="f_taken">카톡 확정 인원 <span class="opt">숫자</span></label>
+            <input id="f_taken" inputmode="numeric" placeholder="0" />
+            <span class="help">공개 파일에는 인원수만 저장합니다. 참석자 이름은 비공개 참석 DB(Index 관리자)에서 관리합니다. 페이지에서 신청한 사람은 이 숫자 뒤에 자동으로 붙습니다.</span>
           </div>
 
           <details class="more" id="more">
@@ -570,8 +567,14 @@
   /* ---------------- 파생 ---------------- */
 
   function norm(a) { return typeof a === "string" ? { name: a } : a; }
+  /* 카톡 확정 인원(숫자). 예전 형식(attendees 이름 목록)이면 개수를 쓴다. */
+  function takenOf(ev) {
+    return typeof ev.taken === "number" ? ev.taken : (ev.attendees || []).length;
+  }
   function allNames(ev) {
-    return (ev.attendees || []).map(norm).concat((state.signups[ev.id] || []).map(norm));
+    var out = [];
+    for (var i = 0; i < takenOf(ev); i++) out.push({ name: "", pre: true });
+    return out.concat((state.signups[ev.id] || []).map(norm));
   }
   function roster(ev) {
     if (ev.kind === "open") return { going: [], waiting: [] };
@@ -807,65 +810,10 @@
     renderPoster(ev); afterChange();
   });
 
-  /* ---------------- 참석자 칩 ---------------- */
+  /* ---------------- 카톡 확정 인원 ---------------- */
 
-  var chips = document.getElementById("chips");
-  var attendInput = document.getElementById("f_attendInput");
-
-  function renderChips(ev) {
-    chips.textContent = "";
-    (ev.attendees || []).forEach(function (a, i) {
-      var name = norm(a).name;
-      var on = !!norm(a).verified;
-      var chip = el("span", "chip" + (on ? " is-verified" : ""));
-      chip.appendChild(el("span", "n", String(i + 1)));
-      chip.appendChild(document.createTextNode(name));
-
-      /* 카톡 명단에는 번호가 없어 명부와 자동으로 맞출 수 없다. 관리자가 직접 켠다. */
-      var v = el("button", "vt", "✓"); v.type = "button";
-      v.setAttribute("aria-pressed", String(on));
-      v.setAttribute("aria-label", name + (on ? " 인증 해제" : " 인증"));
-      v.title = on ? "YCLB Index 인증됨 — 누르면 해제" : "YCLB Index 인증 표시";
-      v.addEventListener("click", function () {
-        ev.attendees[i] = on ? name : { name: name, verified: true };
-        renderChips(ev); afterChange();
-      });
-      chip.appendChild(v);
-
-      var x = el("button", null, "×"); x.type = "button";
-      x.setAttribute("aria-label", name + " 빼기");
-      x.addEventListener("click", function () {
-        ev.attendees.splice(i, 1); renderChips(ev); afterChange();
-      });
-      chip.appendChild(x);
-      chips.appendChild(chip);
-    });
-  }
-
-  function commitNames(ev, raw) {
-    var added = String(raw || "").split(/[,\n]/).map(function (s) { return s.trim(); }).filter(Boolean);
-    if (!added.length) return false;
-    ev.attendees = (ev.attendees || []).concat(added);
-    renderChips(ev); afterChange();
-    return true;
-  }
-
-  attendInput.addEventListener("keydown", function (e) {
-    var ev = findEvent(selectedId); if (!ev) return;
-    if (e.key === "Enter" || e.key === ",") {
-      e.preventDefault();
-      if (commitNames(ev, attendInput.value)) attendInput.value = "";
-    } else if (e.key === "Backspace" && !attendInput.value && (ev.attendees || []).length) {
-      e.preventDefault(); ev.attendees.pop(); renderChips(ev); afterChange();
-    }
-  });
-  attendInput.addEventListener("blur", function () {
-    var ev = findEvent(selectedId);
-    if (ev && commitNames(ev, attendInput.value)) attendInput.value = "";
-  });
-  document.getElementById("chipsBox").addEventListener("click", function (e) {
-    if (e.target === e.currentTarget || e.target === chips) attendInput.focus();
-  });
+  var takenInput = document.getElementById("f_taken");
+  function renderChips(ev) { takenInput.value = takenOf(ev) ? String(takenOf(ev)) : ""; }
 
   /* ---------------- 폼 ---------------- */
 
@@ -927,7 +875,6 @@
     document.getElementById("more").open = !!(ev.capacity || ev.capacityText || ev.fee ||
       ev.address || ev.placeUrl || (ev.links && ev.links.length) || (ev.status && ev.status !== "auto"));
 
-    attendInput.value = "";
     applyKind(ev);
     renderChips(ev); renderPoster(ev); renderSignups(ev);
     renderList(); renderKakao();
@@ -961,7 +908,9 @@
       .split(",").map(function (x) { return x.trim(); }).filter(Boolean);
     if (orgs.length && kind === "event") ev.orgs = orgs; else delete ev.orgs;
 
-    if (!ev.attendees) ev.attendees = [];
+    var tk = parseInt(String(takenInput.value || "").replace(/[^0-9]/g, ""), 10);
+    ev.taken = isNaN(tk) ? 0 : tk;
+    delete ev.attendees;   /* 이름은 공개 파일에 남기지 않는다 */
   }
 
   function afterChange() {
@@ -998,7 +947,7 @@
     document.getElementById("signupsCount").textContent = rows.length + "명";
     table.textContent = "";
 
-    var seed = (ev.attendees || []).length;
+    var seed = takenOf(ev);
     var head = document.createElement("tr");
     ["#", "이름", "뒷자리", "카카오톡 닉네임", "인증", "접수"].forEach(function (h) { head.appendChild(el("th", null, h)); });
     table.appendChild(head);
@@ -1041,10 +990,13 @@
         if (orgs.length) lines.push("참석 소속: " + orgs.join(", "));
       } else {
         if (r.going.length) {
-          lines.push("참석: " + r.going.map(function (a) { return a.name; }).join(", ") +
+          /* 카톡 확정 인원은 이름 없이 숫자만 있다. 웹 신청자만 이름으로 붙인다. */
+          var named = r.going.filter(function (a) { return a.name; }).map(function (a) { return a.name; });
+          var pre = r.going.length - named.length;
+          lines.push("참석: " + (pre ? "카톡 확정 " + pre + "명" + (named.length ? ", " : "") : "") + named.join(", ") +
             (status === "closed" ? "" : " (이어주세요)"));
         }
-        if (r.waiting.length) lines.push("대기: " + r.waiting.map(function (a) { return a.name; }).join(", "));
+        if (r.waiting.length) lines.push("대기: " + r.waiting.map(function (a) { return a.name || "카톡 대기"; }).join(", "));
       }
       if (ev.formUrl && status !== "closed") lines.push("참석 신청하기: " + ev.formUrl);
       (ev.links || []).forEach(function (l) { if (l && l.url) lines.push((l.label ? l.label + ": " : "") + l.url); });
@@ -1294,7 +1246,7 @@
       document.getElementById("n_title").focus();
       return;
     }
-    var ev = { id: makeId("new"), title: "", date: toISO(todayStart()), attendees: [], status: "auto" };
+    var ev = { id: makeId("new"), title: "", date: toISO(todayStart()), taken: 0, status: "auto" };
     state.events.push(ev);
     afterChange(); select(ev.id);
     document.getElementById("f_title").focus();
@@ -1305,7 +1257,7 @@
     var copy = JSON.parse(JSON.stringify(ev));
     copy.id = makeId(copy.title);
     copy.title = (copy.title || "제목 없음") + " (복사본)";
-    copy.attendees = []; delete copy.image;
+    copy.taken = 0; delete copy.attendees; delete copy.image;
     state.events.push(copy);
     afterChange(); select(copy.id);
     toast("복제했습니다. 날짜를 바꿔 주세요.");

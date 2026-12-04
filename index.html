@@ -663,8 +663,14 @@
   }
 
   /* 카톡에서 받아 적은 명단 뒤에 웹 신청 명단을 잇는다. */
+  /* 공개 화면에는 이름을 싣지 않는다 — 인원수만 센다.
+     taken: 카톡 등으로 이미 확정된 인원(숫자). 이름은 비공개 참석 DB에만 있다.
+     attendees: 예전 형식(이름 목록). 남아 있어도 이름은 그리지 않고 개수만 쓴다. */
   function allAttendees(ev) {
-    return (ev.attendees || []).map(norm).concat((state.signups[ev.id] || []).map(norm));
+    var pre = typeof ev.taken === "number" ? ev.taken : (ev.attendees || []).length;
+    var out = [];
+    for (var i = 0; i < pre; i++) out.push({});
+    return out.concat((state.signups[ev.id] || []).map(function () { return {}; }));
   }
 
   function roster(ev) {
@@ -800,14 +806,7 @@
     var status = effectiveStatus(ev);
 
     if (r.going.length) {
-      var names = el("div", "attend-names");
-      r.going.forEach(function (a, i) {
-        if (i) names.appendChild(document.createTextNode(", "));
-        var n = el("span", "n", (i + 1) + " ");
-        names.appendChild(n);
-        names.appendChild(nameNode(a));
-      });
-      box.appendChild(names);
+      box.appendChild(el("div", "attend-names", "참석 " + r.going.length + "명"));
     } else if (status === "closed") {
       box.appendChild(el("div", "attend-empty", "마감된 모임입니다."));
     } else {
@@ -815,12 +814,7 @@
     }
 
     if (r.waiting.length) {
-      var wait = el("div", "attend-wait", "대기 ");
-      r.waiting.forEach(function (a, i) {
-        if (i) wait.appendChild(document.createTextNode(", "));
-        wait.appendChild(nameNode(a));
-      });
-      box.appendChild(wait);
+      box.appendChild(el("div", "attend-wait", "대기 " + r.waiting.length + "명"));
     }
 
     if (ev.capacity) {
@@ -1202,9 +1196,7 @@
     if (metaText) tt.appendChild(el("div", "row-meta", metaText));
     if (!big) {
       if (going) {
-        var names = el("div", "row-names");
-        r.going.forEach(function (a) { names.appendChild(nameNode(a)); });
-        tt.appendChild(names);
+        tt.appendChild(el("div", "row-names", "참석 " + r.going.length + "명"));
       } else if (!past && !openMeet && status !== "closed") {
         tt.appendChild(el("div", "row-meta", "첫 번째 참석자가 되어보세요"));
       }
@@ -1362,9 +1354,7 @@
     document.getElementById("pastWrap").hidden = pa.length === 0;
 
     /* 예정 모임 명단에 인증된 사람이 있을 때만 딱지의 뜻을 알려준다. */
-    var anyVerified = g.upcoming.some(function (ev) {
-      return !isBigEvent(ev) && allAttendees(ev).some(function (a) { return a.verified; });
-    });
+    var anyVerified = false;   /* 명단을 공개하지 않으므로 인증 딱지 안내도 쓰지 않는다. */
     var legend = document.getElementById("statVerified");
     legend.textContent = "";
     if (anyVerified) {

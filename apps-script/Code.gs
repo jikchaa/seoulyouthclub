@@ -191,7 +191,7 @@ function rosterOf_(eventId, all) {
 }
 
 /* ------------------------------------------------------------------ *
- * GET — 공개. 이름·순번·인증 여부만 나간다.
+ * GET — 공개. 인원수만 나간다(이름 없음).
  *   ?action=list                     모든 이벤트의 명단
  *   ?action=phones&key=ADMIN_KEY     관리자 전용, 뒷자리·닉네임 포함
  * ------------------------------------------------------------------ */
@@ -231,11 +231,9 @@ function doGet(e) {
     var id = String(r[COL.eventId]);
     if (caps[id] && caps[id].date && caps[id].date < today) return;
     if (!out[id]) out[id] = [];
-    /* 뒷자리·닉네임은 여기에 절대 넣지 않는다. 인증 여부는 결과만 싣는다. */
-    out[id].push({
-      name: String(r[COL.name]),
-      verified: !!index[key_(r[COL.name], r[COL.phone])]
-    });
+    /* 공개 응답에는 이름도 싣지 않는다 — 화면은 인원수만 보여준다(2026-12).
+       이름·뒷자리·닉네임은 관리자 조회(?action=phones)에만 있다. */
+    out[id].push({});
   });
   return json_({ ok: true, signups: out });
 }
