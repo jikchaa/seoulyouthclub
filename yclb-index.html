@@ -181,6 +181,34 @@
   /* INSIGHT 배지: HOST와 같은 크기, 테두리만 */
   .host.ins { background: transparent; color: #fff; box-shadow: inset 0 0 0 1px #fff; }
 
+  /* CORE · 호스트 유경험자 · CONNECTOR */
+  .host.core { background: var(--accent-solid); color: #fff; }
+  .host.past { background: transparent; color: var(--text-2); box-shadow: inset 0 0 0 1px var(--line-strong); letter-spacing: 0; font-weight: 600; }
+  .host.conn { background: transparent; color: #E0B44A; box-shadow: inset 0 0 0 1px #E0B44A; }
+  .badge-legend { margin: 1.4rem 0 0; border-top: 1px solid var(--line); padding-top: 1rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .55rem 1.4rem; font-size: .76rem; color: var(--text-2); }
+  .badge-legend div { display: flex; gap: .5rem; align-items: baseline; }
+  .badge-legend .host { margin-left: 0; flex: none; }
+  /* 관리자: 회원별 참석 기록 */
+  .adm { display: none; border-top: 1px dashed var(--line-strong); padding-top: .6rem; font-size: .76rem; color: var(--text-2); }
+  body.is-admin .adm { display: block; }
+  .adm .k12 { display: flex; flex-wrap: wrap; gap: .2rem .7rem; }
+  .adm .k12 b { color: var(--text); font-variant-numeric: tabular-nums; }
+  .adm .tot { margin-top: .25rem; color: var(--text-3); }
+  .adm .ok { color: var(--sage); font-weight: 700; }
+  .adm-h { appearance: none; background: none; border: 0; padding: 0; margin-top: .35rem; font: inherit; font-size: .74rem; color: var(--text); text-decoration: underline; cursor: pointer; }
+  .adm-list { margin-top: .4rem; max-height: 16rem; overflow: auto; }
+  .adm-list div { display: grid; grid-template-columns: 4.8rem minmax(0, 1fr) auto; gap: .5rem; padding: .25rem 0; border-bottom: 1px solid var(--line); }
+  .adm-list .d { font-variant-numeric: tabular-nums; color: var(--text-3); }
+  .adm-list .kk { color: var(--text-3); white-space: nowrap; }
+  .q3 { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem .8rem; align-items: center; padding: .6rem 0; border-bottom: 1px solid var(--line); font-size: .82rem; }
+  .q3 .w { color: var(--text-3); font-size: .74rem; }
+  .q3 .ctl { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+  .q3 input { background: var(--ink); border: 1px solid var(--line-strong); color: var(--text); font: inherit; font-size: .78rem; padding: .25rem .45rem; border-radius: 2px; width: 11rem; }
+  .q3 button, .ha .act { appearance: none; font: inherit; font-size: .74rem; font-weight: 700; border: 1px solid var(--line-strong); background: none; color: var(--text); border-radius: 2px; padding: .22rem .55rem; cursor: pointer; }
+  .q3 button.sug { border-color: var(--verified); color: var(--verified); }
+  .q3 button:disabled { opacity: .5; cursor: wait; }
+  @media (max-width: 34rem) { .q3 { grid-template-columns: 1fr; } }
+
   /* 나의 HOST 기록 (본인·관리자만) */
   .hp { margin: 1.6rem 0 2.2rem; }
   .hp[hidden] { display: none; }
@@ -288,7 +316,7 @@
 <link rel="stylesheet" href="assets/site.css" />
 </head>
 <body>
-<div class="admin-bar" id="adminBar" hidden><b>관리자 모드</b><span id="adminMsg">카드의 체크 칸을 누르면 바로 저장됩니다.</span><span class="sp"></span><button type="button" id="adminExit">나가기</button></div>
+<div class="admin-bar" id="adminBar" hidden><b>관리자 모드</b><span id="adminMsg">카드의 체크 칸을 누르면 바로 저장됩니다.</span><span class="sp"></span><button type="button" id="adminSort" aria-pressed="false">참여 많은 순</button><button type="button" id="adminExit">나가기</button></div>
 <div class="shell">
   <nav class="topbar" aria-label="메인 메뉴">
     <a class="brand" href="./"><img class="sq" src="assets/youth-mark.jpg" width="192" height="192" alt=""><span class="bn">SEOUL YOUTH CLUB</span></a>
@@ -319,6 +347,7 @@
     </section>
     <p class="state" id="view-state" hidden></p>
     <section id="view-board" hidden>
+      <section class="ha" id="attAdmin" hidden aria-label="참석 DB"></section>
       <section class="ha" id="hostAdmin" hidden aria-label="HOST 이름 연결"></section>
       <section class="hp" id="myHost" hidden aria-label="나의 HOST 기록"></section>
       <div class="geo" id="geo" aria-label="서울 근무지 지도">
@@ -346,6 +375,13 @@
         <div class="active" id="active" role="status"></div>
       </div>
       <div class="cards" id="cards"></div>
+      <div class="badge-legend" id="badgeLegend">
+        <div><span class="host core">CORE</span>최근 1년 공식 이벤트(네트워킹·인사이트) 3회 이상, 또는 네트워킹 2회와 모임 4회 이상 참여한 회원</div>
+        <div><span class="host">HOST</span>최근 1년 안에 유스클럽에서 모임을 연 회원</div>
+        <div><span class="host past">호스트 유경험자</span>유스클럽에서 모임을 열어 본 적이 있는 회원</div>
+        <div><span class="host conn">CONNECTOR</span>3명 이상을 유스클럽에 추천한 회원</div>
+        <div><span class="host ins">INSIGHT</span>인사이트 세션 연사</div>
+      </div>
       <div class="who-bar"><button type="button" class="linkish" id="logout">이 기기에서 로그아웃</button></div>
     </section>
   </main>
@@ -367,7 +403,8 @@
  * ------------------------------------------------------------------ */
 let ENDPOINT = "";
 let M = [], G = [];
-const HOSTS = new Set(), INSIGHT = new Set();
+const HOSTS = new Set(), INSIGHT = new Set(), CORE = new Set(), PASTHOST = new Set(), CONN = new Set();
+let ATT = null, REFS = [], SORT_ACT = false;
 const isHost = id => HOSTS.has(id), isIns = id => INSIGHT.has(id);
 let HOST_SRC = "manual", MYHOST = null, HADMIN = null;
 const TOKEN_KEY = "yclb-index-token", ADMIN_KEY = "yclb-index-admin";
@@ -388,8 +425,31 @@ function bars(id, list, key) {
 }
 const IG_ICON = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.4" cy="6.6" r="1.3" fill="currentColor"/></svg>';
 const LI_ICON = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="3" fill="currentColor"/><g fill="#0A0A0A"><rect x="5.6" y="9.6" width="2.9" height="8.6"/><circle cx="7.05" cy="6.6" r="1.7"/><path d="M10.6 9.6h2.8v1.2c.5-.8 1.5-1.4 2.9-1.4 2.3 0 3.2 1.4 3.2 3.9v4.9h-2.9v-4.4c0-1.2-.3-2-1.4-2-1.2 0-1.7.9-1.7 2.1v4.3h-2.9z"/></g></svg>';
-const hostTag = id => (isHost(id) ? `<span class="host">HOST</span>` : "") + (isIns(id) ? `<span class="host ins">INSIGHT</span>` : "");
-const badgeText = id => (isHost(id) ? "HOST 호스트 " : "") + (isIns(id) ? "INSIGHT 인사이트" : "");
+const hostTag = id => (CORE.has(id) ? `<span class="host core">CORE</span>` : "")
+  + (isHost(id) ? `<span class="host">HOST</span>` : (PASTHOST.has(id) ? `<span class="host past">호스트 유경험자</span>` : ""))
+  + (CONN.has(id) ? `<span class="host conn">CONNECTOR</span>` : "")
+  + (isIns(id) ? `<span class="host ins">INSIGHT</span>` : "");
+const badgeText = id => (CORE.has(id) ? "CORE 코어 " : "") + (isHost(id) ? "HOST 호스트 " : (PASTHOST.has(id) ? "호스트 유경험자 " : ""))
+  + (CONN.has(id) ? "CONNECTOR 커넥터 " : "") + (isIns(id) ? "INSIGHT 인사이트" : "");
+/* 관리자 전용: 회원별 참석 숫자와 히스토리(서버가 관리자에게만 보낸다). */
+const KINDS = ["네트워킹", "인사이트", "유스미식회", "모임"];
+const actTotal = id => (ATT && ATT.per && ATT.per[id] ? ATT.per[id].total : 0) + (HADMIN && HADMIN.recs && HADMIN.recs[id] ? HADMIN.recs[id].length : 0);
+function admStats(id) {
+  if (!ATT || !ATT.on) return "";
+  const p = ATT.per[id], hosts = (HADMIN && HADMIN.recs && HADMIN.recs[id]) || [];
+  if (!p && !hosts.length) return `<div class="adm"><span class="tot">참석 기록 없음</span></div>`;
+  const n12 = (p && p.n12) || {};
+  return `<div class="adm"><div class="k12"><span>최근 12개월</span>${KINDS.map(k => `<span>${k} <b>${n12[k] || 0}</b></span>`).join("")}<span>호스팅 <b>${hosts.filter(r => r.d >= since12()).length}</b></span>${p && p.core ? `<span class="ok">CORE 조건 충족</span>` : ""}</div>
+    <div class="tot">전체 참석 ${p ? p.total : 0}회 · 호스팅 ${hosts.length}회${p && p.first ? ` · 첫 참석 ${p.first.slice(0, 7).replace("-", ".")} · 최근 ${p.last.replace(/-/g, ".")}` : ""}</div>
+    <button type="button" class="adm-h" data-hist="${id}">히스토리 보기</button><div class="adm-list" id="hist-${id}" hidden></div></div>`;
+}
+function since12() { const d = new Date(); d.setFullYear(d.getFullYear() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+function histRows(id) {
+  const a = ((ATT && ATT.recs && ATT.recs[id]) || []).map(r => ({ d: r.d, t: r.t, k: r.k + (r.s === "kakao" ? " · 카톡" : "") }));
+  const h = ((HADMIN && HADMIN.recs && HADMIN.recs[id]) || []).map(r => ({ d: r.d, t: r.t, k: "HOST" }));
+  const all = a.concat(h).sort((x, y) => x.d < y.d ? 1 : x.d > y.d ? -1 : 0);
+  return all.length ? all.map(r => `<div><span class="d">${r.d.replace(/-/g, ".")}</span><span>${esc(r.t)}</span><span class="kk">${esc(r.k)}</span></div>`).join("") : "<div>기록 없음</div>";
+}
 /* 관리자 체크: INSIGHT 는 늘, HOST 는 Notion 연결 전(수동 방식)에만. Notion이 붙으면 HOST는 기록으로 자동. */
 const hostCk = id => (HOST_SRC === "manual" ? `<label class="hostck"><input type="checkbox" data-mark="host" data-id="${id}"${isHost(id) ? " checked" : ""}>HOST</label> ` : "")
   + `<label class="hostck"><input type="checkbox" data-mark="insight" data-id="${id}"${isIns(id) ? " checked" : ""}>INSIGHT</label>`;
@@ -407,6 +467,7 @@ function card(m, i) {
     <div class="pills"><span class="pill ind">${esc(m.ind)}</span><span class="pill">${esc(m.job)}</span>${m.work ? `<span class="pill">${esc(m.work)}</span>` : ""}</div>
     ${m.give ? `<p class="give${long ? " clamp" : ""}" id="gv${i}">${esc(m.give)}</p>${long ? `<button type="button" class="give-more" data-t="gv${i}">더 보기</button>` : ""}` : ""}
     ${m.want.length ? `<div class="want"><b>찾는 연결</b><span>${m.want.map(esc).join(" · ")}</span></div>` : ""}
+    ${admStats(m.id)}
     <div class="card-foot">${links}</div>
   </article>`;
 }
@@ -421,6 +482,7 @@ function gcard(g) {
     <div class="card-top"><div class="who"><h3 class="nm">${esc(g.mask)}${hostTag(g.id)}</h3>
       ${g.org ? `<div class="org">${esc(g.org)}</div>` : `<div class="pos">소속 미기재</div>`}${hostCk(g.id)}</div></div>
     ${g.ind ? `<div class="pills"><span class="pill ind">${esc(g.ind)}</span></div>` : ""}
+    ${admStats(g.id)}
   </article>`;
 }
 /* 지도·지역 필터에 쓰는 위치. 본인이 고른 '나의 위치 표시'를 따른다(서버가 허락한 경우에만 home 이 온다). */
@@ -450,13 +512,20 @@ function guestOrder(a, b) {
 }
 function draw() {
   // 한 명단: Index 인증 회원(상세 카드)이 먼저, 그 뒤로 나머지 회원(성·소속·산업).
-  const vs = M.filter(hit).sort((a, b) => byName(a.name, b.name, false)), gs = G.filter(hitGuest).sort(guestOrder), list = vs.concat(gs);
+  const act = SORT_ACT && document.body.classList.contains("is-admin");
+  const vs = M.filter(hit).sort((a, b) => (act ? actTotal(b.id) - actTotal(a.id) : 0) || byName(a.name, b.name, false));
+  const gs = G.filter(hitGuest).sort((a, b) => (act ? actTotal(b.id) - actTotal(a.id) : 0) || guestOrder(a, b)), list = vs.concat(gs);
   const cards = document.getElementById("cards");
   cards.innerHTML = list.length ? vs.map(card).join("") + gs.map(gcard).join("") : `<p class="empty">조건에 맞는 회원이 없습니다.</p>`;
   cards.querySelectorAll(".give-more").forEach(b => b.addEventListener("click", () => {
     const p = document.getElementById(b.dataset.t); p.classList.toggle("clamp"); b.textContent = p.classList.contains("clamp") ? "더 보기" : "접기";
   }));
   wireHostChecks();
+  cards.querySelectorAll("[data-hist]").forEach(b => b.addEventListener("click", () => {
+    const el = document.getElementById("hist-" + b.dataset.hist);
+    if (!el.innerHTML) el.innerHTML = histRows(b.dataset.hist);
+    el.hidden = !el.hidden; b.textContent = el.hidden ? "히스토리 보기" : "히스토리 접기";
+  }));
   if (geoReady) dimGeo();
   document.querySelectorAll(".bar").forEach(b => b.setAttribute("aria-pressed", String(state[b.dataset.key] === b.dataset.val)));
   document.querySelectorAll("#indFilters button").forEach(b => b.setAttribute("aria-pressed", String((state[b.dataset.key] || "") === b.dataset.val)));
@@ -646,6 +715,10 @@ function show(data, res) {
   M = data.members || []; G = data.guests || [];
   HOSTS.clear(); (data.hosts || []).forEach(id => HOSTS.add(id));
   INSIGHT.clear(); (data.insight || []).forEach(id => INSIGHT.add(id));
+  CORE.clear(); (data.core || []).forEach(id => CORE.add(id));
+  PASTHOST.clear(); (data.pastHosts || []).forEach(id => PASTHOST.add(id));
+  CONN.clear(); (data.connector || []).forEach(id => CONN.add(id));
+  ATT = (res && res.att) || null; REFS = (res && res.refs) || [];
   HOST_SRC = data.hostSrc || "manual";
   if (res && res.me) { ME = res.me; MINE = res.mine || { loc: "work", hasHome: false }; MYHOST = res.host || null; }
   HADMIN = (res && res.hostAdmin) || null;
@@ -657,6 +730,7 @@ function show(data, res) {
   renderMyLoc();
   renderMyHost();
   renderHostAdmin();
+  renderAttAdmin();
   draw();
 }
 
@@ -731,6 +805,72 @@ function renderHostAdmin() {
     el.hidden = !el.hidden;
   }));
 }
+/* ---------- 관리자: 참석 DB ---------- */
+function renderAttAdmin() {
+  const box = document.getElementById("attAdmin");
+  const on = document.body.classList.contains("is-admin") && ATT;
+  box.hidden = !on;
+  if (!on) { box.innerHTML = ""; return; }
+  if (!ATT.on) {
+    box.innerHTML = `<h2>참석 DB</h2><div class="sum">아직 연결되지 않았습니다.</div><div class="rule">Apps Script 스크립트 속성에 ATTEND_DB_ID(‘SYC 참석 DB (비공개)’ 시트 ID)를 넣고 buildAttendance 를 한 번 실행해 주세요.${ATT.err ? `<br>오류: ${esc(ATT.err)}` : ""}</div>`;
+    return;
+  }
+  const at = ATT.builtAt ? new Date(ATT.builtAt) : null;
+  const atTxt = at && !isNaN(at) ? `${at.getMonth() + 1}.${at.getDate()} ${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}` : "아직 없음";
+  const people = Object.keys(ATT.per || {}).length, core = Object.values(ATT.per || {}).filter(p => p.core).length;
+  const roster = ATT.roster || [];
+  const sugg = name => {
+    const n = String(name).replace(/\(.*$/, "").replace(/\s+/g, "");
+    if (n.length < 2) return [];
+    return roster.filter(r => r.name.replace(/\s+/g, "") === n || (n.length >= 2 && r.name.replace(/\s+/g, "").endsWith(n))).slice(0, 4);
+  };
+  const q = ATT.queue || [];
+  const qRow = x => `<div class="q3" data-row="${x.row}"><div><b>${esc(x.name)}</b> <span class="w">${x.d.replace(/-/g, ".")} · ${esc(x.t)}</span></div>
+    <div class="ctl">${sugg(x.name).map(r => `<button type="button" class="sug" data-pick="${r.id}">${esc(r.name)}${r.org ? ` · ${esc(r.org)}` : ""}</button>`).join("")}
+      <input list="rosterList" placeholder="회원 이름으로 찾기" aria-label="Index 회원 찾기"><button type="button" data-save>연결</button><button type="button" data-pick="none">Index 회원 아님</button></div></div>`;
+  const out = ATT.outside || [];
+  box.innerHTML = `<h2>참석 DB</h2>
+    <div class="sum">기록된 사람 ${people}명 · CORE 조건 충족 ${core}명 · 카톡 확인 대기 ${q.length}건 · 마지막으로 시트를 읽은 시각 ${atTxt}</div>
+    <div class="rule">행사 신청 시트의 이름 칸 색(초록 = 참석, 주황·빨강 = 불참, 노랑 = 확인 중)과 회비 칸의 O 표시로 참석을 셉니다. 휴대폰 번호가 같을 때만 자동으로 같은 사람으로 봅니다. 카톡 공지의 이름은 아래에서 매번 직접 골라 주세요.</div>
+    <button type="button" class="act" id="attRebuild" style="margin-top:.6rem">시트 다시 읽기</button>
+    <datalist id="rosterList">${roster.map(r => `<option value="${esc(r.name)}${r.org ? ` · ${esc(r.org)}` : ""}" data-id="${r.id}"></option>`).join("")}</datalist>
+    ${q.length ? `<div class="ha-list">${q.map(qRow).join("")}</div>` : `<div class="rule">확인할 카톡 참석 기록이 없습니다.</div>`}
+    ${out.length ? `<button type="button" class="linkish hp-more" id="attOut">Index 밖 참석자 ${out.length}명 보기 (2회 이상)</button>
+      <div class="ha-list" id="attOutList" hidden>${out.map(o => `<div class="q2"><span class="lb">${esc(o.name)}<span class="n">${o.total}회 · 최근 ${o.last.replace(/-/g, ".")}</span></span></div>`).join("")}</div>` : ""}
+    ${REFS.length ? `<button type="button" class="linkish hp-more" id="attRef">추천인 집계 ${REFS.length}명 보기</button>
+      <div class="ha-list" id="attRefList" hidden>${REFS.map(r => `<div class="q2"><span class="st ${r.st}">${r.st === "ok" ? "연결" : r.st === "dup" ? "동명이인" : "명부에 없음"}</span><span class="lb">${esc(r.label)}<span class="n">추천 ${r.n}명${r.n >= 3 && r.st === "ok" ? " · CONNECTOR" : ""}</span></span></div>`).join("")}</div>` : ""}`;
+  const toggle = (btnId, listId) => { const b = document.getElementById(btnId); if (b) b.addEventListener("click", () => { const l = document.getElementById(listId); l.hidden = !l.hidden; }); };
+  toggle("attOut", "attOutList"); toggle("attRef", "attRefList");
+  const adminKey = store.get(sessionStorage, ADMIN_KEY);
+  const save = (rowEl, id) => {
+    rowEl.querySelectorAll("button").forEach(b => b.disabled = true);
+    call({ op: "kakaoMap", adminKey, row: Number(rowEl.dataset.row), id }).then(res => {
+      if (!res.ok) throw new Error(res.error || "저장하지 못했습니다.");
+      adminMsg("연결했습니다. 숫자는 새로 불러오면 반영됩니다."); rowEl.remove();
+    }).catch(err => { rowEl.querySelectorAll("button").forEach(b => b.disabled = false); adminMsg((err && err.message) || "저장하지 못했습니다."); });
+  };
+  box.querySelectorAll(".q3").forEach(rowEl => {
+    rowEl.querySelectorAll("[data-pick]").forEach(b => b.addEventListener("click", () => save(rowEl, b.dataset.pick)));
+    rowEl.querySelector("[data-save]").addEventListener("click", () => {
+      const v = rowEl.querySelector("input").value.trim();
+      const hit = roster.find(r => `${r.name}${r.org ? ` · ${r.org}` : ""}` === v) || (roster.filter(r => r.name === v).length === 1 ? roster.find(r => r.name === v) : null);
+      if (!hit) { adminMsg("목록에서 회원을 골라 주세요(동명이인은 소속까지)."); return; }
+      save(rowEl, hit.id);
+    });
+  });
+  const rb = document.getElementById("attRebuild");
+  rb.addEventListener("click", () => {
+    rb.disabled = true; rb.textContent = "읽는 중… (1~2분)";
+    call({ op: "attRebuild", adminKey }).then(res => {
+      if (!res.ok) throw new Error(res.error || "실패했습니다.");
+      adminMsg(`시트를 다시 읽었습니다 (${res.rows}줄). 새로고침하면 반영됩니다.`); rb.textContent = "완료";
+    }).catch(err => { rb.disabled = false; rb.textContent = "시트 다시 읽기"; adminMsg((err && err.message) || "실패했습니다."); });
+  });
+}
+document.getElementById("adminSort").addEventListener("click", e => {
+  SORT_ACT = !SORT_ACT; e.target.setAttribute("aria-pressed", String(SORT_ACT));
+  e.target.textContent = SORT_ACT ? "이름순으로" : "참여 많은 순"; draw();
+});
 function renderMyLoc() {
   const box = document.getElementById("myLoc");
   box.hidden = !ME;

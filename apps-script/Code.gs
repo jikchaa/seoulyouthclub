@@ -769,10 +769,16 @@ function indexPayload_() {
   people.forEach(function (p) { if (p._phone) phones[p._phone] = 1; });
   var guests = joinPeople_(phones);
   /* HOST 배지: Notion 기록이 있으면 그것만으로(기록 = 배지), 없으면 수동 체크(index_hosts). */
-  var log = hostLog_(), hostIds = [], hs = { recs: {}, report: [] };
+  var log = hostLog_(), hostIds = [], pastHostIds = [], hs = { recs: {}, report: [] };
   if (log) {
     hs = hostMatch_(people, guests, log);
-    hostIds = Object.keys(hs.recs);
+    /* HOST: 오늘 기준 최근 12개월 안에 모임을 연 사람(매일 다시 계산). 호스트 유경험자: 한 번이라도 연 사람. */
+    var t0 = ymd_(new Date()), from = since12_();
+    Object.keys(hs.recs).forEach(function (id) {
+      var done = hs.recs[id].filter(function (r) { return r.d <= t0; });
+      if (done.some(function (r) { return r.d >= from; })) hostIds.push(id);
+      else if (done.length) pastHostIds.push(id);
+    });
   } else {
     var hosts = hostPhones_();
     people.forEach(function (p) { if (p._phone && hosts[p._phone]) hostIds.push(p.id); });
@@ -790,7 +796,14 @@ function indexPayload_() {
     return o;
   });
   guests = guests.map(function (g) { return { id: g.id, mask: g.mask, org: g.org, ind: g.ind }; });
-  var payload = { members: members, guests: guests, hosts: hostIds, insight: insIds, hostSrc: log ? 'notion' : 'manual' };
+  var core = [], connector = [];
+  try { core = attStats_().core; } catch (err) { /* 참석 DB 가 아직 없으면 배지 없이 */ }
+  try {
+    var refs = referrals_(people);
+    connector = Object.keys(refs.byId).filter(function (id) { return refs.byId[id] >= 3; });
+  } catch (err) { /* 가입 명단을 못 읽으면 배지 없이 */ }
+  var payload = { members: members, guests: guests, hosts: hostIds, pastHosts: pastHostIds, core: core, connector: connector,
+    insight: insIds, hostSrc: log ? 'notion' : 'manual' };
   try { cache.put('indexPayload', JSON.stringify(payload), IDX_CACHE_SEC); } catch (err) { /* 100KB 넘으면 캐시 없이 */ }
   try { cache.put('hostState', JSON.stringify(hs), IDX_CACHE_SEC + 60); } catch (err) { /* 너무 크면 캐시 없이 */ }
   return payload;
@@ -875,7 +888,12 @@ function indexPost_(body) {
 
   if (op === 'data') {
     if (body.adminKey) {
-      if (adminOk_(body.adminKey)) { var dataA = indexPayload_(); return json_({ ok: true, data: dataA, hostAdmin: hostAdmin_() }); }
+      if (adminOk_(body.adminKey)) {
+        var dataA = indexPayload_(), att = { on: false }, refA = [];
+        try { att = attAdmin_(); } catch (err) { att = { on: false, err: String(err && err.message || err) }; }
+        try { refA = referrals_(indexPeople_()).report; } catch (err) { /* 없으면 빈 목록 */ }
+        return json_({ ok: true, data: dataA, hostAdmin: hostAdmin_(), att: att, refs: refA });
+      }
     } else {
       var who = checkToken_(body.token);
       if (who) { var dataM = indexPayload_(); return json_({ ok: true, me: who, mine: myLoc_(who), host: myHost_(who), data: dataM }); }
@@ -930,6 +948,30 @@ function indexPost_(body) {
     return json_(adminOk_(body.adminKey) ? { ok: true } : { ok: false, error: '비밀번호가 맞지 않거나 시도가 너무 많습니다.' });
   }
 
+  /* 카톡 참석 기록의 이름을 Index 회원과 잇는다. id '' = 되돌리기, 'none' = Index 회원 아님. */
+  if (op === 'kakaoMap') {
+    if (!adminOk_(body.adminKey)) return json_({ ok: false, error: '관리자 확인에 실패했습니다.' });
+    var db = attDb_(); if (!db) return json_({ ok: false, error: 'ATTEND_DB_ID 가 없습니다.' });
+    var ksh = db.getSheetByName('kakao_attendance');
+    var row = Number(body.row), pid = String(body.id || '');
+    if (!ksh || !(row >= 2) || row > ksh.getLastRow()) return json_({ ok: false, error: '줄을 찾지 못했습니다.' });
+    var label = '';
+    if (pid && pid !== 'none') {
+      indexPeople_().forEach(function (p) { if (p.id === pid) label = p.name + (p.org ? ' · ' + p.org : ''); });
+      if (!label) return json_({ ok: false, error: '명부에서 그 회원을 찾지 못했습니다.' });
+    }
+    ksh.getRange(row, 6, 1, 3).setValues([[pid === 'none' ? 'Index 회원 아님' : label, pid ? '확인 완료' : '확인 필요', pid]]);
+    CacheService.getScriptCache().removeAll(['attStats', 'indexPayload']);
+    return json_({ ok: true });
+  }
+
+  /* sources 의 시트를 다시 읽는다(1~2분 걸릴 수 있다). */
+  if (op === 'attRebuild') {
+    if (!adminOk_(body.adminKey)) return json_({ ok: false, error: '관리자 확인에 실패했습니다.' });
+    var r0 = buildAttendance();
+    return json_({ ok: true, rows: r0.rows });
+  }
+
   if (op === 'host' || op === 'insight') {
     var markSheet = op === 'insight' ? IDX_INSIGHT_SHEET : IDX_HOSTS_SHEET;
     if (!adminOk_(body.adminKey)) return json_({ ok: false, error: '관리자 확인에 실패했습니다.' });
@@ -980,7 +1022,7 @@ function indexPost_(body) {
 
 function refreshIndexCache() {
   var cache = CacheService.getScriptCache();
-  cache.removeAll(['indexPeople', 'indexPayload', 'hostState']);
+  cache.removeAll(['indexPeople', 'indexPayload', 'hostState', 'attStats']);
   if (prop_('NOTION_TOKEN')) syncHostLog();
   indexPeople_();
   indexPayload_();
@@ -992,4 +1034,236 @@ function installIndexRefresh() {
   });
   ScriptApp.newTrigger('refreshIndexCache').timeBased().everyMinutes(5).create();
   refreshIndexCache();
+}
+
+/* ================================================================== *
+ * 참석 DB — 과거 행사 신청 시트 → 회원별 참석 기록 (2026-12)
+ *
+ * 스크립트 속성 ATTEND_DB_ID = 'SYC 참석 DB (비공개)' 스프레드시트 ID.
+ *   sources 탭           행사 신청 응답 시트 목록(형태·포함 여부·행사일은 직차가 고친다)
+ *   kakao_attendance 탭  카톡 공지로 확정된 참석자(이름만). 'Index 회원'은 관리자 화면에서 직차가 고른다.
+ *   attendance 탭        buildAttendance 가 sources 를 읽어 다시 쓴다(손으로 고치지 않는다).
+ *
+ * 참석 판정(직차가 시트에 써 온 방식):
+ *   이름 칸 색  초록 = 참석 확정 · 노랑 = 확인 중 · 주황/빨강 = 불참
+ *   회비·이체확인·입금 칸에 O/○/V/완료 등 표시가 있으면 참석
+ *   그 밖은 '신청'(참석으로 세지 않는다). 타임스탬프 없이 손으로 적은 줄은 '수기'(세지 않고 표시만).
+ * 사람 연결: 휴대폰 번호가 같을 때만 자동(Index·가입 명단과 같은 사람 id). 이름만으론 연결하지 않는다.
+ * 번호는 이 비공개 시트 밖으로 나가지 않는다. attendance 탭에도 번호 대신 사람 id와 뒷자리만 쓴다.
+ * ================================================================== */
+
+var ATT_KINDS = ['네트워킹', '인사이트', '유스미식회', '모임'];
+var ATT_HEADERS = ['행사일', '행사명', '형태', '이름', '사람ID', '뒷자리', '상태', '근거', '출처 시트', '가져온 시각'];
+
+function attDb_() {
+  var id = prop_('ATTEND_DB_ID');
+  return id ? SpreadsheetApp.openById(id) : null;
+}
+
+function ymd_(d) { return Utilities.formatDate(d, 'Asia/Seoul', 'yyyy-MM-dd'); }
+
+/* 배경색 → 초록/노랑/주황/빨강/''(흰색·회색·파랑 등은 의미 없음). */
+function colorKind_(hex) {
+  var m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(hex || ''));
+  if (!m) return '';
+  var r = parseInt(m[1], 16) / 255, g = parseInt(m[2], 16) / 255, b = parseInt(m[3], 16) / 255;
+  var mx = Math.max(r, g, b), mn = Math.min(r, g, b), c = mx - mn;
+  if (c < 0.06 || mx < 0.25) return '';
+  var h;
+  if (mx === r) h = 60 * (((g - b) / c) % 6); else if (mx === g) h = 60 * ((b - r) / c + 2); else h = 60 * ((r - g) / c + 4);
+  if (h < 0) h += 360;
+  if (h >= 75 && h < 170) return 'green';
+  if (h >= 40 && h < 75) return 'yellow';
+  if (h >= 18 && h < 40) return 'orange';
+  if (h < 18 || h >= 330) return 'red';
+  return '';
+}
+
+var PAY_MARK = /^(o|ㅇ|○|◯|●|v|✓|✔|✅|y|yes|완료|입금|입금완료|납부|확인|true|1)$/i;
+
+/* 제목에서 행사일 추정. 못 찾으면 ''. */
+function guessDate_(title, created) {
+  var t = String(title || ''), y0 = String(created || '').slice(0, 4), mo0 = Number(String(created || '').slice(5, 7));
+  var m = /(20\d\d)[.\-\s]?(\d\d)[.\-\s]?(\d\d)(?!\d)/.exec(t);
+  if (m) return m[1] + '-' + m[2] + '-' + m[3];
+  m = /(20\d\d)[.\s]?(\d\d)(?!\d)/.exec(t);
+  if (m && Number(m[2]) >= 1 && Number(m[2]) <= 12) return m[1] + '-' + m[2] + '-15';
+  m = /(?:^|\D)(\d{1,2})\.(\d{2})\s*-/.exec(t);
+  if (m && y0) return y0 + '-' + ('0' + m[1]).slice(-2) + '-' + m[2];
+  m = /(\d{1,2})월/.exec(t);
+  if (m && y0) { var mo = Number(m[1]), y = Number(y0) + (mo < mo0 - 1 ? 1 : 0); return y + '-' + ('0' + mo).slice(-2) + '-15'; }
+  return '';
+}
+
+/* sources 탭의 시트를 모두 읽어 attendance 탭을 다시 쓴다.
+   Apps Script 편집기에서 buildAttendance 를 골라 [실행] 하거나, Index 관리자 화면의 '다시 읽기' 버튼. */
+function buildAttendance() {
+  var db = attDb_();
+  if (!db) throw new Error('스크립트 속성 ATTEND_DB_ID 가 없습니다.');
+  var src = db.getSheetByName('sources');
+  var last = src.getLastRow();
+  if (last < 2) return { rows: 0 };
+  var list = src.getRange(2, 1, last - 1, 7).getDisplayValues();
+  var out = [], now = new Date(), report = [];
+  list.forEach(function (s, i) {
+    var title = s[1], kind = s[2], inc = String(s[3]).trim().toUpperCase(), id = s[4];
+    if (!id || inc === 'N') { report.push([s[5], inc === 'N' ? '제외' : '']); return; }
+    if (ATT_KINDS.indexOf(kind) < 0) kind = '모임';
+    try {
+      var ss = SpreadsheetApp.openById(id);
+      var sh = ss.getSheets().filter(function (x) { return /response|응답/i.test(x.getName()); })[0] || ss.getSheets()[0];
+      var rng = sh.getDataRange(), vals = rng.getDisplayValues(), bgs = rng.getBackgrounds();
+      var head = vals[0] || [];
+      var cName = colOf_(head, ['성함', '이름', 'fullname', 'name']);
+      var cPhone = colOf_(head, ['전화번호', '연락처', '휴대폰', 'phone']);
+      var cTs = colOf_(head, ['timestamp', '타임스탬프']);
+      if (cName < 0) { report.push([s[5], '이름 칸을 못 찾음']); return; }
+      var payCols = [];
+      head.forEach(function (h, c) {
+        var n = String(h || '').replace(/\s+/g, '');
+        if (n.length && n.length <= 8 && /이체|입금|회비|납부|결제|예약금/.test(n) && !/정산/.test(n)) payCols.push(c);
+      });
+      var date = String(s[5] || '').trim(), maxTs = '';
+      var rows = [];
+      for (var r = 1; r < vals.length; r++) {
+        var name = String(vals[r][cName] || '').trim();
+        if (!name || name.length > 20) continue;
+        var ts = cTs >= 0 ? String(vals[r][cTs] || '').trim() : 'x';
+        if (ts && ts !== 'x') { var td = new Date(ts); if (!isNaN(td) && ymd_(td) > maxTs) maxTs = ymd_(td); }
+        var col = colorKind_(bgs[r][cName]);
+        var paid = payCols.some(function (c) { return PAY_MARK.test(String(vals[r][c] || '').trim()); });
+        var st, why;
+        if (col === 'red' || col === 'orange') { st = '불참'; why = '색(' + (col === 'red' ? '빨강' : '주황') + ')'; }
+        else if (col === 'green') { st = '참석'; why = '색(초록)'; }
+        else if (paid) { st = '참석'; why = '회비 표시'; }
+        else if (col === 'yellow') { st = '확인중'; why = '색(노랑)'; }
+        else if (!ts) { st = '수기'; why = '타임스탬프 없음'; }
+        else { st = '신청'; why = ''; }
+        var d = cPhone >= 0 ? phoneDigits_(vals[r][cPhone]) : '';
+        rows.push([name, d ? personId_(d) : '', d ? d.slice(-4) : '', st, why]);
+      }
+      if (!date) date = guessDate_(title, s[0]) || maxTs || s[0];
+      if (!s[5]) src.getRange(i + 2, 6).setValue(date);
+      var att = 0;
+      rows.forEach(function (x) {
+        if (x[3] === '참석') att++;
+        out.push([date, title, kind, x[0], x[1], x[2], x[3], x[4], id, now]);
+      });
+      report.push([date, '신청 ' + rows.length + ' · 참석 ' + att + (payCols.length ? '' : ' · 회비칸 없음')]);
+    } catch (err) {
+      report.push([s[5], '열기 실패: ' + String(err && err.message || err).slice(0, 60)]);
+    }
+  });
+  src.getRange(2, 7, report.length, 1).setValues(report.map(function (x) { return [x[1]]; }));
+  var sh2 = db.getSheetByName('attendance') || db.insertSheet('attendance');
+  sh2.clearContents();
+  sh2.getRange(1, 1, 1, ATT_HEADERS.length).setValues([ATT_HEADERS]).setFontWeight('bold');
+  sh2.setFrozenRows(1);
+  if (out.length) sh2.getRange(2, 1, out.length, ATT_HEADERS.length).setValues(out);
+  PropertiesService.getScriptProperties().setProperty('ATTEND_BUILT_AT', now.toISOString());
+  CacheService.getScriptCache().removeAll(['attStats', 'indexPayload']);
+  return { rows: out.length };
+}
+
+/* 카톡 참석 탭: [날짜, 이벤트ID, 모임명, 적힌 이름, 출처, Index 회원(표시), 확인 상태, 사람ID, 형태] */
+function kakaoRows_() {
+  var db = attDb_(); if (!db) return [];
+  var sh = db.getSheetByName('kakao_attendance'); if (!sh) return [];
+  var last = sh.getLastRow(); if (last < 2) return [];
+  return sh.getRange(2, 1, last - 1, 9).getDisplayValues().map(function (r, i) {
+    return { row: i + 2, d: String(r[0]).slice(0, 10), eid: r[1], t: r[2], name: r[3], label: r[5], st: r[6], id: r[7], k: ATT_KINDS.indexOf(r[8]) >= 0 ? r[8] : '모임' };
+  }).filter(function (x) { return x.d && x.name; });
+}
+
+/* 참석으로 확정된 기록만, 사람 id 별로. 같은 날 같은 사람은 한 번. */
+function attRecords_() {
+  var db = attDb_(); if (!db) return null;
+  var sh = db.getSheetByName('attendance');
+  var recs = {}, seen = {}, names = {};
+  var add = function (id, d, t, k, src, name) {
+    if (!id || !d) return;
+    var key = id + '|' + d;
+    if (seen[key]) return; seen[key] = 1;
+    (recs[id] = recs[id] || []).push({ d: d, t: t, k: k, s: src });
+    if (name && !names[id]) names[id] = name;
+  };
+  if (sh && sh.getLastRow() >= 2) {
+    sh.getRange(2, 1, sh.getLastRow() - 1, 7).getDisplayValues().forEach(function (r) {
+      if (r[6] === '참석') add(r[4], String(r[0]).slice(0, 10), r[1], r[2], 'form', r[3]);
+    });
+  }
+  kakaoRows_().forEach(function (x) { if (x.id && x.id !== 'none') add(x.id, x.d, x.t, x.k, 'kakao', ''); });
+  Object.keys(recs).forEach(function (id) { recs[id].sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; }); });
+  return { recs: recs, names: names };
+}
+
+/* 최근 12개월(오늘 기준 거꾸로) — 매일 새로 계산되므로 기간이 지나면 저절로 빠진다. */
+function since12_() { var d = new Date(); d.setFullYear(d.getFullYear() - 1); return ymd_(d); }
+
+/* CORE: 최근 12개월 공식 이벤트(네트워킹+인사이트) 3회 이상, 또는 네트워킹 2회 + 모임(유스미식회 포함) 4회 이상. */
+function attStats_() {
+  var cache = CacheService.getScriptCache(), hit = cache.get('attStats');
+  if (hit) return JSON.parse(hit);
+  var A = attRecords_(), today = ymd_(new Date()), from = since12_();
+  var out = { core: [], per: {} };
+  if (A) {
+    Object.keys(A.recs).forEach(function (id) {
+      var n = {}, n12 = {};
+      ATT_KINDS.forEach(function (k) { n[k] = 0; n12[k] = 0; });
+      var past = A.recs[id].filter(function (r) { return r.d <= today; });
+      past.forEach(function (r) { n[r.k]++; if (r.d >= from) n12[r.k]++; });
+      var official = n12['네트워킹'] + n12['인사이트'], meets = n12['모임'] + n12['유스미식회'];
+      var core = official >= 3 || (n12['네트워킹'] >= 2 && meets >= 4);
+      if (core) out.core.push(id);
+      out.per[id] = { n: n, n12: n12, total: past.length, first: past.length ? past[past.length - 1].d : '', last: past.length ? past[0].d : '', core: core };
+    });
+  }
+  try { cache.put('attStats', JSON.stringify(out), IDX_CACHE_SEC); } catch (err) { /* 크면 캐시 없이 */ }
+  return out;
+}
+
+/* 추천인(가입 신청서 '추천인' 칸) → Index 회원. 실명이 명부에 한 명뿐일 때만 연결. 3명 이상이면 CONNECTOR. */
+function referrals_(people) {
+  var data = readSheet_(prop_('MEMBERS_SHEET_ID'), true);
+  var res = { byId: {}, report: [] };
+  if (!data) return res;
+  var cRef = colOf_(data.head, ['추천인']), cName = colOf_(data.head, ['성함', '이름']), cPhone = colOf_(data.head, ['휴대폰']);
+  if (cRef < 0) return res;
+  var latest = {};
+  data.rows.forEach(function (r, i) {
+    var ref = String(r[cRef] || '').replace(/\s*[(（].*$/, '').trim();
+    if (!ref || IDX_EMPTY[ref.toLowerCase()] || ref.length > 12) return;
+    if (data.colors && isRejectColor_(data.colors[i][cName])) return;
+    var who = phoneDigits_(r[cPhone]) || String(r[cName] || '');
+    latest[who] = ref;   // 같은 사람이 여러 번 냈으면 마지막 응답
+  });
+  var counts = {};
+  Object.keys(latest).forEach(function (k) { var n = normName_(latest[k]); counts[n] = (counts[n] || 0) + 1; });
+  Object.keys(counts).forEach(function (n) {
+    var hit = people.filter(function (p) { return normName_(p.name) === n; });
+    var st = hit.length === 1 ? 'ok' : hit.length ? 'dup' : 'none';
+    if (st === 'ok') res.byId[hit[0].id] = counts[n];
+    res.report.push({ label: n, n: counts[n], st: st });
+  });
+  res.report.sort(function (a, b) { return b.n - a.n; });
+  return res;
+}
+
+/* 관리자 화면용: 회원별 히스토리 + 카톡 확인 대기열 + Index 밖 참석자. 캐시하지 않는다(관리자만, 가끔). */
+function attAdmin_() {
+  var A = attRecords_();
+  if (!A) return { on: false };
+  var st = attStats_(), people = indexPeople_();
+  var idx = {}; people.forEach(function (p) { idx[p.id] = p; });
+  var queue = kakaoRows_().filter(function (x) { return !x.id; }).map(function (x) {
+    return { row: x.row, d: x.d, t: x.t, name: x.name };
+  });
+  var outside = Object.keys(A.recs).filter(function (id) { return !idx[id]; }).map(function (id) {
+    var p = st.per[id] || {}; return { id: id, name: A.names[id] || '', total: p.total || 0, last: p.last || '' };
+  }).filter(function (x) { return x.total >= 2; }).sort(function (a, b) { return b.total - a.total || (a.last < b.last ? 1 : -1); });
+  return {
+    on: true, builtAt: prop_('ATTEND_BUILT_AT'), recs: A.recs, per: st.per,
+    queue: queue, outside: outside.slice(0, 200),
+    roster: people.map(function (p) { return { id: p.id, name: p.name, org: p.org }; })
+  };
 }
