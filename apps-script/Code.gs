@@ -376,6 +376,33 @@ var IDX_EMPTY = { '': 1, '-': 1, 'na': 1, 'n/a': 1, '없음': 1, '네': 1, 'x': 
 
 function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k) || ''; }
 
+/* ------------------------------------------------------------------ *
+ * 큰 값 캐시. CacheService 는 값 하나가 100KB(바이트)까지라, 한글이 많은 명부는
+ * 통째로 넣으면 조용히 실패해 매 로그인마다 시트를 다시 읽었다(로그인이 느린 주원인).
+ * 조각으로 나눠 넣고, 판(version) 번호로 묶어 읽는 도중 새 판과 섞이지 않게 한다.
+ * 5분 트리거가 늘 새로 채우므로 보관 시간은 길게(6시간) 둬 비는 순간이 없게 한다.
+ * ------------------------------------------------------------------ */
+var BIG_TTL = 21600, BIG_CHUNK = 30000;   // 글자 3만 개 ≈ 최대 90KB
+function bigGet_(key) {
+  var c = CacheService.getScriptCache(), v = c.get(key + ':v');
+  if (!v) return null;
+  var parts = v.split('|'), n = Number(parts[1]), keys = [];
+  for (var i = 0; i < n; i++) keys.push(key + ':' + parts[0] + ':' + i);
+  var got = c.getAll(keys), s = '';
+  for (var j = 0; j < n; j++) { if (got[keys[j]] == null) return null; s += got[keys[j]]; }
+  try { return JSON.parse(s); } catch (err) { return null; }
+}
+function bigPut_(key, obj) {
+  var c = CacheService.getScriptCache(), s = JSON.stringify(obj);
+  var ver = String(Date.now()), n = Math.max(1, Math.ceil(s.length / BIG_CHUNK)), vals = {};
+  for (var i = 0; i < n; i++) vals[key + ':' + ver + ':' + i] = s.substr(i * BIG_CHUNK, BIG_CHUNK);
+  try {
+    c.putAll(vals, BIG_TTL);
+    c.put(key + ':v', ver + '|' + n, BIG_TTL);   // 조각을 다 넣은 뒤에 판 번호를 바꾼다
+  } catch (err) { /* 캐시가 가득 차도 동작은 한다(느릴 뿐) */ }
+}
+function bigDel_(key) { CacheService.getScriptCache().remove(key + ':v'); }
+
 function idxSecret_() {
   var s = prop_('INDEX_SECRET');
   if (!s) {
@@ -485,11 +512,10 @@ function tab_(name, headers) {
 /* Index 신청자 목록. 로그인·토큰 확인·명부 만들기가 모두 이걸 쓰므로 1분 캐시한다.
    (스크립트 캐시는 서버 안에만 있다. 화면으로 나가지 않는다.) */
 function indexPeople_() {
-  var cache = CacheService.getScriptCache();
-  var hit = cache.get('indexPeople');
-  if (hit) return JSON.parse(hit);
+  var hit = bigGet_('indexPeople');
+  if (hit) return hit;
   var people = indexPeopleFromSheet_();
-  try { cache.put('indexPeople', JSON.stringify(people), IDX_CACHE_SEC); } catch (err) { /* 너무 크면 캐시 없이 */ }
+  bigPut_('indexPeople', people);
   return people;
 }
 
@@ -677,9 +703,8 @@ function syncHostLog() {
         var at = new Date();
         sh.getRange(2, 1, rows.length, 5).setValues(rows.map(function (r) { return [r.d, r.t, r.h, r.k, at]; }));
       }
-      CacheService.getScriptCache().remove('indexPayload');
     }
-    CacheService.getScriptCache().put('hostLog', JSON.stringify(rows), IDX_CACHE_SEC);
+    bigPut_('hostLog', rows);   // 명부는 refreshIndexCache 가 이어서 다시 만든다
     props.setProperty('NOTION_SYNCED_AT', new Date().toISOString());
     props.deleteProperty('NOTION_LAST_ERROR');
     return rows.length;
@@ -692,14 +717,16 @@ function syncHostLog() {
 /* host_log 사본. NOTION_TOKEN 이 없으면 null(수동 체크 방식). */
 function hostLog_() {
   if (!prop_('NOTION_TOKEN')) return null;
-  var hit = CacheService.getScriptCache().get('hostLog');
-  if (hit) return JSON.parse(hit);
+  var hit = bigGet_('hostLog');
+  if (hit) return hit;
   var sh = tab_(IDX_HOSTLOG_SHEET, IDX_HOSTLOG_HEADERS);
   var last = sh.getLastRow();
   if (last < 2) return [];
-  return sh.getRange(2, 1, last - 1, 4).getDisplayValues().map(function (r) {
+  var rows = sh.getRange(2, 1, last - 1, 4).getDisplayValues().map(function (r) {
     return { d: String(r[0]).slice(0, 10), t: r[1], h: r[2], k: r[3] };
   }).filter(function (r) { return r.d && r.t && r.h; });
+  bigPut_('hostLog', rows);
+  return rows;
 }
 
 function nkey_(s) { return String(s == null ? '' : s).replace(/\s+/g, '').toLowerCase(); }
@@ -739,13 +766,10 @@ function hostMatch_(people, guests, log) {
 
 /* HOST 기록(본인·관리자용). 명부를 만들 때 함께 만들어 캐시한다. 화면용 명부에는 들어가지 않는다. */
 function hostState_() {
-  var cache = CacheService.getScriptCache();
-  var hit = cache.get('hostState');
-  if (hit) return JSON.parse(hit);
-  cache.remove('indexPayload');
-  indexPayload_();
-  hit = cache.get('hostState');
-  return hit ? JSON.parse(hit) : { recs: {}, report: [] };
+  var hit = bigGet_('hostState');
+  if (hit) return hit;
+  buildIndexPayload_();
+  return bigGet_('hostState') || { recs: {}, report: [] };
 }
 
 function myHost_(id) {
@@ -761,10 +785,10 @@ function hostAdmin_() {
 
 /* 화면에 내려줄 명부. 캐시해 두고, 호스트를 바꾸거나 트리거가 돌 때 새로 만든다. */
 function indexPayload_() {
-  var cache = CacheService.getScriptCache();
-  var hit = cache.get('indexPayload');
-  if (hit) return JSON.parse(hit);
+  return bigGet_('indexPayload') || buildIndexPayload_();
+}
 
+function buildIndexPayload_() {
   var people = indexPeople_(), phones = {};
   people.forEach(function (p) { if (p._phone) phones[p._phone] = 1; });
   var guests = joinPeople_(phones);
@@ -804,8 +828,8 @@ function indexPayload_() {
   } catch (err) { /* 가입 명단을 못 읽으면 배지 없이 */ }
   var payload = { members: members, guests: guests, hosts: hostIds, pastHosts: pastHostIds, core: core, connector: connector,
     insight: insIds, hostSrc: log ? 'notion' : 'manual' };
-  try { cache.put('indexPayload', JSON.stringify(payload), IDX_CACHE_SEC); } catch (err) { /* 100KB 넘으면 캐시 없이 */ }
-  try { cache.put('hostState', JSON.stringify(hs), IDX_CACHE_SEC + 60); } catch (err) { /* 너무 크면 캐시 없이 */ }
+  bigPut_('indexPayload', payload);
+  bigPut_('hostState', hs);
   return payload;
 }
 
@@ -863,7 +887,7 @@ function adminOk_(key) {
  * ------------------------------------------------------------------ */
 
 function indexPost_(body) {
-  var op = body.op;
+  var op = body.op, T0 = Date.now();   // ms: 서버 처리 시간(느릴 때 원인 확인용)
 
   if (op === 'login') {
     var name = normName_(body.name), tail = last4_(body.tail);
@@ -883,7 +907,7 @@ function indexPost_(body) {
       return json_({ ok: false, error: 'Index 신청서의 정보와 일치하지 않습니다. 신청서에 적은 이름, 뒷자리, 이메일을 확인해 주세요.' });
     }
     var data0 = indexPayload_();
-    return json_({ ok: true, token: makeToken_(me.id), me: me.id, mine: myLoc_(me.id), host: myHost_(me.id), data: data0 });
+    return json_({ ok: true, token: makeToken_(me.id), me: me.id, mine: myLoc_(me.id), host: myHost_(me.id), data: data0, ms: Date.now() - T0 });
   }
 
   if (op === 'data') {
@@ -896,7 +920,7 @@ function indexPost_(body) {
       }
     } else {
       var who = checkToken_(body.token);
-      if (who) { var dataM = indexPayload_(); return json_({ ok: true, me: who, mine: myLoc_(who), host: myHost_(who), data: dataM }); }
+      if (who) { var dataM = indexPayload_(); return json_({ ok: true, me: who, mine: myLoc_(who), host: myHost_(who), data: dataM, ms: Date.now() - T0 }); }
     }
     return json_({ ok: false, expired: true, error: '다시 본인 확인을 해 주세요.' });
   }
@@ -925,15 +949,14 @@ function indexPost_(body) {
     /* 명부 전체를 다시 만들지 않고, 캐시된 명부에서 본인 줄만 고친다(저장이 빨라진다). */
     var member = { loc: loc === 'work' ? 'work' : loc };
     if (loc !== 'work') member.home = me._home;
-    var cache = CacheService.getScriptCache(), hit = cache.get('indexPayload');
-    if (hit) {
-      var payload = JSON.parse(hit);
+    var payload = bigGet_('indexPayload');
+    if (payload) {
       payload.members.forEach(function (m) {
         if (m.id !== id) return;
         m.loc = member.loc;
         if (member.home) m.home = member.home; else delete m.home;
       });
-      try { cache.put('indexPayload', JSON.stringify(payload), IDX_CACHE_SEC); } catch (err) { cache.remove('indexPayload'); }
+      bigPut_('indexPayload', payload);
     }
     return json_({ ok: true, mine: { loc: loc, hasHome: !!me._home }, member: member });
   }
@@ -961,7 +984,7 @@ function indexPost_(body) {
       if (!label) return json_({ ok: false, error: '명부에서 그 회원을 찾지 못했습니다.' });
     }
     ksh.getRange(row, 6, 1, 3).setValues([[pid === 'none' ? 'Index 회원 아님' : label, pid ? '확인 완료' : '확인 필요', pid]]);
-    CacheService.getScriptCache().removeAll(['attStats', 'indexPayload']);
+    try { buildAttStats_(); } catch (err) { bigDel_('attStats'); } buildIndexPayload_();
     return json_({ ok: true });
   }
 
@@ -1004,8 +1027,7 @@ function indexPost_(body) {
     } finally {
       lock.releaseLock();
     }
-    CacheService.getScriptCache().remove('indexPayload');
-    indexPayload_();   // 바로 다시 채워 둔다
+    buildIndexPayload_();   // 바로 다시 만들어 캐시를 바꿔 끼운다(비는 순간 없이)
     return json_({ ok: true });
   }
 
@@ -1020,12 +1042,19 @@ function indexPost_(body) {
  * 돌아 시트를 읽고 캐시를 채운다. 새 신청은 5분 안에 명부에 나타난다.
  * ------------------------------------------------------------------ */
 
+/* 캐시를 먼저 비우지 않는다. 새 판을 다 만든 뒤 바꿔 끼우므로, 다시 만드는 동안 들어온
+   로그인도 지난 판(최대 5분 전)으로 즉시 답한다. */
 function refreshIndexCache() {
-  var cache = CacheService.getScriptCache();
-  cache.removeAll(['indexPeople', 'indexPayload', 'hostState', 'attStats']);
-  if (prop_('NOTION_TOKEN')) syncHostLog();
-  indexPeople_();
-  indexPayload_();
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return;   // 이미 다른 새로 고침이 돌고 있다
+  try {
+    if (prop_('NOTION_TOKEN')) syncHostLog();
+    bigPut_('indexPeople', indexPeopleFromSheet_());
+    try { buildAttStats_(); } catch (err) { /* 참석 DB 가 없으면 건너뛴다 */ }
+    buildIndexPayload_();
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function installIndexRefresh() {
@@ -1033,6 +1062,8 @@ function installIndexRefresh() {
     if (tr.getHandlerFunction() === 'refreshIndexCache') ScriptApp.deleteTrigger(tr);
   });
   ScriptApp.newTrigger('refreshIndexCache').timeBased().everyMinutes(5).create();
+  /* Index 신청서가 제출되면 바로 명부를 다시 만든다 → 신청 직후 몇 초 안에 로그인 가능. */
+  if (prop_('INDEX_SHEET_ID')) ScriptApp.newTrigger('refreshIndexCache').forSpreadsheet(prop_('INDEX_SHEET_ID')).onFormSubmit().create();
   refreshIndexCache();
 }
 
@@ -1161,7 +1192,7 @@ function buildAttendance() {
   sh2.setFrozenRows(1);
   if (out.length) sh2.getRange(2, 1, out.length, ATT_HEADERS.length).setValues(out);
   PropertiesService.getScriptProperties().setProperty('ATTEND_BUILT_AT', now.toISOString());
-  CacheService.getScriptCache().removeAll(['attStats', 'indexPayload']);
+  try { buildAttStats_(); } catch (err) { bigDel_('attStats'); } buildIndexPayload_();
   return { rows: out.length };
 }
 
@@ -1202,8 +1233,9 @@ function since12_() { var d = new Date(); d.setFullYear(d.getFullYear() - 1); re
 
 /* CORE: 최근 12개월 공식 이벤트(네트워킹+인사이트) 3회 이상, 또는 네트워킹 2회 + 모임(유스미식회 포함) 4회 이상. */
 function attStats_() {
-  var cache = CacheService.getScriptCache(), hit = cache.get('attStats');
-  if (hit) return JSON.parse(hit);
+  return bigGet_('attStats') || buildAttStats_();
+}
+function buildAttStats_() {
   var A = attRecords_(), today = ymd_(new Date()), from = since12_();
   var out = { core: [], per: {} };
   if (A) {
@@ -1218,7 +1250,7 @@ function attStats_() {
       out.per[id] = { n: n, n12: n12, total: past.length, first: past.length ? past[past.length - 1].d : '', last: past.length ? past[0].d : '', core: core };
     });
   }
-  try { cache.put('attStats', JSON.stringify(out), IDX_CACHE_SEC); } catch (err) { /* 크면 캐시 없이 */ }
+  bigPut_('attStats', out);
   return out;
 }
 

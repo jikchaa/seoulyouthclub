@@ -909,6 +909,19 @@ document.getElementById("myLocOk").addEventListener("click", () => {
   }).catch(err => { renderMyLoc(); msg.textContent = (err && err.message) || "저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요."; });
 });
 
+/* 마지막으로 받은 명부를 이 기기에 둔다(로그인 토큰과 같은 곳, 같은 수명).
+   다시 열면 서버를 기다리지 않고 바로 그리고, 뒤에서 새 명부를 받아 바뀐 게 있으면 다시 그린다.
+   로그아웃·토큰 만료 때 함께 지운다. */
+const SNAP_KEY = "yclb-index-snap";
+const snapKey = r => JSON.stringify([r.me, r.mine, r.host || null, r.data]);
+function saveSnap(res) { try { localStorage.setItem(SNAP_KEY, JSON.stringify({ me: res.me, mine: res.mine, host: res.host || null, data: res.data })); } catch (_) {} }
+function dropSnap() { store.del(localStorage, SNAP_KEY); }
+function readSnap() {
+  const token = store.get(localStorage, TOKEN_KEY), exp = Number(String(token || "").split(".")[1]);
+  if (!token || !(exp > Date.now())) { dropSnap(); return null; }
+  try { const s = JSON.parse(store.get(localStorage, SNAP_KEY) || "null"); return s && s.data ? s : null; } catch (_) { return null; }
+}
+let SHOWN = "";   // 지금 화면에 그려진 명부(같으면 다시 그리지 않는다)
 function load() {
   const adminKey = store.get(sessionStorage, ADMIN_KEY), token = store.get(localStorage, TOKEN_KEY);
   if (!adminKey && !token) {
@@ -916,12 +929,19 @@ function load() {
     call({ op: "warm" }).catch(() => {});   // 입력하는 동안 서버를 미리 깨운다
     return;
   }
-  view("state", "명부를 불러오는 중입니다…");
+  const snap = adminKey ? null : readSnap();
+  if (snap && SHOWN !== snapKey(snap)) { show(snap.data, snap); SHOWN = snapKey(snap); }
+  if (!snap) view("state", "명부를 불러오는 중입니다…");
   call(adminKey ? { op: "data", adminKey } : { op: "data", token }).then(res => {
-    if (res.ok) { if (adminKey) setAdmin(true); show(res.data, res); return; }
-    store.del(localStorage, TOKEN_KEY); store.del(sessionStorage, ADMIN_KEY); setAdmin(false);
+    if (res.ok) {
+      if (adminKey) { setAdmin(true); show(res.data, res); SHOWN = ""; return; }
+      saveSnap(res);
+      if (SHOWN !== snapKey(res)) { show(res.data, res); SHOWN = snapKey(res); }
+      return;
+    }
+    store.del(localStorage, TOKEN_KEY); store.del(sessionStorage, ADMIN_KEY); dropSnap(); setAdmin(false); SHOWN = "";
     view("gate"); gateMsg(res.error || "다시 본인 확인을 해 주세요.", false);
-  }).catch(() => view("state", "명부를 불러오지 못했습니다. 잠시 뒤 새로 고쳐 주세요."));
+  }).catch(() => { if (!snap) view("state", "명부를 불러오지 못했습니다. 잠시 뒤 새로 고쳐 주세요."); });
 }
 
 function gateMsg(s, err) { const m = document.getElementById("gateMsg"); m.className = err ? "msg err" : "msg"; m.textContent = s; }
@@ -936,13 +956,14 @@ document.getElementById("gateForm").addEventListener("submit", e => {
   call({ op: "login", name, tail, email }).then(res => {
     if (!res.ok) { gateMsg(res.error || "확인하지 못했습니다.", true); return; }
     store.set(localStorage, TOKEN_KEY, res.token);
+    saveSnap(res);
     document.getElementById("g-tail").value = "";
-    show(res.data, res);
+    show(res.data, res); SHOWN = snapKey(res);
   }).catch(() => gateMsg("서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.", true))
     .finally(() => { btn.disabled = false; });
 });
 document.getElementById("logout").addEventListener("click", () => {
-  store.del(localStorage, TOKEN_KEY); store.del(sessionStorage, ADMIN_KEY); setAdmin(false);
+  store.del(localStorage, TOKEN_KEY); store.del(sessionStorage, ADMIN_KEY); dropSnap(); SHOWN = ""; setAdmin(false);
   M = []; G = []; ME = MINE = MYHOST = HADMIN = null; renderMyHost(); renderHostAdmin(); document.getElementById("myLoc").hidden = true; document.getElementById("cards").innerHTML = ""; resetGeo(); view("gate"); gateMsg("로그아웃했습니다.", false);
 });
 
@@ -990,6 +1011,8 @@ document.getElementById("adminExit").addEventListener("click", () => {
 
 /* 서버 주소는 Events 페이지와 같은 data/config.json 에서 온다. */
 view("state", "불러오는 중입니다…");
+/* 로그인해 둔 기기는 설정 파일·서버를 기다리지 않고 지난 명부부터 바로 보여 준다. */
+if (!store.get(sessionStorage, ADMIN_KEY)) { const s0 = readSnap(); if (s0) { show(s0.data, s0); SHOWN = snapKey(s0); } }
 fetch("data/config.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).then(c => {
   ENDPOINT = (c && typeof c.signupEndpoint === "string") ? c.signupEndpoint.trim() : "";
   if (!ENDPOINT) { view("state", "명부 서버가 아직 연결되지 않았습니다."); return; }
