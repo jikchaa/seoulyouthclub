@@ -485,7 +485,8 @@ function readSheet_(id, withColors) {
   if (!id) return null;
   var sh = SpreadsheetApp.openById(id).getSheets().filter(function (s) {
     var n = s.getName();
-    return [IDX_ORGMAP_SHEET, IDX_HOSTS_SHEET, IDX_PREFS_SHEET, IDX_INSIGHT_SHEET, IDX_HOSTLOG_SHEET].indexOf(n) < 0;
+    return [IDX_ORGMAP_SHEET, IDX_HOSTS_SHEET, IDX_PREFS_SHEET, IDX_INSIGHT_SHEET, IDX_HOSTLOG_SHEET,
+      IDX_OPEN_SHEET, BOARD_SHEET, REPLY_SHEET, PERK_SHEET, PROPOSE_SHEET].indexOf(n) < 0;
   })[0];
   if (!sh) return { head: [], rows: [] };
   var last = sh.getLastRow(), width = sh.getLastColumn();
@@ -773,8 +774,8 @@ function hostState_() {
 }
 
 function myHost_(id) {
-  var list = hostState_().recs[id];
-  return list && list.length ? { list: list } : null;
+  var st = hostState_(), list = st.recs[id];
+  return list && list.length ? { list: list, with: (st.with || {})[id] || null } : null;
 }
 
 function hostAdmin_() {
@@ -811,12 +812,15 @@ function buildIndexPayload_() {
   var ins = hostPhones_(IDX_INSIGHT_SHEET), insIds = [];
   people.forEach(function (p) { if (p._phone && ins[p._phone]) insIds.push(p.id); });
   Object.keys(ins).forEach(function (d) { if (!phones[d]) insIds.push(personId_(d)); });
-  var prefs = prefPhones_();
+  var prefs = prefPhones_(), opens = {};
+  try { opens = openPhones_(); } catch (err) { /* 탭이 없으면 빈 값 */ }
+  if (log) hostAttend_(hs, log);
   var members = people.map(function (p) {
     var o = {}; Object.keys(p).forEach(function (k) { if (k.charAt(0) !== '_') o[k] = p[k]; });
     /* 거주지는 본인이 '거주지' 또는 '둘 다'를 고르고, 거주지를 적은 경우에만 싣는다. */
     var loc = (p._phone && prefs[p._phone]) || 'work';
     if (loc !== 'work' && p._home) { o.loc = loc; o.home = p._home; } else o.loc = 'work';
+    if (p._phone && opens[p._phone]) o.open = opens[p._phone];
     return o;
   });
   guests = guests.map(function (g) { return { id: g.id, mask: g.mask, org: g.org, ind: g.ind }; });
@@ -888,6 +892,8 @@ function adminOk_(key) {
 
 function indexPost_(body) {
   var op = body.op, T0 = Date.now();   // ms: 서버 처리 시간(느릴 때 원인 확인용)
+  var club = clubPost_(op, body);
+  if (club) return club;
 
   if (op === 'login') {
     var name = normName_(body.name), tail = last4_(body.tail);
@@ -907,7 +913,7 @@ function indexPost_(body) {
       return json_({ ok: false, error: 'Index 신청서의 정보와 일치하지 않습니다. 신청서에 적은 이름, 뒷자리, 이메일을 확인해 주세요.' });
     }
     var data0 = indexPayload_();
-    return json_({ ok: true, token: makeToken_(me.id), me: me.id, mine: myLoc_(me.id), host: myHost_(me.id), data: data0, ms: Date.now() - T0 });
+    return json_(withClub_({ ok: true, token: makeToken_(me.id), me: me.id, mine: myLoc_(me.id), host: myHost_(me.id), data: data0 }, me.id, false, T0));
   }
 
   if (op === 'data') {
@@ -916,11 +922,11 @@ function indexPost_(body) {
         var dataA = indexPayload_(), att = { on: false }, refA = [];
         try { att = attAdmin_(); } catch (err) { att = { on: false, err: String(err && err.message || err) }; }
         try { refA = referrals_(indexPeople_()).report; } catch (err) { /* 없으면 빈 목록 */ }
-        return json_({ ok: true, data: dataA, hostAdmin: hostAdmin_(), att: att, refs: refA });
+        return json_(withClub_({ ok: true, data: dataA, hostAdmin: hostAdmin_(), att: att, refs: refA }, '', true, T0));
       }
     } else {
       var who = checkToken_(body.token);
-      if (who) { var dataM = indexPayload_(); return json_({ ok: true, me: who, mine: myLoc_(who), host: myHost_(who), data: dataM, ms: Date.now() - T0 }); }
+      if (who) { var dataM = indexPayload_(); return json_(withClub_({ ok: true, me: who, mine: myLoc_(who), host: myHost_(who), data: dataM }, who, false, T0)); }
     }
     return json_({ ok: false, expired: true, error: '다시 본인 확인을 해 주세요.' });
   }
@@ -1052,6 +1058,7 @@ function refreshIndexCache() {
     bigPut_('indexPeople', indexPeopleFromSheet_());
     try { buildAttStats_(); } catch (err) { /* 참석 DB 가 없으면 건너뛴다 */ }
     buildIndexPayload_();
+    try { boardBuild_(); bigDel_('perks'); perksAll_(); } catch (err) { /* 탭이 없으면 다음에 */ }
   } finally {
     lock.releaseLock();
   }
@@ -1065,6 +1072,316 @@ function installIndexRefresh() {
   /* Index 신청서가 제출되면 바로 명부를 다시 만든다 → 신청 직후 몇 초 안에 로그인 가능. */
   if (prop_('INDEX_SHEET_ID')) ScriptApp.newTrigger('refreshIndexCache').forSpreadsheet(prop_('INDEX_SHEET_ID')).onFormSubmit().create();
   refreshIndexCache();
+}
+
+/* ================================================================== *
+ * 회원 기능 (2026-12): 연락 가능 상태 · BOARD(ASK/OFFER) · Member Perks · HOST 모임 제안
+ *
+ * 모두 로그인한 회원만 읽고 쓴다. 데이터는 가입 신청서 응답 스프레드시트의 운영 탭에 둔다.
+ *   index_open      회원이 고른 '연락 가능 상태'
+ *   board_posts     BOARD 글 / board_replies 답변·신청
+ *   perks           Member Perks. 회원이 등록 → 직차 검수(관리자 모드) → 공개
+ *   host_proposals  HOST가 보낸 새 모임 제안(메일 사본도 남는다)
+ * 시트에서 직접 고쳐도 되지만, 글ID·혜택ID 칸은 건드리지 않는다.
+ * 메일은 이 스크립트 주인 계정으로 나간다(MailApp, 하루 100통 한도).
+ * ================================================================== */
+
+var OPEN_TAGS = ['커피챗 환영', '업계 정보 공유', '채용 중', '협업 제안', '멘토링 가능', '투자 검토 중', '강연·패널 가능'];
+var IDX_OPEN_SHEET = 'index_open', IDX_OPEN_HEADERS = ['이름', '휴대폰', '연락 가능 상태', '변경 시각'];
+var BOARD_SHEET = 'board_posts', BOARD_HEADERS = ['글ID', '작성 시각', '작성자ID', '이름', '종류', '제목', '내용', '태그', '정원', '상태'];
+var REPLY_SHEET = 'board_replies', REPLY_HEADERS = ['답글ID', '글ID', '작성 시각', '작성자ID', '이름', '내용', '상태'];
+var PERK_SHEET = 'perks', PERK_HEADERS = ['혜택ID', '상태', '등록 시각', '제공자ID', '제공자 이름', '혜택', '업체명', '설명', '지역', '링크', '사용 방법', '유효기간', '이미지', '수정 시각', '검수 메모'];
+var PROPOSE_SHEET = 'host_proposals', PROPOSE_HEADERS = ['제안 시각', '호스트ID', '이름', '이메일', '모임명', '희망 날짜', '장소', '정원', '설명'];
+var CLUB_MAIL = 'seoulyouthclub@gmail.com';
+var PERK_STATUS = { '검수 대기': 1, '공개': 1, '반려': 1 };
+var BOARD_DAYS = 120;
+
+function txt_(v, max) { return String(v == null ? '' : v).replace(/\r\n?/g, '\n').trim().slice(0, max); }
+function line_(v, max) { return txt_(v, max).replace(/\s*\n\s*/g, ' '); }
+function newId_(p) { return p + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); }
+function personOf_(id) { var me = null; indexPeople_().forEach(function (p) { if (p.id === id) me = p; }); return me; }
+function rowsOf_(name, headers) {
+  var sh = tab_(name, headers), last = sh.getLastRow();
+  return { sh: sh, rows: last >= 2 ? sh.getRange(2, 1, last - 1, headers.length).getValues() : [] };
+}
+function iso_(v) { return v instanceof Date ? v.toISOString() : String(v || ''); }
+function mail_(o) {
+  try { MailApp.sendEmail(Object.assign({ name: 'SEOUL YOUTH CLUB' }, o)); return true; } catch (err) { return false; }
+}
+
+/* ---------- 연락 가능 상태 ---------- */
+function openPhones_() {
+  var map = {};
+  rowsOf_(IDX_OPEN_SHEET, IDX_OPEN_HEADERS).rows.forEach(function (r) {
+    var d = phoneDigits_(r[1]);
+    var tags = String(r[2] || '').split(',').map(function (x) { return x.trim(); }).filter(function (x) { return OPEN_TAGS.indexOf(x) >= 0; });
+    if (d && tags.length) map[d] = tags;
+  });
+  return map;
+}
+
+/* ---------- BOARD ---------- */
+function boardBuild_() {
+  var people = {}; indexPeople_().forEach(function (p) { people[p.id] = p; });
+  var from = Date.now() - BOARD_DAYS * 864e5, posts = {}, list = [];
+  rowsOf_(BOARD_SHEET, BOARD_HEADERS).rows.forEach(function (r) {
+    if (String(r[9]) === '삭제' || !r[0]) return;
+    var ts = new Date(r[1]).getTime(); if (!(ts >= from)) return;
+    var a = String(r[2]), p = people[a];
+    var o = { id: String(r[0]), ts: ts, a: a, n: p ? p.name : String(r[3] || ''), org: p ? p.org : '', kind: String(r[4]) === 'OFFER' ? 'OFFER' : 'ASK',
+      title: String(r[5] || ''), body: String(r[6] || ''), tag: String(r[7] || ''), cap: Number(r[8]) || 0, re: [] };
+    posts[o.id] = o; list.push(o);
+  });
+  rowsOf_(REPLY_SHEET, REPLY_HEADERS).rows.forEach(function (r) {
+    var post = posts[String(r[1])]; if (!post || String(r[6]) === '삭제' || !r[0]) return;
+    var a = String(r[3]), p = people[a];
+    post.re.push({ id: String(r[0]), ts: new Date(r[2]).getTime(), a: a, n: p ? p.name : String(r[4] || ''), org: p ? p.org : '', body: String(r[5] || '') });
+  });
+  list.sort(function (x, y) { return y.ts - x.ts; });
+  list = list.slice(0, 150);
+  list.forEach(function (p) { p.re.sort(function (x, y) { return x.ts - y.ts; }); });
+  bigPut_('board', list);
+  return list;
+}
+function board_() { return bigGet_('board') || boardBuild_(); }
+function setStatus_(name, headers, idCol, id, statusCol, value) {
+  var R = rowsOf_(name, headers);
+  for (var i = 0; i < R.rows.length; i++) if (String(R.rows[i][idCol]) === id) { R.sh.getRange(i + 2, statusCol + 1).setValue(value); return R.rows[i]; }
+  return null;
+}
+
+/* ---------- Member Perks ---------- */
+function perksAll_() {
+  var hit = bigGet_('perks'); if (hit) return hit;
+  var list = rowsOf_(PERK_SHEET, PERK_HEADERS).rows.filter(function (r) { return r[0] && String(r[1]) !== '삭제'; }).map(function (r) {
+    return { id: String(r[0]), st: PERK_STATUS[String(r[1])] ? String(r[1]) : '검수 대기', at: iso_(r[2]), a: String(r[3] || ''), pn: String(r[4] || ''),
+      value: String(r[5] || ''), name: String(r[6] || ''), desc: String(r[7] || ''), area: String(r[8] || ''), link: String(r[9] || ''),
+      how: String(r[10] || ''), until: r[11] instanceof Date ? ymd_(r[11]) : String(r[11] || ''), img: String(r[12] || ''), up: iso_(r[13]), note: String(r[14] || '') };
+  });
+  bigPut_('perks', list);
+  return list;
+}
+/* 회원: 공개된 혜택 + 본인이 등록한 것(검수 상태 포함). 관리자: 전부. 검수 메모는 본인·관리자만. */
+function perksFor_(id, admin) {
+  return perksAll_().filter(function (p) { return admin || p.st === '공개' || (id && p.a === id); }).map(function (p) {
+    var o = Object.assign({}, p);
+    if (!admin && p.a !== id) { delete o.note; delete o.at; }
+    return o;
+  });
+}
+function perkIds_() {
+  var s = {}; perksAll_().forEach(function (p) { if (p.st === '공개' && p.a) s[p.a] = 1; }); return Object.keys(s);
+}
+function perkFolder_() {
+  var id = prop_('PERK_FOLDER_ID');
+  if (id) { try { return DriveApp.getFolderById(id); } catch (err) { /* 지워졌으면 새로 만든다 */ } }
+  var f = DriveApp.createFolder('YCLB Member Perks 이미지');
+  PropertiesService.getScriptProperties().setProperty('PERK_FOLDER_ID', f.getId());
+  return f;
+}
+/* 화면에서 줄여 보낸 이미지(data URL)를 드라이브에 저장하고, 링크가 있는 사람만 볼 수 있게 연다. */
+function savePerkImage_(dataUrl, name) {
+  var m = String(dataUrl || '').match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+\/=]+)$/);
+  if (!m) throw new Error('이미지 형식을 읽지 못했습니다(JPG·PNG).');
+  var bytes = Utilities.base64Decode(m[2]);
+  if (bytes.length > 3 * 1024 * 1024) throw new Error('이미지가 너무 큽니다(3MB 이하).');
+  var file = perkFolder_().createFile(Utilities.newBlob(bytes, m[1], name || 'perk'));
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return 'https://drive.google.com/thumbnail?id=' + file.getId() + '&sz=w1200';
+}
+
+/* 로그인·명부 응답에 함께 싣는 회원 기능 데이터 */
+function clubData_(id, admin) {
+  var out = { board: [], perks: [], perkIds: [], openTags: OPEN_TAGS };
+  try { out.board = board_(); } catch (err) { out.boardErr = String(err && err.message || err); }
+  try { out.perks = perksFor_(id, admin); out.perkIds = perkIds_(); } catch (err) { out.perkErr = String(err && err.message || err); }
+  return out;
+}
+function withClub_(obj, id, admin, t0) {
+  var c = clubData_(id, admin); Object.keys(c).forEach(function (k) { obj[k] = c[k]; });
+  if (t0) obj.ms = Date.now() - t0;
+  return obj;
+}
+
+/* 회원 기능 요청. 해당 op 가 아니면 null. */
+function clubPost_(op, body) {
+  var OPS = { open: 1, post: 1, reply: 1, boardDel: 1, perkSave: 1, perkDel: 1, propose: 1 };
+  if (!OPS[op]) return null;
+  var admin = !!(body.adminKey && adminOk_(body.adminKey));
+  var id = admin ? '' : checkToken_(body.token);
+  if (!admin && !id) return json_({ ok: false, expired: true, error: '다시 본인 확인을 해 주세요.' });
+  var me = id ? personOf_(id) : null;
+  if (!admin && !me) return json_({ ok: false, error: '본인 정보를 찾지 못했습니다.' });
+  var lock = LockService.getScriptLock();
+
+  if (op === 'open') {
+    var tags = (Array.isArray(body.tags) ? body.tags : []).map(String).filter(function (t, i, a) { return OPEN_TAGS.indexOf(t) >= 0 && a.indexOf(t) === i; });
+    if (!me || !me._phone) return json_({ ok: false, error: '본인 정보를 찾지 못했습니다.' });
+    lock.waitLock(15000);
+    try {
+      var R = rowsOf_(IDX_OPEN_SHEET, IDX_OPEN_HEADERS);
+      for (var i = R.rows.length - 1; i >= 0; i--) if (phoneDigits_(R.rows[i][1]) === me._phone) R.sh.deleteRow(i + 2);
+      if (tags.length) R.sh.appendRow([me.name, "'" + me._phone, tags.join(', '), new Date()]);
+    } finally { lock.releaseLock(); }
+    var payload = bigGet_('indexPayload');
+    if (payload) {
+      payload.members.forEach(function (m) { if (m.id === id) { if (tags.length) m.open = tags; else delete m.open; } });
+      bigPut_('indexPayload', payload);
+    }
+    return json_({ ok: true, open: tags });
+  }
+
+  if (op === 'post') {
+    if (!me) return json_({ ok: false, error: '관리자 모드에서는 글을 쓸 수 없습니다.' });
+    if (tooMany_('post:' + id, 5)) return json_({ ok: false, error: '글은 하루 5개까지 쓸 수 있습니다.' });
+    var kind = body.kind === 'OFFER' ? 'OFFER' : 'ASK';
+    var title = line_(body.title, 80), text = txt_(body.body, 1000), tag = line_(body.tag, 20).replace(/^#+/, '');
+    var cap = kind === 'OFFER' ? Math.max(0, Math.min(99, Math.floor(Number(body.cap) || 0))) : 0;
+    if (title.length < 4) return json_({ ok: false, error: '제목을 4자 이상 적어 주세요.' });
+    lock.waitLock(15000);
+    try { tab_(BOARD_SHEET, BOARD_HEADERS).appendRow([newId_('p'), new Date(), id, me.name, kind, title, text, tag, cap || '', '공개']); }
+    finally { lock.releaseLock(); }
+    bump_('post:' + id, 86400);
+    return json_({ ok: true, board: boardBuild_() });
+  }
+
+  if (op === 'reply') {
+    if (!me) return json_({ ok: false, error: '관리자 모드에서는 답할 수 없습니다.' });
+    if (tooMany_('reply:' + id, 30)) return json_({ ok: false, error: '답변은 하루 30개까지 쓸 수 있습니다.' });
+    var post = null; board_().forEach(function (p) { if (p.id === String(body.postId)) post = p; });
+    if (!post) return json_({ ok: false, error: '글을 찾지 못했습니다. 새로고침해 주세요.' });
+    var msg = txt_(body.body, 500);
+    if (post.kind === 'OFFER') {
+      if (post.a === id) return json_({ ok: false, error: '본인 제안에는 신청할 수 없습니다.' });
+      if (post.re.some(function (r) { return r.a === id; })) return json_({ ok: false, error: '이미 신청했습니다.' });
+      if (post.cap && post.re.length >= post.cap) return json_({ ok: false, error: '신청이 마감되었습니다.' });
+      if (!msg) msg = '신청합니다.';
+    } else if (msg.length < 2) return json_({ ok: false, error: '답변 내용을 적어 주세요.' });
+    lock.waitLock(15000);
+    try { tab_(REPLY_SHEET, REPLY_HEADERS).appendRow([newId_('r'), post.id, new Date(), id, me.name, msg, '공개']); }
+    finally { lock.releaseLock(); }
+    bump_('reply:' + id, 86400);
+    /* 글쓴이에게 알림 메일(내용 일부와 함께). 답장은 Index에서. */
+    var author = personOf_(post.a);
+    if (author && author._email && post.a !== id) {
+      mail_({ to: author._email, replyTo: CLUB_MAIL,
+        subject: '[YCLB Index] "' + post.title.slice(0, 40) + '"에 ' + (post.kind === 'OFFER' ? '신청' : '답변') + '이 왔습니다',
+        body: me.name + (me.org ? ' (' + me.org + ')' : '') + ' 님이 ' + (post.kind === 'OFFER' ? '신청했습니다' : '답변을 남겼습니다') + '.\n\n' + msg.slice(0, 300) +
+          '\n\nYCLB Index에서 확인하세요: https://members.seoulyouthclub.com/yclb-index\n\n— SEOUL YOUTH CLUB' });
+    }
+    return json_({ ok: true, board: boardBuild_() });
+  }
+
+  if (op === 'boardDel') {
+    var target = String(body.id || ''), b = board_(), ownerOk = false, isPost = false;
+    b.forEach(function (p) {
+      if (p.id === target) { isPost = true; ownerOk = admin || p.a === id; }
+      p.re.forEach(function (r) { if (r.id === target) ownerOk = admin || r.a === id; });
+    });
+    if (!ownerOk) return json_({ ok: false, error: '본인 글만 지울 수 있습니다.' });
+    lock.waitLock(15000);
+    try {
+      if (isPost) setStatus_(BOARD_SHEET, BOARD_HEADERS, 0, target, 9, '삭제');
+      else setStatus_(REPLY_SHEET, REPLY_HEADERS, 0, target, 6, '삭제');
+    } finally { lock.releaseLock(); }
+    return json_({ ok: true, board: boardBuild_() });
+  }
+
+  if (op === 'perkSave') {
+    var p = body.perk || {}, pid = String(p.id || ''), prev = null;
+    if (pid) perksAll_().forEach(function (x) { if (x.id === pid) prev = x; });
+    if (pid && !prev) return json_({ ok: false, error: '혜택을 찾지 못했습니다.' });
+    if (prev && !admin && prev.a !== id) return json_({ ok: false, error: '본인이 등록한 혜택만 고칠 수 있습니다.' });
+    if (!admin && tooMany_('perk:' + id, 10)) return json_({ ok: false, error: '오늘은 더 저장할 수 없습니다. 내일 다시 시도해 주세요.' });
+    var link = line_(p.link, 300);
+    if (link && !/^https?:\/\//i.test(link)) link = 'https://' + link;
+    var f = { value: line_(p.value, 20), name: line_(p.name, 40), desc: txt_(p.desc, 300), area: line_(p.area, 20), link: link, how: txt_(p.how, 300), until: line_(p.until, 20) };
+    if (!f.value || !f.name || !f.desc) return json_({ ok: false, error: '혜택, 업체명, 설명은 꼭 적어 주세요.' });
+    var img = prev ? prev.img : '';
+    try {
+      if (p.image) img = savePerkImage_(p.image, (f.name || 'perk') + '.jpg');
+      else if (p.removeImage) img = '';
+    } catch (err) { return json_({ ok: false, error: String(err && err.message || err) }); }
+    var status = admin ? (PERK_STATUS[p.status] ? p.status : (prev ? prev.st : '공개')) : '검수 대기';
+    var note = admin ? line_(p.note, 200) : (prev ? prev.note : '');
+    var providerName = admin && p.pn != null ? line_(p.pn, 40) : (prev ? prev.pn : (me ? me.name : ''));
+    var now = new Date(), row = [pid || newId_('k'), status, prev ? prev.at : now, prev ? prev.a : (me ? id : ''), providerName,
+      f.value, f.name, f.desc, f.area, f.link, f.how, f.until, img, now, note];
+    lock.waitLock(15000);
+    try {
+      var PR = rowsOf_(PERK_SHEET, PERK_HEADERS), at = -1;
+      if (pid) for (var j = 0; j < PR.rows.length; j++) if (String(PR.rows[j][0]) === pid) at = j;
+      if (at >= 0) { row[2] = PR.rows[at][2]; PR.sh.getRange(at + 2, 1, 1, row.length).setValues([row]); }
+      else PR.sh.appendRow(row);
+    } finally { lock.releaseLock(); }
+    bigDel_('perks');
+    if (!admin) {
+      bump_('perk:' + id, 86400);
+      mail_({ to: CLUB_MAIL, subject: '[YCLB Index] 혜택 검수 요청: ' + f.name + ' (' + f.value + ')',
+        body: me.name + (me.org ? ' (' + me.org + ')' : '') + ' 님이 혜택을 ' + (prev ? '수정' : '등록') + '했습니다.\n\n혜택: ' + f.value + '\n업체: ' + f.name + '\n설명: ' + f.desc +
+          '\n\nIndex 관리자 모드 → Member Perks 탭에서 검수해 주세요.\nhttps://members.seoulyouthclub.com/yclb-index#perks' });
+    }
+    return json_({ ok: true, perks: perksFor_(id, admin), perkIds: perkIds_() });
+  }
+
+  if (op === 'perkDel') {
+    var did = String(body.id || ''), own = null;
+    perksAll_().forEach(function (x) { if (x.id === did) own = x; });
+    if (!own || (!admin && own.a !== id)) return json_({ ok: false, error: '본인이 등록한 혜택만 지울 수 있습니다.' });
+    lock.waitLock(15000);
+    try { setStatus_(PERK_SHEET, PERK_HEADERS, 0, did, 1, '삭제'); } finally { lock.releaseLock(); }
+    bigDel_('perks');
+    return json_({ ok: true, perks: perksFor_(id, admin), perkIds: perkIds_() });
+  }
+
+  if (op === 'propose') {
+    if (!me) return json_({ ok: false, error: '관리자 모드에서는 제안할 수 없습니다.' });
+    var recs = hostState_().recs[id];
+    if (!recs || !recs.length) return json_({ ok: false, error: 'HOST 기록이 있는 회원만 제안할 수 있습니다.' });
+    if (tooMany_('propose:' + id, 5)) return json_({ ok: false, error: '제안은 하루 5번까지 보낼 수 있습니다.' });
+    var q = { title: line_(body.title, 80), date: line_(body.date, 30), place: line_(body.place, 60), cap: line_(body.cap, 10), desc: txt_(body.desc, 1500) };
+    if (q.title.length < 2) return json_({ ok: false, error: '모임 이름을 적어 주세요.' });
+    lock.waitLock(15000);
+    try { tab_(PROPOSE_SHEET, PROPOSE_HEADERS).appendRow([new Date(), id, me.name, me._email, q.title, q.date, q.place, q.cap, q.desc]); }
+    finally { lock.releaseLock(); }
+    bump_('propose:' + id, 86400);
+    var sent = mail_({ to: CLUB_MAIL, cc: me._email || '', replyTo: me._email || CLUB_MAIL,
+      subject: '[HOST 모임 제안] ' + q.title + ' — ' + me.name,
+      body: 'HOST ' + me.name + (me.org ? ' (' + me.org + ')' : '') + ' 님의 새 모임 제안입니다.\n\n' +
+        '모임 이름: ' + q.title + '\n희망 날짜: ' + (q.date || '-') + '\n장소: ' + (q.place || '-') + '\n정원: ' + (q.cap || '-') + '\n\n' + (q.desc || '') +
+        '\n\n이 메일에 답장하면 ' + me.name + ' 님에게 바로 갑니다. 제안자에게는 참조(CC)로 사본이 갔습니다.\n— YCLB Index' });
+    return json_({ ok: true, mailed: sent });
+  }
+  return null;
+}
+
+/* HOST 기록에 참석 DB를 붙인다: 같은 날짜·비슷한 제목의 모임에 참석한 회원 수(호스트 본인 제외). */
+function hostAttend_(hs, log) {
+  var A; try { A = attRecords_(); } catch (err) { return; }
+  if (!A) return;
+  var byDate = {}, perDate = {};
+  (log || []).forEach(function (r) { perDate[r.d] = (perDate[r.d] || 0) + 1; });
+  Object.keys(A.recs).forEach(function (pid) {
+    A.recs[pid].forEach(function (r) { var L = byDate[r.d] = byDate[r.d] || {}; (L[r.t || ''] = L[r.t || ''] || {})[pid] = 1; });
+  });
+  var toks = function (s) { return String(s || '').toLowerCase().replace(/[^0-9a-z가-힣]+/g, ' ').split(' ').filter(function (w) { return w.length >= 2; }); };
+  hs.with = {};
+  Object.keys(hs.recs).forEach(function (hid) {
+    var uniq = {}, total = 0;
+    hs.recs[hid].forEach(function (r) {
+      var L = byDate[r.d]; if (!L) return;
+      var best = null, bestScore = 0, a = toks(r.t);
+      Object.keys(L).forEach(function (t) {
+        var b = toks(t), sc = a.filter(function (w) { return b.some(function (x) { return x.indexOf(w) >= 0 || w.indexOf(x) >= 0; }); }).length;
+        if (sc > bestScore) { bestScore = sc; best = t; }
+      });
+      if (!best && Object.keys(L).length === 1 && perDate[r.d] === 1) best = Object.keys(L)[0];
+      if (best == null) return;
+      var ids = Object.keys(L[best]).filter(function (x) { return x !== hid; });
+      r.n = ids.length; total += ids.length; ids.forEach(function (x) { uniq[x] = 1; });
+    });
+    hs.with[hid] = { total: total, uniq: Object.keys(uniq).length };
+  });
 }
 
 /* ================================================================== *
