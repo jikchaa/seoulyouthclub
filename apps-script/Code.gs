@@ -34,6 +34,9 @@ function adminKey_() {
 /* 도메인 연결 상태와 무관하게 읽히도록 GitHub 원본을 직접 읽는다(최대 5분 지연). */
 var EVENTS_URL = 'https://raw.githubusercontent.com/jikchaa/seoulyouthclub/main/data/events.json';
 
+/* CORE 배지를 회원에게 보일지. false면 카드·범례·My Page에서 모두 빠진다(관리자 참석 DB 화면의 'CORE 조건 충족'은 그대로 보인다).
+   켜려면 true로 바꾸고 새 버전으로 배포한 뒤 refreshIndexCache를 한 번 실행한다. */
+var SHOW_CORE = false;
 var SHEET_NAME = 'signups';
 /* 열 순서를 바꾸지 말 것 — 이미 쌓인 행이 이 순서로 들어 있다. 새 열은 끝에만 붙인다. */
 var HEADERS = ['접수시각', '이벤트ID', '이벤트명', '이름', '휴대폰 뒷자리', '취소', '카카오톡 닉네임'];
@@ -825,12 +828,12 @@ function buildIndexPayload_() {
   });
   guests = guests.map(function (g) { return { id: g.id, mask: g.mask, org: g.org, ind: g.ind }; });
   var core = [], connector = [];
-  try { core = attStats_().core; } catch (err) { /* 참석 DB 가 아직 없으면 배지 없이 */ }
+  if (SHOW_CORE) try { core = attStats_().core; } catch (err) { /* 참석 DB 가 아직 없으면 배지 없이 */ }
   try {
     var refs = referrals_(people);
     connector = Object.keys(refs.byId).filter(function (id) { return refs.byId[id] >= 3; });
   } catch (err) { /* 가입 명단을 못 읽으면 배지 없이 */ }
-  var payload = { members: members, guests: guests, hosts: hostIds, pastHosts: pastHostIds, core: core, connector: connector,
+  var payload = { members: members, guests: guests, hosts: hostIds, pastHosts: pastHostIds, core: core, coreOn: SHOW_CORE, connector: connector,
     insight: insIds, hostSrc: log ? 'notion' : 'manual' };
   bigPut_('indexPayload', payload);
   bigPut_('hostState', hs);
@@ -925,7 +928,7 @@ function indexPost_(body) {
     if (!cardM || !pM) return json_({ ok: false, expired: true, error: '다시 본인 확인을 해 주세요.' });
     var badgeOf = function (list) { return (list || []).indexOf(uidM) >= 0; };
     var outM = withClub_({ ok: true, me: { id: uidM, name: cardM.name, org: cardM.org || '' }, card: cardM,
-      badges: { core: badgeOf(PM.core), host: badgeOf(PM.hosts), pastHost: badgeOf(PM.pastHosts), connector: badgeOf(PM.connector), insight: badgeOf(PM.insight) },
+      coreOn: SHOW_CORE, badges: { core: SHOW_CORE && badgeOf(PM.core), host: badgeOf(PM.hosts), pastHost: badgeOf(PM.pastHosts), connector: badgeOf(PM.connector), insight: badgeOf(PM.insight) },
       profile: profileOf_(pM), options: profileOptions_(PM.members || []),
       mine: myLoc_(uidM), host: myHost_(uidM) }, uidM, false, T0);
     outM.perk = (outM.perkIds || []).indexOf(uidM) >= 0;

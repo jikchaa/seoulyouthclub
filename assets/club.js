@@ -393,6 +393,7 @@ function myFlash(s) { FLASH = s; const el = $("myFlash"); if (el) { el.textConte
 function renderMy() {
   const R = MY || {}, c = R.card || {}, P = R.profile || {}, mine = R.mine || { loc: "work", hasHome: false };
   const own = ownBadges(Object.assign({}, R.badges || {}, { perk: !!R.perk }));
+  const legend = BADGES.filter(x => x[0] !== "core" || R.coreOn);   // CORE는 운영진이 켤 때까지 숨긴다
   const tags = R.openTags || [], openSel = new Set(c.open || []);
   const myPosts = BOARD.filter(p => p.a === ME.id), myRe = BOARD.filter(p => p.a !== ME.id && p.re.some(r => r.a === ME.id));
   const myPerks = PERKS.filter(p => p.a === ME.id);
@@ -435,7 +436,7 @@ function renderMy() {
       <div><div class="my-sub">MEMBER PERKS · 내가 등록한 혜택</div>${myPerks.length ? myPerks.map(p => `<a class="my-pk" href="perks"><span class="st ${p.st === "공개" ? "ok" : p.st === "반려" ? "no" : "wait"}">${esc(p.st)}</span><b>${esc(p.value)}</b><span>${esc(p.name)}</span></a>`).join("") : `<div class="bd-empty">등록한 혜택이 없습니다. 내 비즈니스의 혜택을 <a href="perks">Perks</a>에 등록하면 카드에 PERK가 붙습니다.</div>`}</div>
     </div></section>
     <section class="my-sec"><div class="my-k">배지</div>
-      <div class="badge-legend">${BADGES.map(x => `<div class="${own.includes(x) ? "have" : "dim"}">${badgeHtml(x)}<span>${esc(x[3])}</span></div>`).join("")}</div>
+      <div class="badge-legend">${legend.map(x => `<div class="${own.includes(x) ? "have" : "dim"}">${badgeHtml(x)}<span>${esc(x[3])}</span></div>`).join("")}</div>
       <div class="my-fine">흐리게 보이는 배지는 아직 없는 배지입니다. 명부 카드에는 위 순서로 가장 앞선 배지 하나만 크게 표시되고, 나머지는 이름 아래 작은 태그로 붙습니다.</div></section>`;
 
   $("myVerify").addEventListener("click", openVerify);
@@ -475,7 +476,7 @@ function renderMy() {
 /* ================================================================== *
  * 불러오기 · 로그인
  * ================================================================== */
-const SNAP_FIELDS = PAGE === "my" ? ["me", "card", "badges", "perk", "profile", "options", "mine", "host", "board", "perks", "openTags"] : ["me", "board", "perks", "hostIds"];
+const SNAP_FIELDS = PAGE === "my" ? ["me", "card", "badges", "coreOn", "perk", "profile", "options", "mine", "host", "board", "perks", "openTags"] : ["me", "board", "perks", "hostIds"];
 const keyOf = r => JSON.stringify(SNAP_FIELDS.map(k => r[k] == null ? null : r[k]));
 let SHOWN = "";
 function render() { view("app"); if (PAGE === "board") renderBoard(); else if (PAGE === "my") renderMy(); else renderPerks(); }

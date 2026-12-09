@@ -187,6 +187,7 @@
   .host.conn { background: transparent; color: #E0B44A; box-shadow: inset 0 0 0 1px #E0B44A; }
   .badge-legend { margin: 1.4rem 0 0; border-top: 1px solid var(--line); padding-top: 1rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .55rem 1.4rem; font-size: .76rem; color: var(--text-2); }
   .badge-legend div { display: flex; gap: .5rem; align-items: baseline; }
+  .badge-legend div[hidden] { display: none; }
   .badge-legend .host { margin-left: 0; flex: none; }
   /* 관리자: 회원별 참석 기록 */
   .adm { display: none; border-top: 1px dashed var(--line-strong); padding-top: .6rem; font-size: .76rem; color: var(--text-2); }
@@ -408,7 +409,7 @@
       </div>
       <div class="cards" id="cards"></div>
       <div class="badge-legend" id="badgeLegend">
-        <div><span class="host core">CORE</span>최근 1년 공식 이벤트(네트워킹·인사이트) 3회 이상, 또는 네트워킹 2회와 모임 4회 이상 참여한 회원</div>
+        <div id="lgCore" hidden><span class="host core">CORE</span>최근 1년 공식 이벤트(네트워킹·인사이트) 3회 이상, 또는 네트워킹 2회와 모임 4회 이상 참여한 회원</div>
         <div><span class="host">HOST</span>최근 1년 안에 유스클럽에서 모임을 연 회원</div>
         <div><span class="host past">호스트 유경험자</span>유스클럽에서 모임을 열어 본 적이 있는 회원</div>
         <div><span class="host conn">CONNECTOR</span>3명 이상을 유스클럽에 추천한 회원</div>
@@ -756,7 +757,8 @@ function show(data, res) {
   M = data.members || []; G = data.guests || [];
   HOSTS.clear(); (data.hosts || []).forEach(id => HOSTS.add(id));
   INSIGHT.clear(); (data.insight || []).forEach(id => INSIGHT.add(id));
-  CORE.clear(); (data.core || []).forEach(id => CORE.add(id));
+  CORE.clear(); if (data.coreOn) (data.core || []).forEach(id => CORE.add(id));
+  document.getElementById("lgCore").hidden = !data.coreOn;   // CORE는 운영진이 켤 때까지 숨긴다
   PASTHOST.clear(); (data.pastHosts || []).forEach(id => PASTHOST.add(id));
   CONN.clear(); (data.connector || []).forEach(id => CONN.add(id));
   ATT = (res && res.att) || null; REFS = (res && res.refs) || [];
