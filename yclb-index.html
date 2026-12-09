@@ -267,14 +267,6 @@
   .itabs button[hidden] { display: none; }
   .itabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
   .itabs button:hover { color: var(--text); }
-  .pane[hidden] { display: none; }
-  .sec-k { font-size: .72rem; letter-spacing: .2em; color: var(--accent); font-weight: 800; }
-  .ghost-btn { appearance: none; background: none; border: 1px solid var(--line-strong); border-radius: 2px; color: var(--text); font: inherit; font-size: .78rem; font-weight: 700; padding: .4rem .8rem; cursor: pointer; white-space: nowrap; }
-  .ghost-btn:hover { border-color: var(--text-2); }
-  .red-btn { appearance: none; background: var(--accent-solid); border: 0; border-radius: 2px; color: #fff; font: inherit; font-size: .82rem; font-weight: 700; padding: .6rem 1rem; cursor: pointer; white-space: nowrap; }
-  .red-btn:hover { background: var(--accent); }
-  .red-btn:disabled, .ghost-btn:disabled { opacity: .5; cursor: default; }
-
   /* ---------- 연락 가능 상태 ---------- */
   .my-open { flex-direction: column; align-items: stretch; gap: .55rem; }
   .op-sub { font-size: .76rem; color: var(--text-2); }
@@ -288,109 +280,12 @@
   .open-pills span { font-size: .7rem; font-weight: 700; color: #CFE3D0; border: 1px solid rgba(140,176,143,.55); background: rgba(140,176,143,.12); border-radius: 99px; padding: .1rem .55rem; }
   .host.perk { background: transparent; color: var(--sage); box-shadow: inset 0 0 0 1px var(--sage); }
 
-  /* ---------- BOARD ---------- */
-  .bd { margin: 0 0 1.6rem; }
-  .bd[hidden] { display: none; }
-  .bd-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; border-bottom: 2px solid var(--text); padding-bottom: .7rem; }
-  .bd-head h2 { margin: .2rem 0 0; font-size: 1.15rem; letter-spacing: -.02em; }
-  .bd-head .sub { font-size: .76rem; color: var(--text-2); margin-top: .2rem; }
-  .bd-head .acts { display: flex; gap: .4rem; flex-wrap: wrap; justify-content: flex-end; }
-  .bd-tabs { display: flex; gap: 1.2rem; margin: .9rem 0 0; font-size: .86rem; font-weight: 700; }
-  .bd-tabs button { appearance: none; background: none; border: 0; padding: 0 0 .4rem; font: inherit; color: var(--text-3); cursor: pointer; border-bottom: 2px solid transparent; }
-  .bd-tabs button[aria-pressed="true"] { color: var(--text); border-bottom-color: var(--accent); }
-  .bp { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr) auto; gap: .9rem; align-items: start; padding: .85rem 0; border-bottom: 1px solid var(--line); }
-  .bp .kd { display: grid; place-items: center; height: 1.6rem; font-size: .7rem; font-weight: 800; letter-spacing: .08em; border-radius: 2px; }
-  .bp .kd.ASK { background: var(--accent-solid); color: #fff; }
-  .bp .kd.OFFER { background: #fff; color: #0A0A0A; }
-  .bp .tt { appearance: none; background: none; border: 0; padding: 0; font: inherit; text-align: left; color: var(--text); font-weight: 700; font-size: .95rem; line-height: 1.4; cursor: pointer; }
-  .bp .tt:hover { color: var(--accent); }
-  .bp .mt { font-size: .76rem; color: var(--text-2); margin-top: .2rem; }
-  .bp .mt b { color: var(--text); font-weight: 700; }
-  .bp .ct { font-size: .78rem; color: var(--text-2); white-space: nowrap; padding-top: .15rem; }
-  .bp .dt { grid-column: 2 / -1; }
-  .bp .dt[hidden] { display: none; }
-  .bp .body { white-space: pre-wrap; font-size: .86rem; color: var(--text); margin: .2rem 0 .6rem; }
-  .re { border-left: 2px solid var(--line-strong); padding: .35rem 0 .35rem .8rem; margin: .35rem 0; font-size: .82rem; }
-  .re .who2 { font-size: .74rem; color: var(--text-2); margin-bottom: .1rem; }
-  .re .who2 b { color: var(--text); }
-  .re p { margin: 0; white-space: pre-wrap; }
-  .rf { display: flex; gap: .4rem; margin-top: .5rem; }
-  .rf textarea { flex: 1; min-height: 2.4rem; }
-  .del { appearance: none; background: none; border: 0; padding: 0; margin-left: .4rem; font: inherit; font-size: .7rem; color: var(--text-3); cursor: pointer; text-decoration: underline; }
-  .bd-empty { padding: 1.2rem 0; color: var(--text-3); font-size: .84rem; border-bottom: 1px solid var(--line); }
-  .bd-note { font-size: .72rem; color: var(--text-3); margin-top: .6rem; }
-  .bd-msg { font-size: .78rem; color: var(--rust); margin-top: .4rem; }
-  .bd-msg:empty { display: none; }
-  @media (max-width: 34rem) { .bp { grid-template-columns: 3.8rem minmax(0, 1fr); } .bp .ct { grid-column: 2; padding: 0; } }
-
-  /* 입력 칸 공통 */
-  .fld { display: flex; flex-direction: column; gap: .3rem; }
-  .fld label, .fld .lb2 { font-size: .74rem; font-weight: 700; color: var(--text-2); }
-  .fld input, .fld textarea, .fld select, .rf textarea { font: inherit; font-size: .86rem; color: var(--text); background: var(--ink); border: 1px solid var(--line-strong); border-radius: 2px; padding: .5rem .6rem; width: 100%; box-sizing: border-box; }
-  .fld textarea { min-height: 5.5rem; resize: vertical; }
-  .fld .hint { font-size: .7rem; color: var(--text-3); }
-  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
-  @media (max-width: 34rem) { .grid2 { grid-template-columns: 1fr; } }
-
-  /* 대화 상자(글쓰기·혜택 등록·모임 제안) */
-  dialog.pf { border: 1px solid var(--line-strong); border-radius: 2px; background: var(--surface); color: var(--text); padding: 0; width: min(36rem, calc(100vw - 1.5rem)); max-height: calc(100vh - 2rem); }
-  dialog.pf::backdrop, dialog.vf::backdrop { background: rgba(5,5,5,.85); }
-  .pf-in { padding: 1.2rem 1.2rem 1rem; display: flex; flex-direction: column; gap: .85rem; }
-  .pf-in h2 { margin: 0; font-size: 1.1rem; }
-  .pf-in .sub { font-size: .78rem; color: var(--text-2); margin-top: -.5rem; }
-  .pf-acts { display: flex; justify-content: flex-end; gap: .5rem; align-items: center; }
-  .pf-acts .msg2 { margin-right: auto; font-size: .76rem; color: var(--rust); }
-  .seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 2px; overflow: hidden; }
-  .seg button { appearance: none; background: none; border: 0; padding: .4rem .9rem; font: inherit; font-size: .8rem; font-weight: 800; color: var(--text-2); cursor: pointer; letter-spacing: .06em; }
-  .seg button + button { border-left: 1px solid var(--line-strong); }
-  .seg button[aria-pressed="true"] { background: var(--text); color: var(--ink); }
-  .imgprev { max-width: 100%; max-height: 12rem; object-fit: cover; border: 1px solid var(--line); display: block; }
 
   /* ---------- HOST 탭 ---------- */
   .hp-top2 { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: end; border-bottom: 2px solid var(--text); padding-bottom: 1rem; }
   .kpi.k4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   @media (max-width: 40rem) { .kpi.k4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpi.k4 div:nth-child(3) { border-left: 0; padding-left: 0; } .kpi.k4 div:nth-child(n+3) { border-top: 1px solid var(--line); } .hp-top2 { grid-template-columns: 1fr; } }
   .hr .t small { display: block; font-weight: 400; font-size: .76rem; color: var(--text-2); margin-top: .1rem; }
-
-  /* ---------- Member Perks ---------- */
-  .pk-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: end; border-bottom: 2px solid var(--text); padding-bottom: 1rem; }
-  .pk-head h2 { margin: .3rem 0 0; font-size: 1.6rem; letter-spacing: -.03em; }
-  .pk-head .sub { font-size: .82rem; color: var(--text-2); margin-top: .35rem; }
-  .pk-head .acts { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: flex-end; }
-  @media (max-width: 40rem) { .pk-head { grid-template-columns: 1fr; } .pk-head .acts { justify-content: flex-start; } }
-  .pk-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin-top: 1.2rem; }
-  @media (max-width: 60rem) { .pk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 34rem) { .pk-grid { grid-template-columns: 1fr; } }
-  .pk { background: var(--ink); border: 1px solid var(--line); padding: 1.3rem 1.2rem 1.1rem; display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
-  .pk img { width: calc(100% + 2.4rem); margin: -1.3rem -1.2rem .4rem; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: var(--surface); }
-  .pk .v { font-size: 2rem; font-weight: 800; color: var(--accent); letter-spacing: -.03em; line-height: 1.1; }
-  .pk .n { font-size: 1.05rem; font-weight: 700; }
-  .pk .d { font-size: .86rem; color: var(--text-2); white-space: pre-wrap; }
-  .pk .how { font-size: .78rem; color: var(--text-2); white-space: pre-wrap; }
-  .pk .how b { color: var(--text); }
-  .pk .lk { font-size: .8rem; }
-  .pk .ft { margin-top: auto; padding-top: .7rem; border-top: 1px dashed var(--line-strong); font-size: .8rem; color: var(--text-2); }
-  .pk .st { align-self: flex-start; font-size: .7rem; font-weight: 800; letter-spacing: .04em; padding: .15rem .5rem; border-radius: 2px; border: 1px solid var(--line-strong); color: var(--text-2); }
-  .pk .st.wait { color: #E0B44A; border-color: #E0B44A; }
-  .pk .st.no { color: var(--rust); border-color: var(--rust); }
-  .pk .st.ok { color: var(--sage); border-color: var(--sage); }
-  .pk .note { font-size: .74rem; color: var(--rust); }
-  .pk .ops { display: flex; gap: .4rem; flex-wrap: wrap; }
-  .pk-sec { margin-top: 2rem; font-size: .8rem; font-weight: 800; letter-spacing: .12em; color: var(--text-2); }
-  .pk-empty { background: var(--ink); padding: 2rem 1.2rem; color: var(--text-3); grid-column: 1 / -1; font-size: .86rem; }
-  .pk-note { font-size: .74rem; color: var(--text-3); margin-top: .8rem; }
-
-  /* 회원 인증 화면 */
-  dialog.vf { border: 0; padding: 0; background: var(--ink); color: var(--text); width: min(26rem, calc(100vw - 1.5rem)); }
-  .vf-in { padding: 1.6rem 1.4rem 1.3rem; text-align: center; border: 2px solid var(--accent-solid); }
-  .vf-in .k { font-size: .72rem; letter-spacing: .24em; color: var(--accent); font-weight: 800; }
-  .vf-in .nm2 { font-size: 2rem; font-weight: 800; margin: .7rem 0 .1rem; letter-spacing: -.03em; }
-  .vf-in .org2 { color: var(--text-2); font-size: .9rem; }
-  .vf-in .clock { font-variant-numeric: tabular-nums; font-size: 1.6rem; font-weight: 800; margin: 1.1rem 0 .2rem; }
-  .vf-in .dt2 { font-size: .8rem; color: var(--text-2); }
-  .vf-in .pulse { width: .6rem; height: .6rem; border-radius: 50%; background: var(--sage); display: inline-block; margin-right: .35rem; animation: pl 1s infinite alternate; }
-  @keyframes pl { from { opacity: .25; } to { opacity: 1; } }
-  .vf-in .fine2 { font-size: .72rem; color: var(--text-3); margin-top: 1rem; }
 
   /* 관리자 */
   .admin-bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 30; background: #fff; color: #0A0A0A; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; padding: .55rem 1.15rem; font-size: .8rem; }
@@ -445,6 +340,7 @@
   .linkish { appearance: none; background: none; border: 0; padding: 0; font: inherit; color: var(--text-3); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
   .linkish:hover { color: var(--text); }
 </style>
+<link rel="stylesheet" href="assets/club.css" />
 <link rel="stylesheet" href="assets/site.css" />
 </head>
 <body>
@@ -452,7 +348,7 @@
 <div class="shell">
   <nav class="topbar" aria-label="메인 메뉴">
     <a class="brand" href="./"><img class="sq" src="assets/youth-mark.jpg" width="192" height="192" alt=""><span class="bn">SEOUL YOUTH CLUB</span></a>
-    <ul class="nav"><li><a href="./">Events</a></li><li><a href="yclb-index" class="on" aria-current="page">Index</a></li><li><a href="about">About</a></li></ul>
+    <ul class="nav"><li><a href="./">Events</a></li><li><a href="yclb-index" class="on" aria-current="page">Index</a></li><li><a href="board">Board</a></li><li><a href="perks">Perks</a></li><li><a href="about">About</a></li></ul>
   </nav>
   <header class="masthead">
     <h1>YCLB Index</h1>
@@ -482,13 +378,11 @@
       <nav class="itabs" id="itabs" role="tablist" aria-label="Index 메뉴">
         <button type="button" role="tab" data-tab="dir" aria-selected="true">명부</button>
         <button type="button" role="tab" data-tab="host" aria-selected="false" hidden>HOST</button>
-        <button type="button" role="tab" data-tab="perks" aria-selected="false" hidden>Member Perks</button>
       </nav>
       <div class="pane" id="pane-host" hidden>
         <section class="ha" id="hostAdmin" hidden aria-label="HOST 이름 연결"></section>
         <section class="hp" id="myHost" hidden aria-label="나의 HOST 기록"></section>
       </div>
-      <div class="pane" id="pane-perks" hidden></div>
       <div class="pane" id="pane-dir">
       <section class="ha" id="attAdmin" hidden aria-label="참석 DB"></section>
       <section class="bd" id="boardBox" hidden aria-label="BOARD"></section>
@@ -542,7 +436,6 @@
     <span>내 정보 수정·삭제는 언제든 관리자에게 요청해주시기 바랍니다.</span>
   </div>
   <footer class="foot"><span>SEOUL YOUTH CLUB</span><button type="button" class="admin-link" id="adminOpen">관리자</button></footer>
-  <dialog class="vf" id="verifyDlg" aria-label="회원 인증 화면"></dialog>
 <dialog class="pf" id="formDlg"></dialog>
 <dialog class="pw" id="pwDlg"><form method="dialog" id="pwForm"><h2>관리자 접속</h2><label for="pw" style="font-size:.74rem;color:var(--text-2)">비밀번호</label><input class="search" id="pw" type="password" autocomplete="off"><div class="err" id="pwErr" role="status"></div><div class="acts"><button type="button" class="btn ghost" id="pwCancel">취소</button><button type="submit" class="btn">접속</button></div></form></dialog>
 </div>
@@ -1073,14 +966,15 @@ function ago(ts) {
 }
 
 /* ---------- 탭 ---------- */
+if (location.hash === "#perks") location.replace("perks");   // 예전 Member Perks 탭 주소
 let TAB = (location.hash || "").slice(1) || "dir";
 const canHost = () => isAdmin() || !!(ME && MYHOST && MYHOST.list && MYHOST.list.length);
 function renderTabs() {
-  const allow = { dir: true, host: canHost(), perks: !!ME || isAdmin() };
+  const allow = { dir: true, host: canHost() };
   if (!allow[TAB]) TAB = "dir";
   document.querySelectorAll("#itabs [data-tab]").forEach(b => { b.hidden = !allow[b.dataset.tab]; b.setAttribute("aria-selected", String(b.dataset.tab === TAB)); });
-  document.getElementById("itabs").hidden = !allow.host && !allow.perks;
-  ["dir", "host", "perks"].forEach(k => { document.getElementById("pane-" + k).hidden = TAB !== k; });
+  document.getElementById("itabs").hidden = !allow.host;
+  ["dir", "host"].forEach(k => { document.getElementById("pane-" + k).hidden = TAB !== k; });
 }
 document.querySelectorAll("#itabs [data-tab]").forEach(b => b.addEventListener("click", () => {
   if (TAB === b.dataset.tab) return;
@@ -1102,78 +996,20 @@ function openForm(html, wire) {
 }
 const fmsg = (f, s) => { const m = f.querySelector(".msg2"); if (m) m.textContent = s || ""; };
 
-/* ---------- BOARD ---------- */
-let BTAB = "all", BFULL = false;
-const BOPEN = new Set();
-function bpRow(p) {
-  const n = p.re.length, mine = !!ME && p.a === ME, admin = isAdmin();
-  const cnt = p.kind === "OFFER" ? `신청 ${n}${p.cap ? "/" + p.cap : ""}` : `답변 ${n}`;
-  const full = p.kind === "OFFER" && p.cap && n >= p.cap, applied = !!ME && p.re.some(r => r.a === ME);
-  /* ASK 답변은 회원 모두에게, OFFER 신청자는 글쓴이·운영진·본인에게만 보인다. */
-  const seeAll = p.kind === "ASK" || mine || admin;
-  const re = p.re.filter(r => seeAll || r.a === ME).map(r => `<div class="re"><div class="who2"><b>${esc(r.n)}</b>${r.org ? ` · ${esc(r.org)}` : ""} · ${ago(r.ts)}${(r.a === ME || admin) ? `<button type="button" class="del" data-del="${esc(r.id)}">삭제</button>` : ""}</div><p>${esc(r.body)}</p></div>`).join("");
-  let form = "";
-  if (ME && p.kind === "ASK") form = `<div class="rf"><textarea data-rt="${esc(p.id)}" maxlength="500" rows="2" placeholder="답변 남기기"></textarea><button type="button" class="ghost-btn" data-rs="${esc(p.id)}">답변</button></div>`;
-  else if (ME && !mine && !applied && !full) form = `<div class="rf"><textarea data-rt="${esc(p.id)}" maxlength="500" rows="2" placeholder="신청 메시지 (선택)"></textarea><button type="button" class="red-btn" data-rs="${esc(p.id)}">신청하기</button></div>`;
-  else if (ME && !mine) form = `<div class="bd-note">${applied ? "신청했습니다. 제안한 회원이 연락드립니다." : "신청이 마감되었습니다."}</div>`;
-  const verified = M.some(m => m.id === p.a);
-  return `<div class="bp"><span class="kd ${p.kind}">${p.kind}</span>
-    <div><button type="button" class="tt" data-open="${esc(p.id)}">${esc(p.title)}</button>
-      <div class="mt"><b>${esc(p.n)}</b>${verified ? SEAL : ""}${p.org ? ` · ${esc(p.org)}` : ""}${p.tag ? ` · #${esc(p.tag)}` : ""} · ${ago(p.ts)}${(mine || admin) ? `<button type="button" class="del" data-del="${esc(p.id)}">삭제</button>` : ""}</div></div>
-    <button type="button" class="ct tt" data-open="${esc(p.id)}">${cnt} →</button>
-    <div class="dt"${BOPEN.has(p.id) ? "" : " hidden"}>${p.body ? `<p class="body">${esc(p.body)}</p>` : ""}${re}${form}<div class="bd-msg" data-bm="${esc(p.id)}"></div></div></div>`;
-}
+/* ---------- BOARD 미리보기: 최근 4개. 글쓰기·답변은 Board 페이지에서 ---------- */
 function renderBoard() {
   const box = document.getElementById("boardBox");
   box.hidden = !(ME || isAdmin());
   if (box.hidden) { box.innerHTML = ""; return; }
-  let list = BOARD;
-  if (BFULL && (BTAB === "ASK" || BTAB === "OFFER")) list = list.filter(p => p.kind === BTAB);
-  if (BFULL && BTAB === "mine") list = list.filter(p => p.a === ME || p.re.some(r => r.a === ME));
-  const shown = BFULL ? list : list.slice(0, 4);
-  const tabs = [["all", "전체"], ["ASK", "ASK 질문"], ["OFFER", "OFFER 제안"]].concat(ME ? [["mine", "내 글"]] : []);
-  box.innerHTML = `<div class="bd-head"><div><div class="sec-k">BOARD</div><h2>필요한 건 ASK로, 줄 수 있는 건 OFFER로</h2><div class="sub">1:1 요청 대신 회원 모두가 보는 게시판입니다. 받는 사람이 원할 때만 답합니다.</div></div>
-    <div class="acts">${ME ? `<button type="button" class="red-btn" id="bdWrite">글쓰기</button>` : ""}${BOARD.length > 4 || BFULL ? `<button type="button" class="ghost-btn" id="bdAll">${BFULL ? "최근 4개만" : "전체 보기"}</button>` : ""}</div></div>
-    ${BFULL ? `<div class="bd-tabs">${tabs.map(([k, l]) => `<button type="button" data-bt="${k}" aria-pressed="${BTAB === k}">${l}</button>`).join("")}</div>` : ""}
-    ${shown.length ? shown.map(bpRow).join("") : `<div class="bd-empty">${BOARD.length ? "해당하는 글이 없습니다." : "아직 글이 없습니다. 첫 ASK나 OFFER를 올려 보세요."}</div>`}`;
-  const w = document.getElementById("bdWrite"); if (w) w.addEventListener("click", writePost);
-  const all = document.getElementById("bdAll"); if (all) all.addEventListener("click", () => { BFULL = !BFULL; BTAB = "all"; renderBoard(); });
-  box.querySelectorAll("[data-bt]").forEach(b => b.addEventListener("click", () => { BTAB = b.dataset.bt; renderBoard(); }));
-  box.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => {
-    const id = b.dataset.open; if (BOPEN.has(id)) BOPEN.delete(id); else BOPEN.add(id); renderBoard();
-  }));
-  box.querySelectorAll("[data-rs]").forEach(b => b.addEventListener("click", () => {
-    const id = b.dataset.rs, ta = box.querySelector(`[data-rt="${id}"]`), msg = box.querySelector(`[data-bm="${id}"]`);
-    b.disabled = true; msg.textContent = "";
-    act({ op: "reply", postId: id, body: ta.value }).then(res => { BOARD = res.board; BOPEN.add(id); renderBoard(); persist(); })
-      .catch(err => { msg.textContent = err.message; b.disabled = false; });
-  }));
-  box.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => {
-    if (!confirm("삭제할까요?")) return;
-    act({ op: "boardDel", id: b.dataset.del }).then(res => { BOARD = res.board; renderBoard(); persist(); }).catch(err => alert(err.message));
-  }));
-}
-function writePost() {
-  let kind = "ASK";
-  openForm(`<h2>BOARD 글쓰기</h2><div class="sub">회원 모두가 봅니다. 연락처는 적지 말고, 답변·신청으로 이어가 주세요.</div>
-    <div class="seg" role="group"><button type="button" data-k="ASK" aria-pressed="true">ASK 질문</button><button type="button" data-k="OFFER" aria-pressed="false">OFFER 제안</button></div>
-    <div class="fld"><label for="bp-t">제목</label><input id="bp-t" maxlength="80" placeholder="예: 성수 근처 30명 규모 행사 공간 추천 부탁드려요"></div>
-    <div class="fld"><label for="bp-b">내용</label><textarea id="bp-b" maxlength="1000"></textarea></div>
-    <div class="grid2"><div class="fld"><label for="bp-g">태그</label><input id="bp-g" maxlength="20" placeholder="예: 공간, 법률, 투자"></div>
-      <div class="fld" id="bp-capw" hidden><label for="bp-c">신청 정원 (비우면 제한 없음)</label><input id="bp-c" inputmode="numeric" maxlength="2"></div></div>
-    <div class="pf-acts"><span class="msg2"></span><button type="button" class="ghost-btn" data-close>취소</button><button type="submit" class="red-btn">올리기</button></div>`, f => {
-    f.querySelectorAll("[data-k]").forEach(b => b.addEventListener("click", () => {
-      kind = b.dataset.k; f.querySelectorAll("[data-k]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
-      f.querySelector("#bp-capw").hidden = kind !== "OFFER";
-    }));
-    f.addEventListener("submit", e => {
-      e.preventDefault();
-      const btn = f.querySelector("[type=submit]"); btn.disabled = true; fmsg(f, "올리는 중…");
-      act({ op: "post", kind, title: f.querySelector("#bp-t").value, body: f.querySelector("#bp-b").value, tag: f.querySelector("#bp-g").value, cap: f.querySelector("#bp-c").value })
-        .then(res => { BOARD = res.board; fdlg.close(); renderBoard(); persist(); })
-        .catch(err => { fmsg(f, err.message); btn.disabled = false; });
-    });
-  });
+  const list = BOARD.slice(0, 4);
+  box.innerHTML = `<div class="bd-head"><div><div class="sec-k">BOARD</div><h2>필요한 건 ASK로, 줄 수 있는 건 OFFER로</h2><div class="sub">회원 모두가 보는 게시판의 최근 글입니다.</div></div>
+    <div class="acts"><a class="ghost-btn" href="board">Board 전체 보기 →</a></div></div>
+    ${list.length ? list.map(p => {
+      const n = p.re.length, cnt = p.kind === "OFFER" ? `신청 ${n}${p.cap ? "/" + p.cap : ""}` : `답변 ${n}`;
+      return `<a class="bp bp-link" href="board#post-${encodeURIComponent(p.id)}"><span class="kd ${p.kind}">${p.kind}</span>
+        <div><span class="tt">${esc(p.title)}</span><div class="mt"><b>${esc(p.n)}</b>${SEAL}${p.org ? ` · ${esc(p.org)}` : ""}${p.tag ? ` · #${esc(p.tag)}` : ""} · ${ago(p.ts)}</div></div>
+        <span class="ct">${cnt} →</span></a>`;
+    }).join("") : `<div class="bd-empty">아직 글이 없습니다. <a href="board">Board</a>에서 첫 ASK나 OFFER를 올려 보세요.</div>`}`;
 }
 
 /* ---------- 연락 가능 상태 ---------- */
@@ -1278,119 +1114,11 @@ function proposeForm() {
   });
 }
 
-/* ---------- Member Perks ---------- */
-function pkCard(p) {
-  const prov = M.find(m => m.id === p.a), pn = prov ? prov.name : p.pn, own = !!ME && p.a === ME, admin = isAdmin();
-  const st = p.st === "공개" ? "ok" : p.st === "반려" ? "no" : "wait", link = safeUrl(p.link), img = safeUrl(p.img);
-  const hostMark = prov && (isHost(prov.id) || PASTHOST.has(prov.id)) ? " HOST" : "";
-  return `<article class="pk">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}
-    ${(own || admin) ? `<span class="st ${st}">${esc(p.st)}</span>` : ""}
-    <div class="v">${esc(p.value)}</div><div class="n">${esc(p.name)}</div><div class="d">${esc(p.desc)}</div>
-    ${p.how ? `<div class="how"><b>사용 방법</b> ${esc(p.how)}</div>` : ""}${p.until ? `<div class="how"><b>기간</b> ${esc(p.until)}</div>` : ""}
-    ${link ? `<a class="lk" href="${esc(link)}" target="_blank" rel="noopener noreferrer">자세히 보기 ↗</a>` : ""}
-    ${p.note && (own || admin) ? `<div class="note">검수 메모: ${esc(p.note)}</div>` : ""}
-    <div class="ft">제공 · ${esc(pn || "")}${hostMark}${p.area ? ` · ${esc(p.area)}` : ""}</div>
-    ${(own || admin) ? `<div class="ops">${admin && p.st !== "공개" ? `<button type="button" class="red-btn" data-pk-ok="${esc(p.id)}">공개</button>` : ""}<button type="button" class="ghost-btn" data-pk-edit="${esc(p.id)}">수정</button><button type="button" class="ghost-btn" data-pk-del="${esc(p.id)}">삭제</button></div>` : ""}
-  </article>`;
-}
-function renderPerks() {
-  const pane = document.getElementById("pane-perks"), admin = isAdmin();
-  if (!ME && !admin) { pane.innerHTML = ""; return; }
-  const pub = PERKS.filter(p => p.st === "공개");
-  const mine = ME ? PERKS.filter(p => p.a === ME && p.st !== "공개") : [];
-  const queue = admin ? PERKS.filter(p => p.st !== "공개") : [];
-  pane.innerHTML = `<div class="pk-head"><div><div class="sec-k">MEMBER PERKS</div><h2>회원의 비즈니스가 서로의 혜택이 된다</h2><div class="sub">혜택을 쓸 때는 [회원 인증 화면]을 열어 매장에 보여 주세요.</div></div>
-      <div class="acts">${ME ? `<button type="button" class="ghost-btn" id="pkVerify">회원 인증 화면</button>` : ""}<button type="button" class="red-btn" id="pkNew">${admin ? "혜택 직접 등록" : "혜택 등록하기"}</button></div></div>
-    ${queue.length ? `<div class="pk-sec">검수할 혜택</div><div class="pk-grid">${queue.map(pkCard).join("")}</div><div class="pk-sec">공개 중</div>` : ""}
-    ${mine.length ? `<div class="pk-sec">내가 등록한 혜택 · 검수 중</div><div class="pk-grid">${mine.map(pkCard).join("")}</div><div class="pk-sec">공개 중</div>` : ""}
-    <div class="pk-grid">${pub.length ? pub.map(pkCard).join("") : `<div class="pk-empty">아직 공개된 혜택이 없습니다. 내 비즈니스의 혜택을 등록해 보세요. 운영진 검수 후 공개됩니다.</div>`}</div>
-    <div class="pk-note">혜택은 회원이 등록하고 운영진 검수 후 공개됩니다. 혜택을 제공하는 회원의 카드에는 PERK 표시가 붙습니다.</div>`;
-  const v = document.getElementById("pkVerify"); if (v) v.addEventListener("click", openVerify);
-  document.getElementById("pkNew").addEventListener("click", () => perkForm(null));
-  pane.querySelectorAll("[data-pk-edit]").forEach(b => b.addEventListener("click", () => perkForm(PERKS.find(p => p.id === b.dataset.pkEdit))));
-  pane.querySelectorAll("[data-pk-del]").forEach(b => b.addEventListener("click", () => {
-    if (!confirm("이 혜택을 삭제할까요?")) return;
-    act({ op: "perkDel", id: b.dataset.pkDel }).then(setPerks).catch(err => alert(err.message));
-  }));
-  pane.querySelectorAll("[data-pk-ok]").forEach(b => b.addEventListener("click", () => {
-    const p = PERKS.find(x => x.id === b.dataset.pkOk); b.disabled = true;
-    act({ op: "perkSave", perk: Object.assign({}, p, { status: "공개", image: "" }) }).then(setPerks).catch(err => { alert(err.message); b.disabled = false; });
-  }));
-}
-function setPerks(res) {
-  PERKS = res.perks || []; PERKERS.clear(); (res.perkIds || []).forEach(id => PERKERS.add(id));
-  renderPerks(); draw(); persist();
-}
-/* 사진은 화면에서 긴 변 1200px JPEG로 줄여 보낸다. */
-function shrink(file) {
-  return new Promise((ok, no) => {
-    const img = new Image(), url = URL.createObjectURL(file);
-    img.onload = () => {
-      const s = Math.min(1, 1200 / Math.max(img.width, img.height)), c = document.createElement("canvas");
-      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg", .85));
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); no(new Error("이미지를 읽지 못했습니다. JPG나 PNG로 올려 주세요.")); };
-    img.src = url;
-  });
-}
-function perkForm(p) {
-  const admin = isAdmin(), v = k => esc((p && p[k]) || "");
-  let image = "", removeImage = false;
-  openForm(`<h2>${p ? "혜택 수정" : "혜택 등록하기"}</h2><div class="sub">${admin ? "운영진 수정은 바로 반영됩니다." : "저장하면 운영진 검수 후 공개됩니다. 공개된 혜택을 고치면 다시 검수를 거칩니다."}</div>
-    <div class="grid2"><div class="fld"><label for="pk-v">혜택 *</label><input id="pk-v" maxlength="20" value="${v("value")}" placeholder="예: 15%, 무료 1회, 우선 초대"></div>
-      <div class="fld"><label for="pk-n">업체·브랜드 이름 *</label><input id="pk-n" maxlength="40" value="${v("name")}"></div></div>
-    <div class="fld"><label for="pk-d">설명 *</label><textarea id="pk-d" maxlength="300" placeholder="예: 원두·클래스 15% 할인, 평일 공간 대관 우선 예약">${v("desc")}</textarea></div>
-    <div class="fld"><label for="pk-h">사용 방법</label><textarea id="pk-h" maxlength="300" style="min-height:3.5rem" placeholder="예: 결제 전 회원 인증 화면을 보여 주세요. 예약은 DM으로.">${v("how")}</textarea></div>
-    <div class="grid2"><div class="fld"><label for="pk-a">지역</label><input id="pk-a" maxlength="20" value="${v("area")}" placeholder="예: 성수"></div>
-      <div class="fld"><label for="pk-u">기간</label><input id="pk-u" maxlength="20" value="${v("until")}" placeholder="예: 2027.06까지 / 상시"></div></div>
-    <div class="fld"><label for="pk-l">링크</label><input id="pk-l" maxlength="300" value="${v("link")}" placeholder="https:// (홈페이지·인스타·예약 페이지)"></div>
-    <div class="fld"><span class="lb2">이미지</span>${p && p.img ? `<img class="imgprev" id="pk-prev" src="${esc(safeUrl(p.img))}" alt="">` : `<img class="imgprev" id="pk-prev" alt="" hidden>`}
-      <input id="pk-i" type="file" accept="image/*"><div class="hint">가로로 긴 사진이 잘 보입니다(16:9). ${p && p.img ? `<label><input type="checkbox" id="pk-ri"> 이미지 빼기</label>` : ""}</div></div>
-    ${admin ? `<div class="grid2"><div class="fld"><label for="pk-s">상태</label><select id="pk-s">${["검수 대기", "공개", "반려"].map(s => `<option${(p ? p.st : "공개") === s ? " selected" : ""}>${s}</option>`).join("")}</select></div>
-      <div class="fld"><label for="pk-pn">제공자 이름</label><input id="pk-pn" maxlength="40" value="${v("pn")}"></div></div>
-      <div class="fld"><label for="pk-m">검수 메모 (제공자에게 보임)</label><input id="pk-m" maxlength="200" value="${v("note")}"></div>` : ""}
-    <div class="pf-acts"><span class="msg2"></span><button type="button" class="ghost-btn" data-close>취소</button><button type="submit" class="red-btn">${admin ? "저장" : "검수 요청"}</button></div>`, f => {
-    f.querySelector("#pk-i").addEventListener("change", e => {
-      const file = e.target.files[0]; if (!file) return;
-      fmsg(f, "이미지 준비 중…");
-      shrink(file).then(d => { image = d; const pv = f.querySelector("#pk-prev"); pv.src = d; pv.hidden = false; fmsg(f, ""); }).catch(err => fmsg(f, err.message));
-    });
-    const ri = f.querySelector("#pk-ri"); if (ri) ri.addEventListener("change", () => { removeImage = ri.checked; });
-    f.addEventListener("submit", e => {
-      e.preventDefault();
-      const g = id => { const el = f.querySelector(id); return el ? el.value : undefined; };
-      const perk = { id: p ? p.id : "", value: g("#pk-v"), name: g("#pk-n"), desc: g("#pk-d"), how: g("#pk-h"), area: g("#pk-a"), until: g("#pk-u"), link: g("#pk-l"), image, removeImage };
-      if (admin) Object.assign(perk, { status: g("#pk-s"), pn: g("#pk-pn"), note: g("#pk-m") });
-      const btn = f.querySelector("[type=submit]"); btn.disabled = true; fmsg(f, image ? "이미지 올리는 중…" : "저장 중…");
-      act({ op: "perkSave", perk }).then(res => { fdlg.close(); setPerks(res); }).catch(err => { fmsg(f, err.message); btn.disabled = false; });
-    });
-  });
-}
-/* 회원 인증 화면: 매장에 보여 주는 용도. 초 단위 시계로 캡처 화면과 구분된다. */
-const vdlg = document.getElementById("verifyDlg");
-let vTimer = 0;
-function openVerify() {
-  const me = M.find(m => m.id === ME); if (!me) return;
-  const tick = () => {
-    const d = new Date(), el = vdlg.querySelector(".clock"); if (!el) return;
-    el.textContent = d.toLocaleTimeString("ko-KR", { hour12: false });
-    vdlg.querySelector(".dt2").textContent = d.toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric", weekday: "short" });
-  };
-  vdlg.innerHTML = `<div class="vf-in"><div class="k">SEOUL YOUTH CLUB · MEMBER</div><div class="nm2">${esc(me.name)}${SEAL}</div><div class="org2">${esc(me.org || "")}</div>
-    <div class="clock"></div><div class="dt2"></div><div class="fine2"><span class="pulse"></span>YCLB Index에 로그인한 회원 기기에서 실시간으로 열린 화면입니다.</div>
-    <div class="pf-acts" style="justify-content:center;margin-top:1rem"><button type="button" class="ghost-btn" id="vfClose">닫기</button></div></div>`;
-  tick(); clearInterval(vTimer); vTimer = setInterval(tick, 1000);
-  vdlg.querySelector("#vfClose").addEventListener("click", () => vdlg.close());
-  if (vdlg.showModal) vdlg.showModal(); else vdlg.setAttribute("open", "");
-}
-vdlg.addEventListener("close", () => clearInterval(vTimer));
-
 /* 로그인·새로고침마다 회원 기능 데이터를 받아 그린다. */
 function showClub(res) {
   BOARD = (res && res.board) || []; PERKS = (res && res.perks) || []; OPEN_TAGS = (res && res.openTags) || [];
   PERKERS.clear(); ((res && res.perkIds) || []).forEach(id => PERKERS.add(id));
-  renderBoard(); renderOpen(); renderPerks();
+  renderBoard(); renderOpen();
   if (TAB === "host") loadEvents();
 }
 
@@ -1401,7 +1129,7 @@ const SNAP_KEY = "yclb-index-snap";
 const SNAP_FIELDS = ["me", "mine", "host", "data", "board", "perks", "perkIds", "openTags"];
 const snapKey = r => JSON.stringify(SNAP_FIELDS.map(k => r[k] == null ? null : r[k]));
 function saveSnap(res) { const o = {}; SNAP_FIELDS.forEach(k => { o[k] = res[k] == null ? null : res[k]; }); try { localStorage.setItem(SNAP_KEY, JSON.stringify(o)); } catch (_) {} }
-function dropSnap() { store.del(localStorage, SNAP_KEY); }
+function dropSnap() { store.del(localStorage, SNAP_KEY); store.del(localStorage, "yclb-club-snap"); }
 function readSnap() {
   const token = store.get(localStorage, TOKEN_KEY), exp = Number(String(token || "").split(".")[1]);
   if (!token || !(exp > Date.now())) { dropSnap(); return null; }

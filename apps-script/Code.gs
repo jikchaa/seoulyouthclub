@@ -916,6 +916,18 @@ function indexPost_(body) {
     return json_(withClub_({ ok: true, token: makeToken_(me.id), me: me.id, mine: myLoc_(me.id), host: myHost_(me.id), data: data0 }, me.id, false, T0));
   }
 
+  /* Board·Member Perks 페이지: 명부 없이 회원 기능 데이터만 준다(가볍게). */
+  if (op === 'club') {
+    var admC = !!(body.adminKey && adminOk_(body.adminKey)), uidC = admC ? '' : checkToken_(body.token);
+    if (!admC && !uidC) return json_({ ok: false, expired: true, error: '다시 본인 확인을 해 주세요.' });
+    var PC = indexPayload_(), meC = null, hostC = {};
+    (PC.hosts || []).concat(PC.pastHosts || []).forEach(function (h) { hostC[h] = 1; });
+    (PC.members || []).forEach(function (m) { if (m.id === uidC) meC = { id: m.id, name: m.name, org: m.org || '' }; });
+    var outC = withClub_({ ok: true, me: meC, admin: admC }, uidC, admC, T0);
+    outC.hostIds = (outC.perks || []).map(function (k) { return k.a; }).filter(function (a, i, arr) { return a && hostC[a] && arr.indexOf(a) === i; });
+    return json_(outC);
+  }
+
   if (op === 'data') {
     if (body.adminKey) {
       if (adminOk_(body.adminKey)) {
