@@ -1153,6 +1153,8 @@ function load() {
       if (SHOWN !== snapKey(res)) { show(res.data, res); SHOWN = snapKey(res); }
       return;
     }
+    /* 로그아웃은 토큰이 정말 만료됐을 때(expired)만. 일시적 서버 오류로 로그인을 지우지 않는다. */
+    if (!res.expired) { if (!snap) view("state", "명부를 불러오지 못했습니다. 잠시 뒤 새로 고쳐 주세요."); return; }
     store.del(localStorage, TOKEN_KEY); store.del(sessionStorage, ADMIN_KEY); dropSnap(); setAdmin(false); SHOWN = "";
     view("gate"); gateMsg(res.error || "다시 본인 확인을 해 주세요.", false);
   }).catch(() => { if (!snap) view("state", "명부를 불러오지 못했습니다. 잠시 뒤 새로 고쳐 주세요."); });

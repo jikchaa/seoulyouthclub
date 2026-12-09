@@ -265,6 +265,13 @@ function readSnap() {
   if (!token || !(exp > Date.now())) { store.del(localStorage, SNAP_KEY); return null; }
   try { const s = JSON.parse(store.get(localStorage, SNAP_KEY) || "null"); return s && s.me ? s : null; } catch (_) { return null; }
 }
+/* 로그인·'data' 응답(명부 포함)을 이 페이지가 쓰는 모양으로 바꾼다. */
+function fromData(res, id, typedName) {
+  const d = res.data || {}, m = (d.members || []).find(x => x.id === id) || {};
+  const hs = new Set((d.hosts || []).concat(d.pastHosts || []));
+  return { me: id ? { id, name: m.name || typedName || "", org: m.org || "" } : null, board: res.board || [], perks: res.perks || [],
+    hostIds: (res.perks || []).map(p => p.a).filter(a => hs.has(a)) };
+}
 function signOut(msg) {
   store.del(localStorage, TOKEN_KEY); store.del(localStorage, SNAP_KEY); store.del(localStorage, INDEX_SNAP); store.del(sessionStorage, ADMIN_KEY);
   ME = null; ADMIN = false; SHOWN = ""; $("adminBar").hidden = true; view("gate"); gateMsg(msg || "", false);
@@ -275,10 +282,19 @@ function load() {
   if (!adminKey && !token) { view("gate"); call({ op: "warm" }).catch(() => {}); return; }
   const snap = adminKey ? null : readSnap();
   if (snap) apply(snap); else view("state", "불러오는 중입니다…");
-  call(adminKey ? { op: "club", adminKey } : { op: "club", token }).then(res => {
+  const cred = adminKey ? { adminKey } : { token };
+  call(Object.assign({ op: "club" }, cred)).then(res => {
     if (res.ok) { apply(res); persist(); return; }
-    signOut(res.error || "다시 본인 확인을 해 주세요.");
-  }).catch(() => { if (!snap) view("state", "불러오지 못했습니다. 잠시 뒤 새로 고쳐 주세요."); });
+    /* 로그아웃은 토큰이 정말 만료됐을 때만. 그 밖의 실패로 로그인을 지우면 Index까지 같이 튕긴다. */
+    if (res.expired) { signOut(res.error || "다시 본인 확인을 해 주세요."); return; }
+    /* 서버가 아직 'club'을 모르는 버전이면 Index와 같은 'data'로 받아 쓴다. */
+    return call(Object.assign({ op: "data" }, cred)).then(d => {
+      if (d.expired) { signOut(d.error || "다시 본인 확인을 해 주세요."); return; }
+      if (!d.ok) throw new Error(d.error);
+      if (!d.board && !d.perks) { if (!snap) view("state", "이 페이지는 서버 업데이트(Apps Script 새 버전 배포) 후에 열립니다. 로그인은 유지됩니다."); return; }
+      apply(fromData(d, d.me)); persist();
+    });
+  }).catch(() => { if (!snap) view("state", "불러오지 못했습니다. 잠시 뒤 새로 고쳐 주세요. 로그인은 유지됩니다."); });
 }
 function gateMsg(s, err) { const m = $("gateMsg"); m.className = err ? "msg err" : "msg"; m.textContent = s; }
 $("gateForm").addEventListener("submit", e => {
@@ -293,10 +309,8 @@ $("gateForm").addEventListener("submit", e => {
     /* Index도 바로 열리도록 Index 스냅샷을 같이 둔다. */
     const iso = {}; ["me", "mine", "host", "data", "board", "perks", "perkIds", "openTags"].forEach(k => { iso[k] = res[k] == null ? null : res[k]; });
     try { localStorage.setItem(INDEX_SNAP, JSON.stringify(iso)); } catch (_) {}
-    const d = res.data || {}, m = (d.members || []).find(x => x.id === res.me) || {};
-    const hs = new Set((d.hosts || []).concat(d.pastHosts || []));
     $("g-tail").value = "";
-    apply({ me: { id: res.me, name: m.name || name, org: m.org || "" }, board: res.board, perks: res.perks, hostIds: (res.perks || []).map(p => p.a).filter(a => hs.has(a)) });
+    apply(fromData(res, res.me, name));
     persist();
   }).catch(() => gateMsg("서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.", true))
     .finally(() => { btn.disabled = false; });
