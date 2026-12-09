@@ -96,6 +96,10 @@
   .who-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem 1rem; padding-top: .8rem; font-size: .76rem; color: var(--text-3); }
   .linkish { appearance: none; background: none; border: 0; padding: 0; font: inherit; color: var(--text-3); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
   .linkish:hover { color: var(--text); }
+
+  .foot-r { display: inline-flex; gap: 1.1rem; align-items: center; }
+  .foot-r a, .foot-r button { color: var(--text-3); text-decoration: none; }
+  .foot-r a:hover { color: var(--text-2); }
 </style>
 <link rel="stylesheet" href="assets/club.css" />
 <link rel="stylesheet" href="assets/site.css" />
@@ -105,7 +109,7 @@
 <div class="shell">
   <nav class="topbar" aria-label="메인 메뉴">
     <a class="brand" href="./"><img class="sq" src="assets/youth-mark.jpg" width="192" height="192" alt=""><span class="bn">SEOUL YOUTH CLUB</span></a>
-    <ul class="nav"><li><a href="./">Events</a></li><li><a href="yclb-index">Index</a></li><li><a href="board">Board</a></li><li><a href="perks" class="on" aria-current="page">Perks</a></li><li><a href="about">About</a></li></ul>
+    <ul class="nav"><li><a href="./">Events</a></li><li><a href="yclb-index">Index</a></li><li><a href="board">Board</a></li><li><a href="perks" class="on" aria-current="page">Perks</a></li><li><a href="my">My Page</a></li></ul>
   </nav>
   <header class="masthead">
     <h1>Member Perks</h1>
@@ -139,7 +143,7 @@
   <div class="notice">
     <span>회원끼리만 보는 공간입니다. 외부 공유는 자제 부탁드리겠습니다.</span>
   </div>
-  <footer class="foot"><span>SEOUL YOUTH CLUB</span></footer>
+  <footer class="foot"><span>SEOUL YOUTH CLUB</span><span class="foot-r"><a href="about">About</a></span></footer>
   <dialog class="vf" id="verifyDlg" aria-label="회원 인증 화면"></dialog>
   <dialog class="pf" id="formDlg"></dialog>
 </div>

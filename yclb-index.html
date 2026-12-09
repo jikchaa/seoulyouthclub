@@ -339,6 +339,16 @@
   .who-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem 1rem; padding-top: .8rem; font-size: .76rem; color: var(--text-3); }
   .linkish { appearance: none; background: none; border: 0; padding: 0; font: inherit; color: var(--text-3); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
   .linkish:hover { color: var(--text); }
+
+  .foot-r { display: inline-flex; gap: 1.1rem; align-items: center; }
+  .foot-r a, .foot-r button { color: var(--text-3); text-decoration: none; }
+  .foot-r a:hover { color: var(--text-2); }
+  .btags { display: flex; flex-wrap: wrap; gap: .15rem .5rem; margin-top: .3rem; }
+  .btags span { font-size: .62rem; font-weight: 700; letter-spacing: .08em; color: var(--text-3); }
+  .my-link { display: block; width: fit-content; margin: .9rem auto 0; font-size: .78rem; color: var(--text-2); text-decoration: none; border-bottom: 1px solid var(--line-strong); padding-bottom: .1rem; }
+  .my-link[hidden] { display: none; }
+  .my-link:hover { color: var(--accent); border-color: var(--accent); }
+  .notice a { color: inherit; }
 </style>
 <link rel="stylesheet" href="assets/club.css" />
 <link rel="stylesheet" href="assets/site.css" />
@@ -348,7 +358,7 @@
 <div class="shell">
   <nav class="topbar" aria-label="메인 메뉴">
     <a class="brand" href="./"><img class="sq" src="assets/youth-mark.jpg" width="192" height="192" alt=""><span class="bn">SEOUL YOUTH CLUB</span></a>
-    <ul class="nav"><li><a href="./">Events</a></li><li><a href="yclb-index" class="on" aria-current="page">Index</a></li><li><a href="board">Board</a></li><li><a href="perks">Perks</a></li><li><a href="about">About</a></li></ul>
+    <ul class="nav"><li><a href="./">Events</a></li><li><a href="yclb-index" class="on" aria-current="page">Index</a></li><li><a href="board">Board</a></li><li><a href="perks">Perks</a></li><li><a href="my">My Page</a></li></ul>
   </nav>
   <header class="masthead">
     <h1>YCLB Index</h1>
@@ -375,36 +385,14 @@
     </section>
     <p class="state" id="view-state" hidden></p>
     <section id="view-board" hidden>
-      <nav class="itabs" id="itabs" role="tablist" aria-label="Index 메뉴">
-        <button type="button" role="tab" data-tab="dir" aria-selected="true">명부</button>
-        <button type="button" role="tab" data-tab="host" aria-selected="false" hidden>HOST</button>
-      </nav>
-      <div class="pane" id="pane-host" hidden>
-        <section class="ha" id="hostAdmin" hidden aria-label="HOST 이름 연결"></section>
-        <section class="hp" id="myHost" hidden aria-label="나의 HOST 기록"></section>
-      </div>
       <div class="pane" id="pane-dir">
+      <section class="ha" id="hostAdmin" hidden aria-label="HOST 이름 연결"></section>
       <section class="ha" id="attAdmin" hidden aria-label="참석 DB"></section>
       <section class="bd" id="boardBox" hidden aria-label="BOARD"></section>
       <div class="geo" id="geo" aria-label="서울 근무지 지도">
         <div class="geo-map" id="geoMap"><div class="geo-tip" id="geoTip" role="dialog" hidden></div></div>
         <div class="geo-legend" id="geoLegend" hidden><span><i class="lg-work"></i>근무지</span><span><i class="lg-home"></i>거주지</span></div>
-        <fieldset class="my-loc" id="myLoc" hidden>
-          <legend>나의 위치 표시</legend>
-          <label><input type="radio" name="myLoc" value="work"> 근무지 기준 표기 <span class="def">(기본값)</span></label>
-          <label><input type="radio" name="myLoc" value="home"> 거주지 기준으로 노출</label>
-          <label><input type="radio" name="myLoc" value="both"> 근무지와 거주지 둘 다 노출</label>
-          <button type="button" class="my-loc-ok" id="myLocOk" disabled>확인</button>
-          <div class="my-loc-msg" id="myLocMsg" role="status"></div>
-        </fieldset>
-        <fieldset class="my-loc my-open" id="myOpen" hidden>
-          <legend>나의 연락 가능 상태</legend>
-          <div class="op-sub">켜 둔 항목만 내 카드에 표시됩니다. 언제든 끌 수 있어요.</div>
-          <div class="op-chips" id="openChips"></div>
-          <div class="op-how" id="openHow"></div>
-          <button type="button" class="my-loc-ok" id="myOpenOk" disabled>확인</button>
-          <div class="my-loc-msg" id="myOpenMsg" role="status"></div>
-        </fieldset>
+        <a class="my-link" id="myLink" href="my" hidden>내 위치·연락 가능 상태·정보 수정은 My Page에서 →</a>
       </div>
       <div class="dist">
         <button type="button" class="dist-toggle" id="distToggle" aria-expanded="false" aria-controls="barsInd">데이터가 확인된 산업</button>
@@ -433,9 +421,9 @@
   </main>
   <div class="notice">
     <span>이 명부는 참여와 공개에 동의한 회원에게만 접근이 허용됩니다. 외부 공유는 자제 부탁드리겠습니다.</span>
-    <span>내 정보 수정·삭제는 언제든 관리자에게 요청해주시기 바랍니다.</span>
+    <span>내 정보 수정은 <a href="my">My Page</a>에서 할 수 있습니다. 삭제는 운영진에게 요청해 주세요.</span>
   </div>
-  <footer class="foot"><span>SEOUL YOUTH CLUB</span><button type="button" class="admin-link" id="adminOpen">관리자</button></footer>
+  <footer class="foot"><span>SEOUL YOUTH CLUB</span><span class="foot-r"><a href="about">About</a><button type="button" class="admin-link" id="adminOpen">관리자</button></span></footer>
 <dialog class="pf" id="formDlg"></dialog>
 <dialog class="pw" id="pwDlg"><form method="dialog" id="pwForm"><h2>관리자 접속</h2><label for="pw" style="font-size:.74rem;color:var(--text-2)">비밀번호</label><input class="search" id="pw" type="password" autocomplete="off"><div class="err" id="pwErr" role="status"></div><div class="acts"><button type="button" class="btn ghost" id="pwCancel">취소</button><button type="submit" class="btn">접속</button></div></form></dialog>
 </div>
@@ -472,11 +460,14 @@ function bars(id, list, key) {
 }
 const IG_ICON = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.4" cy="6.6" r="1.3" fill="currentColor"/></svg>';
 const LI_ICON = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="3" fill="currentColor"/><g fill="#0A0A0A"><rect x="5.6" y="9.6" width="2.9" height="8.6"/><circle cx="7.05" cy="6.6" r="1.7"/><path d="M10.6 9.6h2.8v1.2c.5-.8 1.5-1.4 2.9-1.4 2.3 0 3.2 1.4 3.2 3.9v4.9h-2.9v-4.4c0-1.2-.3-2-1.4-2-1.2 0-1.7.9-1.7 2.1v4.3h-2.9z"/></g></svg>';
-const hostTag = id => (CORE.has(id) ? `<span class="host core">CORE</span>` : "")
-  + (isHost(id) ? `<span class="host">HOST</span>` : (PASTHOST.has(id) ? `<span class="host past">호스트 유경험자</span>` : ""))
-  + (CONN.has(id) ? `<span class="host conn">CONNECTOR</span>` : "")
-  + (isIns(id) ? `<span class="host ins">INSIGHT</span>` : "")
-  + (PERKERS.has(id) ? `<span class="host perk">PERK</span>` : "");
+/* 카드에는 대표 배지 하나(이 순서로 가장 앞선 것)만 크게, 나머지는 이름 아래 작은 태그로. 뜻은 아래 범례에. */
+const BADGE_ORDER = [
+  [id => CORE.has(id), "CORE", "core"], [id => isHost(id), "HOST", ""], [id => isIns(id), "INSIGHT", "ins"],
+  [id => CONN.has(id), "CONNECTOR", "conn"], [id => PERKERS.has(id), "PERK", "perk"], [id => !isHost(id) && PASTHOST.has(id), "호스트 유경험자", "past"],
+];
+const badgesOf = id => BADGE_ORDER.filter(b => b[0](id));
+const hostTag = id => { const b = badgesOf(id)[0]; return b ? `<span class="host${b[2] ? " " + b[2] : ""}">${b[1]}</span>` : ""; };
+const subTags = id => { const r = badgesOf(id).slice(1); return r.length ? `<div class="btags">${r.map(b => `<span>${b[1]}</span>`).join("")}</div>` : ""; };
 const badgeText = id => (CORE.has(id) ? "CORE 코어 " : "") + (isHost(id) ? "HOST 호스트 " : (PASTHOST.has(id) ? "호스트 유경험자 " : ""))
   + (CONN.has(id) ? "CONNECTOR 커넥터 " : "") + (isIns(id) ? "INSIGHT 인사이트 " : "") + (PERKERS.has(id) ? "PERK 혜택 " : "");
 /* 관리자 전용: 회원별 참석 숫자와 히스토리(서버가 관리자에게만 보낸다). */
@@ -511,7 +502,7 @@ function card(m, i) {
   return `<article class="card" data-mid="${m.id}">
     <div class="card-top">
       <div class="who"><h3 class="nm">${esc(m.name)}${SEAL}${hostTag(m.id)}${m.nick ? `<span class="nk">${esc(m.nick)}</span>` : ""}</h3>
-        <div class="org">${esc(m.org)}</div>${pos ? `<div class="pos">${esc(pos)}</div>` : ""}${hostCk(m.id)}</div></div>
+        <div class="org">${esc(m.org)}</div>${pos ? `<div class="pos">${esc(pos)}</div>` : ""}${subTags(m.id)}${hostCk(m.id)}</div></div>
     <div class="pills"><span class="pill ind">${esc(m.ind)}</span><span class="pill">${esc(m.job)}</span>${m.work ? `<span class="pill">${esc(m.work)}</span>` : ""}</div>
     ${m.give ? `<p class="give${long ? " clamp" : ""}" id="gv${i}">${esc(m.give)}</p>${long ? `<button type="button" class="give-more" data-t="gv${i}">더 보기</button>` : ""}` : ""}
     ${m.want.length ? `<div class="want"><b>찾는 연결</b><span>${m.want.map(esc).join(" · ")}</span></div>` : ""}
@@ -529,7 +520,7 @@ function hitGuest(g) {
 function gcard(g) {
   return `<article class="card gcard">
     <div class="card-top"><div class="who"><h3 class="nm">${esc(g.mask)}${hostTag(g.id)}</h3>
-      ${g.org ? `<div class="org">${esc(g.org)}</div>` : `<div class="pos">소속 미기재</div>`}${hostCk(g.id)}</div></div>
+      ${g.org ? `<div class="org">${esc(g.org)}</div>` : `<div class="pos">소속 미기재</div>`}${subTags(g.id)}${hostCk(g.id)}</div></div>
     ${g.ind ? `<div class="pills"><span class="pill ind">${esc(g.ind)}</span></div>` : ""}
     ${admStats(g.id)}
   </article>`;
@@ -776,12 +767,10 @@ function show(data, res) {
   PERKERS.clear(); ((res && res.perkIds) || []).forEach(id => PERKERS.add(id));
   if (!filtersReady) { setupFilters(); filtersReady = true; }
   renderFacet();
-  renderTabs();
   view("board");
   if (geoReady) resetGeo();
   setupGeo(); geoReady = true;
-  renderMyLoc();
-  renderMyHost();
+  document.getElementById("myLink").hidden = !ME || isAdmin();
   renderHostAdmin();
   renderAttAdmin();
   showClub(res);
@@ -791,14 +780,6 @@ function show(data, res) {
 /* ---------- HOST 기록 (Notion Host Tracker → 서버가 이름 연결) ---------- */
 const WD = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-function hostKpi(list) {
-  const t = today(), past = list.filter(r => r.d <= t).length, up = list.length - past;
-  const first = list[list.length - 1].d;
-  const now = new Date(), f = new Date(first + "T00:00:00");
-  const months = Math.max(1, (now.getFullYear() - f.getFullYear()) * 12 + now.getMonth() - f.getMonth() + 1);
-  return { past, up, first, months };
-}
-const HP_SHOW = 6;
 function renderHostAdmin() {
   const box = document.getElementById("hostAdmin");
   const on = document.body.classList.contains("is-admin") && HADMIN;
@@ -899,43 +880,6 @@ document.getElementById("adminSort").addEventListener("click", e => {
   SORT_ACT = !SORT_ACT; e.target.setAttribute("aria-pressed", String(SORT_ACT));
   e.target.textContent = SORT_ACT ? "이름순으로" : "참여 많은 순"; draw();
 });
-function renderMyLoc() {
-  const box = document.getElementById("myLoc");
-  box.hidden = !ME;
-  if (!ME) return;
-  box.querySelectorAll("input").forEach(r => {
-    r.checked = r.value === (MINE.loc || "work");
-    const needHome = r.value !== "work" && !MINE.hasHome;
-    r.disabled = needHome;
-    r.closest("label").classList.toggle("off", needHome);
-  });
-  document.getElementById("myLocOk").disabled = true;
-  if (!MINE.hasHome) document.getElementById("myLocMsg").textContent = "Index 신청서에 거주지를 적지 않아 근무지 기준으로만 표시됩니다.";
-}
-/* 선택지는 고르기만 하고, [확인]을 눌러야 저장한다. 저장된 값과 같으면 [확인]은 꺼져 있다. */
-document.querySelectorAll('#myLoc input').forEach(r => r.addEventListener("change", () => {
-  document.getElementById("myLocOk").disabled = !MINE || r.value === MINE.loc;
-  document.getElementById("myLocMsg").textContent = "";
-}));
-document.getElementById("myLocOk").addEventListener("click", () => {
-  const msg = document.getElementById("myLocMsg"), token = store.get(localStorage, TOKEN_KEY);
-  const sel = document.querySelector('#myLoc input:checked');
-  if (!token || !sel || sel.value === MINE.loc) return;
-  const ok = document.getElementById("myLocOk");
-  document.querySelectorAll('#myLoc input').forEach(x => x.disabled = true); ok.disabled = true;
-  msg.textContent = "저장 중입니다…";
-  call({ op: "pref", token, loc: sel.value }).then(res => {
-    if (!res.ok) throw new Error(res.error);
-    MINE = res.mine;
-    if (res.member) {
-      /* 새 서버: 본인 줄만 받아 화면에서 바로 바꾼다(명부 전체를 다시 받지 않음). */
-      const m = M.find(x => x.id === ME);
-      if (m) { m.loc = res.member.loc; if (res.member.home) m.home = res.member.home; else delete m.home; }
-      renderFacet(); resetGeo(); setupGeo(); geoReady = true; renderMyLoc(); draw();
-    } else show(res.data, res);
-    msg.textContent = "저장했습니다. 다른 회원에게도 이 기준으로 표시됩니다.";
-  }).catch(err => { renderMyLoc(); msg.textContent = (err && err.message) || "저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요."; });
-});
 
 /* ================================================================== *
  * 탭 · BOARD · 연락 가능 상태 · HOST 탭 · Member Perks
@@ -965,25 +909,9 @@ function ago(ts) {
   const t = new Date(ts); return `${t.getFullYear()}.${t.getMonth() + 1}.${t.getDate()}`;
 }
 
-/* ---------- 탭 ---------- */
-if (location.hash === "#perks") location.replace("perks");   // 예전 Member Perks 탭 주소
-let TAB = (location.hash || "").slice(1) || "dir";
-const canHost = () => isAdmin() || !!(ME && MYHOST && MYHOST.list && MYHOST.list.length);
-function renderTabs() {
-  const allow = { dir: true, host: canHost() };
-  if (!allow[TAB]) TAB = "dir";
-  document.querySelectorAll("#itabs [data-tab]").forEach(b => { b.hidden = !allow[b.dataset.tab]; b.setAttribute("aria-selected", String(b.dataset.tab === TAB)); });
-  document.getElementById("itabs").hidden = !allow.host;
-  ["dir", "host"].forEach(k => { document.getElementById("pane-" + k).hidden = TAB !== k; });
-}
-document.querySelectorAll("#itabs [data-tab]").forEach(b => b.addEventListener("click", () => {
-  if (TAB === b.dataset.tab) return;
-  TAB = b.dataset.tab;
-  try { history.replaceState(null, "", TAB === "dir" ? location.pathname + location.search : "#" + TAB); } catch (_) {}
-  renderTabs();
-  if (TAB === "dir" && geoReady) { resetGeo(); setupGeo(); geoReady = true; dimGeo(); }   // 숨겨진 동안엔 지도 폭을 잴 수 없다
-  if (TAB === "host") loadEvents();
-}));
+/* 예전 탭 주소 */
+if (location.hash === "#perks") location.replace("perks");
+else if (location.hash === "#host") location.replace("my");
 
 /* ---------- 대화 상자 ---------- */
 const fdlg = document.getElementById("formDlg");
@@ -1012,38 +940,6 @@ function renderBoard() {
     }).join("") : `<div class="bd-empty">아직 글이 없습니다. <a href="board">Board</a>에서 첫 ASK나 OFFER를 올려 보세요.</div>`}`;
 }
 
-/* ---------- 연락 가능 상태 ---------- */
-let OPEN_SEL = new Set();
-function contactWay(m) { return m.ig ? "인스타 DM" : m.li ? "LinkedIn 메시지" : ""; }
-function renderOpen() {
-  const box = document.getElementById("myOpen");
-  box.hidden = !ME || !OPEN_TAGS.length;
-  if (box.hidden) return;
-  const me = M.find(m => m.id === ME) || {};
-  OPEN_SEL = new Set(me.open || []);
-  const chips = document.getElementById("openChips");
-  chips.innerHTML = OPEN_TAGS.map(t => `<button type="button" data-ot="${esc(t)}" aria-pressed="${OPEN_SEL.has(t)}">${esc(t)}</button>`).join("");
-  const way = contactWay(me);
-  document.getElementById("openHow").innerHTML = way ? `연락 방법 · <b>${way}</b> (카드에 공개된 채널로만)` : "카드에 공개된 SNS가 없어, 연락은 모임에서 이어집니다.";
-  document.getElementById("myOpenOk").disabled = true;
-  chips.querySelectorAll("[data-ot]").forEach(b => b.addEventListener("click", () => {
-    const t = b.dataset.ot; if (OPEN_SEL.has(t)) OPEN_SEL.delete(t); else OPEN_SEL.add(t);
-    b.setAttribute("aria-pressed", String(OPEN_SEL.has(t)));
-    const cur = (M.find(m => m.id === ME) || {}).open || [];
-    document.getElementById("myOpenOk").disabled = cur.length === OPEN_SEL.size && cur.every(x => OPEN_SEL.has(x));
-    document.getElementById("myOpenMsg").textContent = "";
-  }));
-}
-document.getElementById("myOpenOk").addEventListener("click", () => {
-  const ok = document.getElementById("myOpenOk"), msg = document.getElementById("myOpenMsg");
-  const tags = OPEN_TAGS.filter(t => OPEN_SEL.has(t));
-  ok.disabled = true; msg.textContent = "저장 중입니다…";
-  act({ op: "open", tags }).then(res => {
-    const me = M.find(m => m.id === ME); if (me) { if (res.open.length) me.open = res.open; else delete me.open; }
-    renderOpen(); if (facet === "open") renderFacet(); draw(); persist();
-    msg.textContent = res.open.length ? "저장했습니다. 내 카드에 표시됩니다." : "모두 껐습니다. 카드에서 빠집니다.";
-  }).catch(err => { msg.textContent = err.message; ok.disabled = false; });
-});
 
 /* ---------- HOST 탭 ---------- */
 let EVENTS = null;
@@ -1051,7 +947,7 @@ function loadEvents() {
   if (EVENTS) return;
   EVENTS = [];
   fetch("data/events.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).then(j => {
-    EVENTS = (j && (j.events || j)) || []; if (TAB === "host") { renderMyHost(); renderHostAdmin(); }
+    EVENTS = (j && (j.events || j)) || []; renderHostAdmin();
   }).catch(() => {});
 }
 const toks = s => String(s || "").toLowerCase().replace(/[^0-9a-z가-힣]+/g, " ").split(" ").filter(w => w.length >= 2);
@@ -1072,54 +968,13 @@ function hostRows(list) {
     return `<div class="hr${up ? " up" : ""}"><div class="d">${r.d.slice(5).replace("-", ".")}<small>${r.d.slice(0, 4)} · ${wd}${up ? " · 예정" : ""}</small></div><div class="t">${esc(r.t)}${sub ? `<small>${esc(sub)}</small>` : ""}</div><div class="c">${esc(right)}</div></div>`;
   }).join("");
 }
-function renderMyHost() {
-  const box = document.getElementById("myHost");
-  const list = (ME && MYHOST && MYHOST.list) || [];
-  box.hidden = !list.length;
-  if (!list.length) { box.innerHTML = ""; return; }
-  const me = M.find(x => x.id === ME) || { name: "", org: "" }, k = hostKpi(list), w = MYHOST.with;
-  const more = list.length > HP_SHOW;
-  box.innerHTML = `<div class="hp-top2"><div><div class="k sec-k">MY HOST RECORD</div><h2 style="margin:.3rem 0 0;font-size:2rem;letter-spacing:-.03em">${esc(me.name)}${SEAL}${hostTag(ME)}</h2>
-      <div class="s4" style="font-size:.86rem;color:var(--text-2);margin-top:.35rem">${me.org ? esc(me.org) + " · " : ""}${k.first.slice(0, 7).replace("-", ".")} 첫 HOST</div></div>
-      <button type="button" class="red-btn" id="hpPropose">새 모임 제안하기</button></div>
-    <div class="kpi k4"><div><b>${k.past}</b><span>HOST한 모임</span></div><div><b>${w ? w.total : "—"}</b><span>함께한 회원${w ? ` (중복 제외 ${w.uniq})` : ""}</span></div><div><b>${k.up}</b><span>예정된 모임</span></div><div><b>${k.months}개월</b><span>HOST 활동 기간</span></div></div>
-    <div id="hpRows">${hostRows(more ? list.slice(0, HP_SHOW) : list)}</div>
-    ${more ? `<button type="button" class="linkish hp-more" id="hpMore">전체 ${list.length}개 보기</button>` : ""}
-    <div class="hp-note">HOST 기록은 Notion Host Tracker, 참석 인원은 참석 DB(신청 시트·카톡 확인) 기준입니다. 확인되지 않은 모임은 비워 둡니다. 본인과 운영진만 볼 수 있습니다.</div>`;
-  const b = document.getElementById("hpMore");
-  if (b) b.addEventListener("click", () => {
-    const open = b.dataset.open === "1";
-    document.getElementById("hpRows").innerHTML = hostRows(open ? list.slice(0, HP_SHOW) : list);
-    b.dataset.open = open ? "" : "1"; b.textContent = open ? `전체 ${list.length}개 보기` : "접기";
-  });
-  document.getElementById("hpPropose").addEventListener("click", proposeForm);
-}
-function proposeForm() {
-  openForm(`<h2>새 모임 제안하기</h2><div class="sub">보내면 seoulyouthclub@gmail.com으로 전달되고, 사본이 내 메일로 갑니다. 운영진이 메일로 답드립니다.</div>
-    <div class="fld"><label for="pr-t">모임 이름</label><input id="pr-t" maxlength="80" placeholder="예: 연말 와인 테이스팅"></div>
-    <div class="grid2"><div class="fld"><label for="pr-d">희망 날짜</label><input id="pr-d" maxlength="30" placeholder="예: 1월 둘째 주 토요일 저녁"></div>
-      <div class="fld"><label for="pr-p">장소</label><input id="pr-p" maxlength="60" placeholder="예: 한남"></div></div>
-    <div class="fld"><label for="pr-c">정원</label><input id="pr-c" maxlength="10" placeholder="예: 8명"></div>
-    <div class="fld"><label for="pr-x">설명</label><textarea id="pr-x" maxlength="1500" placeholder="어떤 모임인지, 회비, 준비물 등"></textarea></div>
-    <div class="pf-acts"><span class="msg2"></span><button type="button" class="ghost-btn" data-close>취소</button><button type="submit" class="red-btn">제안 보내기</button></div>`, f => {
-    f.addEventListener("submit", e => {
-      e.preventDefault();
-      const btn = f.querySelector("[type=submit]"); btn.disabled = true; fmsg(f, "보내는 중…");
-      act({ op: "propose", title: f.querySelector("#pr-t").value, date: f.querySelector("#pr-d").value, place: f.querySelector("#pr-p").value, cap: f.querySelector("#pr-c").value, desc: f.querySelector("#pr-x").value })
-        .then(res => {
-          f.innerHTML = `<h2>제안을 보냈습니다</h2><div class="sub" style="margin:0">${res.mailed ? "seoulyouthclub@gmail.com으로 전달했고, 사본을 내 메일로 보냈습니다." : "제안은 저장했지만 메일 발송에 실패했습니다. 운영진이 시트에서 확인합니다."}</div><div class="pf-acts"><button type="button" class="red-btn" data-close>닫기</button></div>`;
-          f.querySelector("[data-close]").addEventListener("click", () => fdlg.close());
-        }).catch(err => { fmsg(f, err.message); btn.disabled = false; });
-    });
-  });
-}
 
 /* 로그인·새로고침마다 회원 기능 데이터를 받아 그린다. */
 function showClub(res) {
   BOARD = (res && res.board) || []; PERKS = (res && res.perks) || []; OPEN_TAGS = (res && res.openTags) || [];
   PERKERS.clear(); ((res && res.perkIds) || []).forEach(id => PERKERS.add(id));
-  renderBoard(); renderOpen();
-  if (TAB === "host") loadEvents();
+  renderBoard();
+  if (isAdmin() && HADMIN) loadEvents();
 }
 
 /* 마지막으로 받은 명부를 이 기기에 둔다(로그인 토큰과 같은 곳, 같은 수명).
@@ -1180,7 +1035,7 @@ document.getElementById("gateForm").addEventListener("submit", e => {
 });
 document.getElementById("logout").addEventListener("click", () => {
   store.del(localStorage, TOKEN_KEY); store.del(sessionStorage, ADMIN_KEY); dropSnap(); SHOWN = ""; setAdmin(false);
-  M = []; G = []; ME = MINE = MYHOST = HADMIN = null; BOARD = []; PERKS = []; TAB = "dir"; renderMyHost(); renderHostAdmin(); showClub(null); renderTabs(); document.getElementById("myLoc").hidden = true; document.getElementById("cards").innerHTML = ""; resetGeo(); view("gate"); gateMsg("로그아웃했습니다.", false);
+  M = []; G = []; ME = MINE = MYHOST = HADMIN = null; BOARD = []; PERKS = []; renderHostAdmin(); showClub(null); document.getElementById("myLink").hidden = true; document.getElementById("cards").innerHTML = ""; resetGeo(); view("gate"); gateMsg("로그아웃했습니다.", false);
 });
 
 /* ---------- 관리자 ---------- */
@@ -1222,7 +1077,7 @@ document.getElementById("pwForm").addEventListener("submit", e => {
 document.getElementById("adminExit").addEventListener("click", () => {
   store.del(sessionStorage, ADMIN_KEY); setAdmin(false); HADMIN = null; renderHostAdmin();
   if (store.get(localStorage, TOKEN_KEY)) { load(); return; }
-  { M = []; G = []; ME = MINE = MYHOST = null; renderMyHost(); document.getElementById("myLoc").hidden = true; document.getElementById("cards").innerHTML = ""; resetGeo(); view("gate"); }
+  { M = []; G = []; ME = MINE = MYHOST = null; document.getElementById("myLink").hidden = true; document.getElementById("cards").innerHTML = ""; resetGeo(); view("gate"); }
 });
 
 /* 서버 주소는 Events 페이지와 같은 data/config.json 에서 온다. */

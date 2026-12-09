@@ -263,6 +263,10 @@
   /* 푸터: 로고를 맨 아래 가운데에 둔다. */
   .foot a { color: var(--text-3); text-decoration: none; }
   .foot a:hover { color: var(--text-2); }
+  .foot-r { display: inline-flex; gap: 1.1rem; align-items: center; }
+  .foot-r a, .foot-r button { color: var(--text-3); text-decoration: none; }
+  .foot-r a:hover { color: var(--text-2); }
+
   .spacer { flex: 1 1 auto; }
 
   .toast {
@@ -548,7 +552,7 @@
       <li><a href="yclb-index">Index</a></li>
       <li><a href="board">Board</a></li>
       <li><a href="perks">Perks</a></li>
-      <li><a href="about">About</a></li>
+      <li><a href="my">My Page</a></li>
     </ul>
   </nav>
 
@@ -578,7 +582,7 @@
 
   <footer class="foot">
     <span>SEOUL YOUTH CLUB</span>
-    <a href="admin">관리자</a>
+    <span class="foot-r"><a href="about">About</a><a href="admin">관리자</a></span>
   </footer>
 </div>
 

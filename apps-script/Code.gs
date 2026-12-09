@@ -916,6 +916,70 @@ function indexPost_(body) {
     return json_(withClub_({ ok: true, token: makeToken_(me.id), me: me.id, mine: myLoc_(me.id), host: myHost_(me.id), data: data0 }, me.id, false, T0));
   }
 
+  /* My Page: 내 프로필·설정·HOST 기록·내 글·내 혜택을 한 번에. 명부 전체는 보내지 않는다. */
+  if (op === 'my') {
+    var uidM = checkToken_(body.token);
+    if (!uidM) return json_({ ok: false, expired: true, error: '다시 본인 확인을 해 주세요.' });
+    var PM = indexPayload_(), cardM = null, pM = personOf_(uidM);
+    (PM.members || []).forEach(function (m) { if (m.id === uidM) cardM = m; });
+    if (!cardM || !pM) return json_({ ok: false, expired: true, error: '다시 본인 확인을 해 주세요.' });
+    var badgeOf = function (list) { return (list || []).indexOf(uidM) >= 0; };
+    var outM = withClub_({ ok: true, me: { id: uidM, name: cardM.name, org: cardM.org || '' }, card: cardM,
+      badges: { core: badgeOf(PM.core), host: badgeOf(PM.hosts), pastHost: badgeOf(PM.pastHosts), connector: badgeOf(PM.connector), insight: badgeOf(PM.insight) },
+      profile: profileOf_(pM), options: profileOptions_(PM.members || []),
+      mine: myLoc_(uidM), host: myHost_(uidM) }, uidM, false, T0);
+    outM.perk = (outM.perkIds || []).indexOf(uidM) >= 0;
+    return json_(outM);
+  }
+
+  /* My Page: 내 정보 수정. Index 신청서 응답 시트에 '수정본' 줄을 새로 붙인다(같은 번호는 최신 줄을 쓰는 기존 규칙).
+     원래 응답은 그대로 남아 이력이 된다. 이름·휴대폰·이메일·동의 항목은 고칠 수 없다. */
+  if (op === 'profileSave') {
+    var uidS = checkToken_(body.token);
+    if (!uidS) return json_({ ok: false, expired: true, error: '다시 본인 확인을 해 주세요.' });
+    if (tooMany_('profile:' + uidS, 10)) return json_({ ok: false, error: '오늘은 더 저장할 수 없습니다. 내일 다시 시도해 주세요.' });
+    var pS = personOf_(uidS);
+    if (!pS) return json_({ ok: false, error: '본인 정보를 찾지 못했습니다.' });
+    var f = body.profile || {};
+    var v = { nick: line_(f.nick, 30), org: line_(f.org, 60), dept: line_(f.dept, 40), title: line_(f.title, 40),
+      ind: line_(f.ind, 30), job: line_(f.job, 30), work: line_(f.work, 30), home: line_(f.home, 30),
+      li: line_(f.li, 200), ig: line_(f.ig, 60), give: txt_(f.give, 500),
+      want: (Array.isArray(f.want) ? f.want : []).map(function (x) { return line_(x, 40); }).filter(String).slice(0, 8).join(', ') };
+    if (!v.org || !v.ind || !v.job) return json_({ ok: false, error: '소속, 산업, 직무는 꼭 적어 주세요.' });
+    if (v.li && !/linkedin\.com\//i.test(v.li)) return json_({ ok: false, error: 'LinkedIn은 linkedin.com 주소로 적어 주세요.' });
+    var lockS = LockService.getScriptLock();
+    lockS.waitLock(20000);
+    try {
+      var shS = indexSheetObj_();
+      if (!shS) return json_({ ok: false, error: 'Index 신청서 시트를 찾지 못했습니다.' });
+      var all = shS.getDataRange().getValues(), head = all[0], rows = all.slice(1);
+      var CS = { ts: colOf_(head, ['timestamp', '타임스탬프']), email: colOf_(head, ['이메일']), phone: colOf_(head, ['휴대폰']),
+        nick: colOf_(head, ['카카오톡닉네임']), org: colOf_(head, ['소속기업', '소속']), dept: colOf_(head, ['부서또는', '부서']),
+        title: colOf_(head, ['직책']), ind: colOf_(head, ['산업/업종', '산업']), job: colOf_(head, ['직무분야', '직무']),
+        work: colOf_(head, ['근무지']), home: colOf_(head, ['거주지']), li: colOf_(head, ['linkedin']), ig: colOf_(head, ['인스타그램']),
+        want: colOf_(head, ['네트워킹하고']), give: colOf_(head, ['도움이나가치', '도움']) };
+      /* 이 사람의 가장 최근 응답 줄을 찾아 복사한다. */
+      var best = -1, bestTs = -Infinity;
+      rows.forEach(function (r, i) {
+        var same = pS._phone ? phoneDigits_(r[CS.phone]) === pS._phone : String(r[CS.email] || '').trim().toLowerCase() === pS._email;
+        var t = new Date(r[CS.ts]).getTime() || 0;
+        if (same && t >= bestTs) { best = i; bestTs = t; }
+      });
+      if (best < 0) return json_({ ok: false, error: '내 Index 응답을 찾지 못했습니다. 운영진에게 알려 주세요.' });
+      var row = rows[best].map(function (x) { return (typeof x === 'string' && /^0\d/.test(x)) ? "'" + x : x; });
+      Object.keys(v).forEach(function (k) { if (CS[k] >= 0) row[CS[k]] = v[k]; });
+      row[CS.ts] = new Date();
+      shS.appendRow(row);
+      SpreadsheetApp.flush();
+      bigPut_('indexPeople', indexPeopleFromSheet_());
+      buildIndexPayload_();
+    } finally { lockS.releaseLock(); }
+    bump_('profile:' + uidS, 86400);
+    var pS2 = personOf_(uidS), cardS = null;
+    (indexPayload_().members || []).forEach(function (m) { if (m.id === uidS) cardS = m; });
+    return json_({ ok: true, profile: pS2 ? profileOf_(pS2) : null, card: cardS, mine: myLoc_(uidS) });
+  }
+
   /* Board·Member Perks 페이지: 명부 없이 회원 기능 데이터만 준다(가볍게). */
   if (op === 'club') {
     var admC = !!(body.adminKey && adminOk_(body.adminKey)), uidC = admC ? '' : checkToken_(body.token);
@@ -1119,6 +1183,31 @@ function rowsOf_(name, headers) {
 function iso_(v) { return v instanceof Date ? v.toISOString() : String(v || ''); }
 function mail_(o) {
   try { MailApp.sendEmail(Object.assign({ name: 'SEOUL YOUTH CLUB' }, o)); return true; } catch (err) { return false; }
+}
+
+/* ---------- My Page ---------- */
+/* Index 신청서 응답이 들어 있는 시트(읽을 때 readSheet_ 가 고르는 것과 같은 시트). */
+function indexSheetObj_() {
+  var id = prop_('INDEX_SHEET_ID'); if (!id) return null;
+  return SpreadsheetApp.openById(id).getSheets().filter(function (s) {
+    return [IDX_ORGMAP_SHEET, IDX_HOSTS_SHEET, IDX_PREFS_SHEET, IDX_INSIGHT_SHEET, IDX_HOSTLOG_SHEET,
+      IDX_OPEN_SHEET, BOARD_SHEET, REPLY_SHEET, PERK_SHEET, PROPOSE_SHEET].indexOf(s.getName()) < 0;
+  })[0] || null;
+}
+/* 본인에게만 보여 주는 내 프로필(거주지 포함). 휴대폰은 뒷자리만. */
+function profileOf_(p) {
+  return { name: p.name, nick: p.nick || '', org: p.org || '', dept: p.dept || '', title: p.title || '', ind: p.ind || '', job: p.job || '',
+    work: p.work || '', home: p._home || '', li: p.li || '', ig: p.ig || '', want: p.want || [], give: p.give || '',
+    email: p._email || '', tail: String(p._phone || '').slice(-4) };
+}
+/* 고를 수 있는 값: 지금 명부에 있는 값들(많이 쓰인 순). 새 값도 직접 적을 수 있다. */
+function profileOptions_(members) {
+  var cnt = function (key, multi) {
+    var c = {};
+    members.forEach(function (m) { (multi ? (m[key] || []) : [m[key]]).forEach(function (x) { if (x && x !== '기타') c[x] = (c[x] || 0) + 1; }); });
+    return Object.keys(c).sort(function (a, b) { return c[b] - c[a] || (a < b ? -1 : 1); }).slice(0, 60);
+  };
+  return { ind: cnt('ind'), job: cnt('job'), work: cnt('work'), want: cnt('want', true) };
 }
 
 /* ---------- 연락 가능 상태 ---------- */

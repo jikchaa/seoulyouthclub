@@ -34,6 +34,10 @@
   .topbar-nav a { font-size: .82rem; font-weight: 700; letter-spacing: .02em; color: var(--text-2); text-decoration: none; }
   .topbar-nav a:hover { color: var(--text); }
   .topbar-nav a.on { color: var(--accent); }
+  .foot-r { display: inline-flex; gap: 1.1rem; align-items: center; }
+  .foot-r a, .foot-r button { color: var(--text-3); text-decoration: none; }
+  .foot-r a:hover { color: var(--text-2); }
+
   @media (max-width: 47.99rem) { .topbar-brand .bn { font-size: .78rem; } .topbar-brand { gap: .45rem; } .topbar-nav { gap: 1rem; } }
 
   .kicker { margin: 0 0 .7rem; font-size: .78rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--accent); }
@@ -78,7 +82,7 @@
       <li><a href="yclb-index">Index</a></li>
       <li><a href="board">Board</a></li>
       <li><a href="perks">Perks</a></li>
-      <li><a href="about" class="on" aria-current="page">About</a></li>
+      <li><a href="my">My Page</a></li>
     </ul>
   </nav>
 
@@ -121,7 +125,7 @@
     </div>
   </section>
 
-  <footer class="foot"><span>SEOUL YOUTH CLUB</span><span></span></footer>
+  <footer class="foot"><span>SEOUL YOUTH CLUB</span><span class="foot-r"><a href="about" aria-current="page">About</a></span></footer>
 </div>
 <div class="dock" aria-hidden="true"><span class="dock-word">SEOUL YOUTH CLUB</span></div>
 </body>

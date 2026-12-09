@@ -6,9 +6,10 @@
  * 관리자 모드는 Index에서 켠 것(sessionStorage)을 그대로 이어받는다.
  * ------------------------------------------------------------------ */
 (() => {
-const PAGE = document.body.dataset.page;   // "board" | "perks"
+const PAGE = document.body.dataset.page;   // "board" | "perks" | "my"
 const TOKEN_KEY = "yclb-index-token", ADMIN_KEY = "yclb-index-admin";
-const SNAP_KEY = "yclb-club-snap", INDEX_SNAP = "yclb-index-snap";
+const SNAP_KEY = PAGE === "my" ? "yclb-my-snap" : "yclb-club-snap", INDEX_SNAP = "yclb-index-snap";
+const ALL_SNAPS = ["yclb-club-snap", "yclb-my-snap", INDEX_SNAP];
 const store = {
   get(s, k) { try { return s.getItem(k); } catch (_) { return null; } },
   set(s, k, v) { try { s.setItem(k, v); } catch (_) {} },
@@ -19,7 +20,7 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&a
 const SEAL = '<span class="vb" role="img" aria-label="YCLB Index 인증"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="seal" d="M12.00 0.80 L14.48 2.73 L17.60 2.30 L18.79 5.21 L21.70 6.40 L21.27 9.52 L23.20 12.00 L21.27 14.48 L21.70 17.60 L18.79 18.79 L17.60 21.70 L14.48 21.27 L12.00 23.20 L9.52 21.27 L6.40 21.70 L5.21 18.79 L2.30 17.60 L2.73 14.48 L0.80 12.00 L2.73 9.52 L2.30 6.40 L5.21 5.21 L6.40 2.30 L9.52 2.73Z"/><path class="tick" d="M7.4 12.3 L10.6 15.4 L16.8 8.9"/></svg></span>';
 const safeUrl = u => /^https?:\/\//i.test(String(u || "")) ? u : "";
 
-let ENDPOINT = "", ME = null, ADMIN = false, BOARD = [], PERKS = [], HOSTIDS = new Set();
+let ENDPOINT = "", ME = null, ADMIN = false, BOARD = [], PERKS = [], HOSTIDS = new Set(), MY = null;
 
 /* ---------- 서버 ---------- */
 function call(body) {
@@ -86,8 +87,7 @@ function renderBoard() {
   const box = $("app");
   let list = BOARD;
   if (BTAB === "ASK" || BTAB === "OFFER") list = list.filter(p => p.kind === BTAB);
-  if (BTAB === "mine") list = list.filter(p => ME && (p.a === ME.id || p.re.some(r => r.a === ME.id)));
-  const tabs = [["all", "전체"], ["ASK", "ASK 질문"], ["OFFER", "OFFER 제안"]].concat(ME ? [["mine", "내 글"]] : []);
+  const tabs = [["all", "전체"], ["ASK", "ASK 질문"], ["OFFER", "OFFER 제안"]];   // 내 글은 My Page에
   box.innerHTML = `<section class="bd"><div class="bd-head"><div><div class="sec-k">BOARD</div><h2>필요한 건 ASK로, 줄 수 있는 건 OFFER로</h2><div class="sub">1:1 요청 대신 회원 모두가 보는 게시판입니다. 받는 사람이 원할 때만 답합니다.</div></div>
     <div class="acts">${ME ? `<button type="button" class="red-btn" id="bdWrite">글쓰기</button>` : ""}</div></div>
     <div class="bd-tabs">${tabs.map(([k, l]) => `<button type="button" data-bt="${k}" aria-pressed="${BTAB === k}">${l}</button>`).join("")}</div>
@@ -238,16 +238,252 @@ function openVerify() {
 vdlg.addEventListener("close", () => clearInterval(vTimer));
 
 /* ================================================================== *
+ * My Page: 내 카드 · 내 정보 수정 · 명부 표시 설정 · HOST 기록 · 내 활동 · 배지
+ * 서버(op:'my')가 본인 것만 준다. 수정은 Index 신청서 시트에 '수정본' 줄을
+ * 덧붙이는 방식(가장 최근 줄이 이긴다)이라 원래 응답은 그대로 남는다.
+ * ================================================================== */
+/* 카드에는 대표 배지 하나만. 나머지는 작은 태그로. 순서가 곧 우선순위. */
+const BADGES = [
+  ["core", "CORE", "core", "최근 1년 공식 이벤트(네트워킹·인사이트) 3회 이상, 또는 네트워킹 2회와 모임 4회 이상 참여한 회원"],
+  ["host", "HOST", "", "최근 1년 안에 유스클럽에서 모임을 연 회원"],
+  ["insight", "INSIGHT", "ins", "인사이트 세션 연사"],
+  ["connector", "CONNECTOR", "conn", "3명 이상을 유스클럽에 추천한 회원"],
+  ["perk", "PERK", "perk", "Member Perks에 혜택을 제공하는 회원"],
+  ["pastHost", "호스트 유경험자", "past", "유스클럽에서 모임을 열어 본 적이 있는 회원"],
+];
+const ownBadges = b => BADGES.filter(x => b[x[0]] && !(x[0] === "pastHost" && b.host));
+const badgeHtml = x => `<span class="host${x[2] ? " " + x[2] : ""}">${x[1]}</span>`;
+const IG_ICON = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.4" cy="6.6" r="1.3" fill="currentColor"/></svg>';
+const LI_ICON = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="3" fill="currentColor"/><g fill="#0A0A0A"><rect x="5.6" y="9.6" width="2.9" height="8.6"/><circle cx="7.05" cy="6.6" r="1.7"/><path d="M10.6 9.6h2.8v1.2c.5-.8 1.5-1.4 2.9-1.4 2.3 0 3.2 1.4 3.2 3.9v4.9h-2.9v-4.4c0-1.2-.3-2-1.4-2-1.2 0-1.7.9-1.7 2.1v4.3h-2.9z"/></g></svg>';
+/* Index 명부의 카드와 같은 모양. */
+function myCard(m, own) {
+  const pos = [m.dept, m.title].filter(Boolean).join(" · "), want = m.want || [];
+  const links = [
+    m.ig ? `<span class="sns">${IG_ICON}@${esc(m.ig)}</span>` : "",
+    m.li ? `<span class="sns">${LI_ICON}LinkedIn</span>` : "",
+  ].filter(Boolean).join("") || `<span class="off">SNS 비공개</span>`;
+  const rest = own.slice(1);
+  return `<article class="card">
+    <div class="card-top"><div class="who"><h3 class="nm">${esc(m.name)}${SEAL}${own[0] ? badgeHtml(own[0]) : ""}${m.nick ? `<span class="nk">${esc(m.nick)}</span>` : ""}</h3>
+      <div class="org">${esc(m.org || "")}</div>${pos ? `<div class="pos">${esc(pos)}</div>` : ""}${rest.length ? `<div class="btags">${rest.map(x => `<span>${esc(x[1])}</span>`).join("")}</div>` : ""}</div></div>
+    <div class="pills">${m.ind ? `<span class="pill ind">${esc(m.ind)}</span>` : ""}${m.job ? `<span class="pill">${esc(m.job)}</span>` : ""}${m.work ? `<span class="pill">${esc(m.work)}</span>` : ""}</div>
+    ${m.give ? `<p class="give">${esc(m.give)}</p>` : ""}
+    ${want.length ? `<div class="want"><b>찾는 연결</b><span>${want.map(esc).join(" · ")}</span></div>` : ""}
+    ${m.open && m.open.length ? `<div class="open-pills">${m.open.map(t => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
+    <div class="card-foot">${links}</div>
+  </article>`;
+}
+
+/* ---------- HOST 기록 ---------- */
+const WD = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+let EVENTS = null;
+function loadEvents() {
+  if (EVENTS) return;
+  EVENTS = [];
+  fetch("data/events.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).then(j => {
+    EVENTS = (j && (j.events || j)) || []; if (PAGE === "my" && MY) renderMy();
+  }).catch(() => {});
+}
+const toks = s => String(s || "").toLowerCase().replace(/[^0-9a-z가-힣]+/g, " ").split(" ").filter(w => w.length >= 2);
+/* Notion 기록과 같은 날 사이트 Events에 올린 모임을 찾아 장소·정원을 붙인다. */
+function eventOf(r) {
+  const same = (EVENTS || []).filter(e => e.date === r.d);
+  if (same.length <= 1) return same[0] || null;
+  const a = toks(r.t); let best = null, sc = 0;
+  same.forEach(e => { const b = toks(e.title), n = a.filter(w => b.some(x => x.includes(w) || w.includes(x))).length; if (n > sc) { sc = n; best = e; } });
+  return best;
+}
+function hostRows(list) {
+  const t = today();
+  return list.map(r => {
+    const up = r.d > t, wd = WD[new Date(r.d + "T00:00:00").getDay()] || "", e = eventOf(r);
+    const sub = [r.k, e && e.place].filter(Boolean).join(" · ");
+    const right = up ? (e && e.capacity ? `${e.capacity}명 정원` : "") : (r.n != null ? `${r.n}명 참석` : "");
+    return `<div class="hr${up ? " up" : ""}"><div class="d">${r.d.slice(5).replace("-", ".")}<small>${r.d.slice(0, 4)} · ${wd}${up ? " · 예정" : ""}</small></div><div class="t">${esc(r.t)}${sub ? `<small>${esc(sub)}</small>` : ""}</div><div class="c">${esc(right)}</div></div>`;
+  }).join("");
+}
+function hostKpi(list) {
+  const t = today(), past = list.filter(r => r.d <= t).length, up = list.length - past;
+  const first = list[list.length - 1].d;
+  const now = new Date(), f = new Date(first + "T00:00:00");
+  const months = Math.max(1, (now.getFullYear() - f.getFullYear()) * 12 + now.getMonth() - f.getMonth() + 1);
+  return { past, up, first, months };
+}
+const HP_SHOW = 6;
+let HP_ALL = false;
+function hostBlock() {
+  const list = (MY.host && MY.host.list) || [];
+  if (!list.length) return "";
+  loadEvents();
+  const k = hostKpi(list), w = MY.host.with, more = list.length > HP_SHOW;
+  return `<section class="my-sec" aria-label="나의 HOST 기록"><div class="my-h"><div><div class="sec-k">MY HOST RECORD</div><h2>${k.first.slice(0, 7).replace("-", ".")} 첫 HOST</h2></div>
+      <button type="button" class="red-btn" id="hpPropose">새 모임 제안하기</button></div>
+    <div class="kpi k4"><div><b>${k.past}</b><span>HOST한 모임</span></div><div><b>${w ? w.total : "—"}</b><span>함께한 회원${w ? ` (중복 제외 ${w.uniq})` : ""}</span></div><div><b>${k.up}</b><span>예정된 모임</span></div><div><b>${k.months}개월</b><span>HOST 활동 기간</span></div></div>
+    <div>${hostRows(more && !HP_ALL ? list.slice(0, HP_SHOW) : list)}</div>
+    ${more ? `<button type="button" class="linkish hp-more" id="hpMore">${HP_ALL ? "접기" : `전체 ${list.length}개 보기`}</button>` : ""}
+    <div class="hp-note">HOST 기록은 Notion Host Tracker, 참석 인원은 참석 DB(신청 시트·카톡 확인) 기준입니다. 확인되지 않은 모임은 비워 둡니다. 본인과 운영진만 볼 수 있습니다.</div></section>`;
+}
+function proposeForm() {
+  openForm(`<h2>새 모임 제안하기</h2><div class="sub">보내면 seoulyouthclub@gmail.com으로 전달되고, 사본이 내 메일로 갑니다. 운영진이 메일로 답드립니다.</div>
+    <div class="fld"><label for="pr-t">모임 이름</label><input id="pr-t" maxlength="80" placeholder="예: 연말 와인 테이스팅"></div>
+    <div class="grid2"><div class="fld"><label for="pr-d">희망 날짜</label><input id="pr-d" maxlength="30" placeholder="예: 1월 둘째 주 토요일 저녁"></div>
+      <div class="fld"><label for="pr-p">장소</label><input id="pr-p" maxlength="60" placeholder="예: 한남"></div></div>
+    <div class="fld"><label for="pr-c">정원</label><input id="pr-c" maxlength="10" placeholder="예: 8명"></div>
+    <div class="fld"><label for="pr-x">설명</label><textarea id="pr-x" maxlength="1500" placeholder="어떤 모임인지, 회비, 준비물 등"></textarea></div>
+    <div class="pf-acts"><span class="msg2"></span><button type="button" class="ghost-btn" data-close>취소</button><button type="submit" class="red-btn">제안 보내기</button></div>`, f => {
+    f.addEventListener("submit", e => {
+      e.preventDefault();
+      const btn = f.querySelector("[type=submit]"); btn.disabled = true; fmsg(f, "보내는 중…");
+      act({ op: "propose", title: f.querySelector("#pr-t").value, date: f.querySelector("#pr-d").value, place: f.querySelector("#pr-p").value, cap: f.querySelector("#pr-c").value, desc: f.querySelector("#pr-x").value })
+        .then(res => {
+          f.innerHTML = `<h2>제안을 보냈습니다</h2><div class="sub" style="margin:0">${res.mailed ? "seoulyouthclub@gmail.com으로 전달했고, 사본을 내 메일로 보냈습니다." : "제안은 저장했지만 메일 발송에 실패했습니다. 운영진이 시트에서 확인합니다."}</div><div class="pf-acts"><button type="button" class="red-btn" data-close>닫기</button></div>`;
+          f.querySelector("[data-close]").addEventListener("click", () => fdlg.close());
+        }).catch(err => { fmsg(f, err.message); btn.disabled = false; });
+    });
+  });
+}
+
+/* ---------- 내 정보 수정 ---------- */
+function profileForm() {
+  const P = MY.profile || {}, O = MY.options || {};
+  const dl = (id, arr) => `<datalist id="${id}">${(arr || []).map(x => `<option value="${esc(x)}">`).join("")}</datalist>`;
+  const wantOpts = (O.want || []).slice(0, 24), cur = new Set(P.want || []);
+  const extra = (P.want || []).filter(x => !wantOpts.includes(x));
+  openForm(`<h2>내 정보 수정</h2><div class="sub">저장하면 Index 명부에 바로 반영됩니다. 이름·휴대폰·이메일은 로그인 확인에 쓰여 여기서 바꿀 수 없습니다(운영진에게 요청).</div>
+    <div class="grid2"><div class="fld"><label for="pf-org">소속 *</label><input id="pf-org" maxlength="60" value="${esc(P.org)}"></div>
+      <div class="fld"><label for="pf-nick">카카오톡 닉네임</label><input id="pf-nick" maxlength="30" value="${esc(P.nick)}"></div></div>
+    <div class="grid2"><div class="fld"><label for="pf-dept">부서</label><input id="pf-dept" maxlength="40" value="${esc(P.dept)}"></div>
+      <div class="fld"><label for="pf-title">직책</label><input id="pf-title" maxlength="40" value="${esc(P.title)}"></div></div>
+    <div class="grid2"><div class="fld"><label for="pf-ind">산업 *</label><input id="pf-ind" list="dl-ind" maxlength="30" value="${esc(P.ind)}">${dl("dl-ind", O.ind)}</div>
+      <div class="fld"><label for="pf-job">직무 *</label><input id="pf-job" list="dl-job" maxlength="30" value="${esc(P.job)}">${dl("dl-job", O.job)}</div></div>
+    <div class="grid2"><div class="fld"><label for="pf-work">근무지 (구 단위)</label><input id="pf-work" list="dl-work" maxlength="30" value="${esc(P.work)}">${dl("dl-work", O.work)}</div>
+      <div class="fld"><label for="pf-home">거주지 (구 단위)</label><input id="pf-home" list="dl-work" maxlength="30" value="${esc(P.home)}"><div class="hint2">My Page '지도 표시'에서 거주지를 고른 경우에만 다른 회원에게 보입니다.</div></div></div>
+    <div class="grid2"><div class="fld"><label for="pf-ig">인스타그램 ID</label><input id="pf-ig" maxlength="60" value="${esc(P.ig)}" placeholder="@ 없이"></div>
+      <div class="fld"><label for="pf-li">LinkedIn 주소</label><input id="pf-li" maxlength="200" value="${esc(P.li)}" placeholder="https://www.linkedin.com/in/..."></div></div>
+    <div class="fld"><label>찾는 연결 (최대 8개)</label><div class="wants">${wantOpts.map(x => `<label><input type="checkbox" value="${esc(x)}"${cur.has(x) ? " checked" : ""}>${esc(x)}</label>`).join("")}</div>
+      <input id="pf-want" maxlength="120" value="${esc(extra.join(", "))}" placeholder="목록에 없으면 직접 (쉼표로 구분)"></div>
+    <div class="fld"><label for="pf-give">도움 줄 수 있는 영역</label><textarea id="pf-give" maxlength="500">${esc(P.give)}</textarea></div>
+    <div class="pf-acts"><span class="msg2"></span><button type="button" class="ghost-btn" data-close>취소</button><button type="submit" class="red-btn">저장</button></div>`, f => {
+    const val = id => f.querySelector("#pf-" + id).value.trim();
+    f.addEventListener("submit", e => {
+      e.preventDefault();
+      const want = [...f.querySelectorAll(".wants input:checked")].map(x => x.value)
+        .concat(val("want").split(/[,，]/).map(s => s.trim()).filter(Boolean)).filter((x, i, a) => a.indexOf(x) === i);
+      const p = { org: val("org"), nick: val("nick"), dept: val("dept"), title: val("title"), ind: val("ind"), job: val("job"), work: val("work"), home: val("home"),
+        ig: val("ig").replace(/^@/, ""), li: val("li"), give: val("give"), want };
+      if (!p.org || !p.ind || !p.job) { fmsg(f, "소속, 산업, 직무는 꼭 적어 주세요."); return; }
+      if (want.length > 8) { fmsg(f, "찾는 연결은 8개까지 고를 수 있습니다."); return; }
+      if (p.li && !/linkedin\.com\//i.test(p.li)) { fmsg(f, "LinkedIn은 linkedin.com 주소로 적어 주세요."); return; }
+      const btn = f.querySelector("[type=submit]"); btn.disabled = true; fmsg(f, "저장 중…");
+      act({ op: "profileSave", profile: p }).then(res => {
+        MY = Object.assign({}, MY, { profile: res.profile || MY.profile, card: res.card || MY.card, mine: res.mine || MY.mine });
+        if (MY.me && res.card) MY.me = Object.assign({}, MY.me, { org: res.card.org || "" });
+        ME = MY.me;
+        store.del(localStorage, INDEX_SNAP);   // Index는 다음에 열 때 새 명부로
+        fdlg.close(); SHOWN = ""; renderMy(); persist(); myFlash("저장했습니다. Index 명부에 반영되었습니다.");
+      }).catch(err => { fmsg(f, err.message); btn.disabled = false; });
+    });
+  });
+}
+let FLASH = "";
+function myFlash(s) { FLASH = s; const el = $("myFlash"); if (el) { el.textContent = s; el.hidden = !s; } }
+
+/* ---------- 화면 ---------- */
+function renderMy() {
+  const R = MY || {}, c = R.card || {}, P = R.profile || {}, mine = R.mine || { loc: "work", hasHome: false };
+  const own = ownBadges(Object.assign({}, R.badges || {}, { perk: !!R.perk }));
+  const tags = R.openTags || [], openSel = new Set(c.open || []);
+  const myPosts = BOARD.filter(p => p.a === ME.id), myRe = BOARD.filter(p => p.a !== ME.id && p.re.some(r => r.a === ME.id));
+  const myPerks = PERKS.filter(p => p.a === ME.id);
+  const way = c.ig ? "인스타 DM" : c.li ? "LinkedIn 메시지" : "";
+  const row = (k, v) => `<div><dt>${k}</dt><dd>${v ? esc(v) : `<span class="no">비어 있음</span>`}</dd></div>`;
+  const bRow = p => {
+    const n = p.re.length, cnt = p.kind === "OFFER" ? `신청 ${n}${p.cap ? "/" + p.cap : ""}` : `답변 ${n}`;
+    return `<a class="bp bp-link" href="board#post-${encodeURIComponent(p.id)}"><span class="kd ${p.kind}">${p.kind}</span><div><span class="tt">${esc(p.title)}</span><div class="mt">${p.a === ME.id ? "내 글" : `${esc(p.n)}의 글에 ${p.kind === "OFFER" ? "신청" : "답변"}`} · ${ago(p.ts)}</div></div><span class="ct">${cnt} →</span></a>`;
+  };
+  $("app").innerHTML = `
+    <section class="my-top"><div><h2>${esc(ME.name)}${SEAL}${own[0] ? badgeHtml(own[0]) : ""}</h2><div class="sub">${esc(c.org || P.org || "")}</div></div>
+      <div class="acts"><button type="button" class="ghost-btn" id="myVerify">회원 인증 화면</button><button type="button" class="red-btn" id="myEdit">내 정보 수정</button></div></section>
+    <div class="my-flash" id="myFlash" role="status"${FLASH ? "" : " hidden"}>${esc(FLASH)}</div>
+    <div class="my-grid">
+      <section class="my-sec"><div class="my-k">명부에 보이는 내 카드</div>${myCard(c, own)}<a class="my-go" href="yclb-index">Index 명부에서 보기 →</a></section>
+      <section class="my-sec"><div class="my-k">내 정보</div>
+        <dl class="my-dl">${row("이름", P.name)}${row("이메일", P.email)}${row("휴대폰", P.tail ? "···· " + P.tail : "")}
+          ${row("소속", P.org)}${row("부서 · 직책", [P.dept, P.title].filter(Boolean).join(" · "))}${row("산업 · 직무", [P.ind, P.job].filter(Boolean).join(" · "))}
+          ${row("근무지", P.work)}${row("거주지 (나만 보임)", P.home)}${row("인스타그램", P.ig ? "@" + P.ig : "")}${row("LinkedIn", P.li)}
+          ${row("찾는 연결", (P.want || []).join(" · "))}${row("도움 줄 수 있는 영역", P.give)}</dl>
+        <div class="my-fine">이름·휴대폰·이메일은 로그인 확인에 쓰여 직접 바꿀 수 없습니다. 바꾸려면 운영진에게 요청해 주세요.</div></section>
+    </div>
+    <section class="my-sec"><div class="my-k">명부 표시 설정</div><div class="my-set">
+      <fieldset class="my-loc" id="myLoc"><legend>지도 표시</legend>
+        ${[["work", "근무지 기준 <span class=\"def\">(기본값)</span>"], ["home", "거주지 기준"], ["both", "근무지와 거주지 둘 다"]].map(([v, l]) => {
+          const off = v !== "work" && !mine.hasHome;
+          return `<label${off ? ' class="off"' : ""}><input type="radio" name="myLoc" value="${v}"${(mine.loc || "work") === v ? " checked" : ""}${off ? " disabled" : ""}> ${l}</label>`;
+        }).join("")}
+        <button type="button" class="my-loc-ok" id="myLocOk" disabled>확인</button>
+        <div class="my-loc-msg" id="myLocMsg" role="status">${mine.hasHome ? "" : "거주지를 적지 않아 근무지 기준으로만 표시됩니다. [내 정보 수정]에서 거주지를 적으면 고를 수 있습니다."}</div></fieldset>
+      ${tags.length ? `<fieldset class="my-loc my-open" id="myOpen"><legend>연락 가능 상태</legend>
+        <div class="op-sub">켜 둔 항목만 내 카드에 표시됩니다. 언제든 끌 수 있어요.</div>
+        <div class="op-chips">${tags.map(t => `<button type="button" data-ot="${esc(t)}" aria-pressed="${openSel.has(t)}">${esc(t)}</button>`).join("")}</div>
+        <div class="op-how">${way ? `연락 방법 · <b>${way}</b> (카드에 공개된 채널로만)` : "카드에 공개된 SNS가 없어, 연락은 모임에서 이어집니다."}</div>
+        <button type="button" class="my-loc-ok" id="myOpenOk" disabled>확인</button><div class="my-loc-msg" id="myOpenMsg" role="status"></div></fieldset>` : ""}
+    </div></section>
+    ${hostBlock()}
+    <section class="my-sec"><div class="my-k">내 활동</div><div class="my-grid">
+      <div class="bd"><div class="my-sub">BOARD · 내 글과 답변·신청</div>${myPosts.concat(myRe).length ? myPosts.concat(myRe).map(bRow).join("") : `<div class="bd-empty">아직 없습니다. <a href="board">Board</a>에서 ASK나 OFFER를 올려 보세요.</div>`}</div>
+      <div><div class="my-sub">MEMBER PERKS · 내가 등록한 혜택</div>${myPerks.length ? myPerks.map(p => `<a class="my-pk" href="perks"><span class="st ${p.st === "공개" ? "ok" : p.st === "반려" ? "no" : "wait"}">${esc(p.st)}</span><b>${esc(p.value)}</b><span>${esc(p.name)}</span></a>`).join("") : `<div class="bd-empty">등록한 혜택이 없습니다. 내 비즈니스의 혜택을 <a href="perks">Perks</a>에 등록하면 카드에 PERK가 붙습니다.</div>`}</div>
+    </div></section>
+    <section class="my-sec"><div class="my-k">배지</div>
+      <div class="badge-legend">${BADGES.map(x => `<div class="${own.includes(x) ? "have" : "dim"}">${badgeHtml(x)}<span>${esc(x[3])}</span></div>`).join("")}</div>
+      <div class="my-fine">흐리게 보이는 배지는 아직 없는 배지입니다. 명부 카드에는 위 순서로 가장 앞선 배지 하나만 크게 표시되고, 나머지는 이름 아래 작은 태그로 붙습니다.</div></section>`;
+
+  $("myVerify").addEventListener("click", openVerify);
+  $("myEdit").addEventListener("click", profileForm);
+  const hp = $("hpPropose"); if (hp) hp.addEventListener("click", proposeForm);
+  const hm = $("hpMore"); if (hm) hm.addEventListener("click", () => { HP_ALL = !HP_ALL; renderMy(); });
+  /* 지도 표시: 고르고 [확인]을 눌러야 저장. */
+  const locIn = [...document.querySelectorAll("#myLoc input")];
+  locIn.forEach(r => r.addEventListener("change", () => { $("myLocOk").disabled = r.value === (mine.loc || "work"); $("myLocMsg").textContent = ""; }));
+  $("myLocOk").addEventListener("click", () => {
+    const sel = locIn.find(x => x.checked); if (!sel) return;
+    locIn.forEach(x => x.disabled = true); $("myLocOk").disabled = true; $("myLocMsg").textContent = "저장 중입니다…";
+    act({ op: "pref", loc: sel.value }).then(res => {
+      const card = Object.assign({}, MY.card, res.member ? { loc: res.member.loc } : {});
+      if (res.member && res.member.home) card.home = res.member.home; else delete card.home;
+      MY = Object.assign({}, MY, { mine: res.mine, card }); store.del(localStorage, INDEX_SNAP);
+      SHOWN = ""; renderMy(); persist(); $("myLocMsg").textContent = "저장했습니다. 다른 회원에게도 이 기준으로 표시됩니다.";
+    }).catch(err => { renderMy(); $("myLocMsg").textContent = err.message; });
+  });
+  /* 연락 가능 상태 */
+  const sel = new Set(openSel), ok = $("myOpenOk");
+  document.querySelectorAll("#myOpen [data-ot]").forEach(b => b.addEventListener("click", () => {
+    const t = b.dataset.ot; if (sel.has(t)) sel.delete(t); else sel.add(t);
+    b.setAttribute("aria-pressed", String(sel.has(t)));
+    ok.disabled = sel.size === openSel.size && [...sel].every(x => openSel.has(x)); $("myOpenMsg").textContent = "";
+  }));
+  if (ok) ok.addEventListener("click", () => {
+    ok.disabled = true; $("myOpenMsg").textContent = "저장 중입니다…";
+    act({ op: "open", tags: tags.filter(t => sel.has(t)) }).then(res => {
+      const card = Object.assign({}, MY.card); if (res.open.length) card.open = res.open; else delete card.open;
+      MY = Object.assign({}, MY, { card }); store.del(localStorage, INDEX_SNAP);
+      SHOWN = ""; renderMy(); persist(); $("myOpenMsg").textContent = res.open.length ? "저장했습니다. 내 카드에 표시됩니다." : "모두 껐습니다. 카드에서 빠집니다.";
+    }).catch(err => { $("myOpenMsg").textContent = err.message; ok.disabled = false; });
+  });
+}
+
+/* ================================================================== *
  * 불러오기 · 로그인
  * ================================================================== */
-const SNAP_FIELDS = ["me", "board", "perks", "hostIds"];
+const SNAP_FIELDS = PAGE === "my" ? ["me", "card", "badges", "perk", "profile", "options", "mine", "host", "board", "perks", "openTags"] : ["me", "board", "perks", "hostIds"];
 const keyOf = r => JSON.stringify(SNAP_FIELDS.map(k => r[k] == null ? null : r[k]));
 let SHOWN = "";
-function render() { view("app"); if (PAGE === "board") renderBoard(); else renderPerks(); }
+function render() { view("app"); if (PAGE === "board") renderBoard(); else if (PAGE === "my") renderMy(); else renderPerks(); }
 function apply(res) {
   const k = keyOf(res); if (k === SHOWN) return;
   SHOWN = k;
   ME = res.me || null; BOARD = res.board || []; PERKS = res.perks || []; HOSTIDS = new Set(res.hostIds || []);
+  if (PAGE === "my") MY = res;
   /* 게시글 링크(#post-...)로 들어오면 그 글을 펼친다. */
   const h = (location.hash || "").replace(/^#post-/, "");
   if (PAGE === "board" && h && BOARD.some(p => p.id === h)) BOPEN.add(h);
@@ -256,7 +492,8 @@ function apply(res) {
 }
 function persist() {
   if (ADMIN || !ME) return;
-  const o = { me: ME, board: BOARD, perks: PERKS, hostIds: [...HOSTIDS] };
+  const o = PAGE === "my" ? (() => { const x = {}; SNAP_FIELDS.forEach(k => { x[k] = MY[k] == null ? null : MY[k]; }); x.board = BOARD; x.perks = PERKS; return x; })()
+    : { me: ME, board: BOARD, perks: PERKS, hostIds: [...HOSTIDS] };
   try { localStorage.setItem(SNAP_KEY, JSON.stringify(o)); } catch (_) {}
   SHOWN = keyOf(o);
 }
@@ -273,13 +510,15 @@ function fromData(res, id, typedName) {
     hostIds: (res.perks || []).map(p => p.a).filter(a => hs.has(a)) };
 }
 function signOut(msg) {
-  store.del(localStorage, TOKEN_KEY); store.del(localStorage, SNAP_KEY); store.del(localStorage, INDEX_SNAP); store.del(sessionStorage, ADMIN_KEY);
-  ME = null; ADMIN = false; SHOWN = ""; $("adminBar").hidden = true; view("gate"); gateMsg(msg || "", false);
+  store.del(localStorage, TOKEN_KEY); ALL_SNAPS.forEach(k => store.del(localStorage, k)); store.del(sessionStorage, ADMIN_KEY);
+  ME = null; MY = null; ADMIN = false; SHOWN = ""; $("adminBar").hidden = true; view("gate"); gateMsg(msg || "", false);
 }
 function load() {
-  const adminKey = store.get(sessionStorage, ADMIN_KEY), token = store.get(localStorage, TOKEN_KEY);
+  /* My Page는 회원 본인 화면이라 관리자 모드를 쓰지 않는다. */
+  const adminKey = PAGE === "my" ? null : store.get(sessionStorage, ADMIN_KEY), token = store.get(localStorage, TOKEN_KEY);
   ADMIN = !!adminKey; $("adminBar").hidden = !ADMIN;
   if (!adminKey && !token) { view("gate"); call({ op: "warm" }).catch(() => {}); return; }
+  if (PAGE === "my") { loadMy(token); return; }
   const snap = adminKey ? null : readSnap();
   if (snap) apply(snap); else view("state", "불러오는 중입니다…");
   const cred = adminKey ? { adminKey } : { token };
@@ -296,6 +535,15 @@ function load() {
     });
   }).catch(() => { if (!snap) view("state", "불러오지 못했습니다. 잠시 뒤 새로 고쳐 주세요. 로그인은 유지됩니다."); });
 }
+function loadMy(token) {
+  const snap = readSnap();
+  if (snap) apply(snap); else view("state", "불러오는 중입니다…");
+  call({ op: "my", token }).then(res => {
+    if (res.ok) { apply(res); persist(); return; }
+    if (res.expired) { signOut(res.error || "다시 본인 확인을 해 주세요."); return; }
+    if (!snap) view("state", "My Page는 서버 업데이트(Apps Script 새 버전 배포) 후에 열립니다. 로그인은 유지됩니다.");
+  }).catch(() => { if (!snap) view("state", "불러오지 못했습니다. 잠시 뒤 새로 고쳐 주세요. 로그인은 유지됩니다."); });
+}
 function gateMsg(s, err) { const m = $("gateMsg"); m.className = err ? "msg err" : "msg"; m.textContent = s; }
 $("gateForm").addEventListener("submit", e => {
   e.preventDefault();
@@ -310,6 +558,7 @@ $("gateForm").addEventListener("submit", e => {
     const iso = {}; ["me", "mine", "host", "data", "board", "perks", "perkIds", "openTags"].forEach(k => { iso[k] = res[k] == null ? null : res[k]; });
     try { localStorage.setItem(INDEX_SNAP, JSON.stringify(iso)); } catch (_) {}
     $("g-tail").value = "";
+    if (PAGE === "my") { load(); return; }
     apply(fromData(res, res.me, name));
     persist();
   }).catch(() => gateMsg("서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.", true))
@@ -320,7 +569,7 @@ $("adminExit").addEventListener("click", () => { store.del(sessionStorage, ADMIN
 
 /* 서버 주소는 다른 페이지와 같은 data/config.json 에서 온다. 로그인해 둔 기기는 지난 화면부터 바로 보여 준다. */
 view("state", "불러오는 중입니다…");
-if (!store.get(sessionStorage, ADMIN_KEY)) { const s0 = readSnap(); if (s0) apply(s0); }
+if (PAGE === "my" || !store.get(sessionStorage, ADMIN_KEY)) { const s0 = readSnap(); if (s0) apply(s0); }
 fetch("data/config.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).then(c => {
   ENDPOINT = (c && typeof c.signupEndpoint === "string") ? c.signupEndpoint.trim() : "";
   if (!ENDPOINT) { view("state", "서버가 아직 연결되지 않았습니다."); return; }
