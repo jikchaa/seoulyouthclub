@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-03",
+  "updated": "2026-12-09",
   "events": [
     {
       "id": "wine-liam-noahs",
@@ -516,6 +516,16 @@
       "taken": 3
     },
     {
+      "id": "business-insight-dinner-1216",
+      "title": "비즈니스 인사이트 디너",
+      "capacity": 6,
+      "date": "2026-12-16",
+      "time": "7pm",
+      "place": "파크 하얏트 서울 더 팀버 하우스",
+      "status": "closed",
+      "taken": 6
+    },
+    {
       "id": "yoosmisikhoe-notre-1217",
       "title": "유스미식회: 노뜨르(요리하는 돌아이)",
       "host": "윤태웅",
@@ -527,15 +537,33 @@
       "taken": 0
     },
     {
+      "id": "xmas-yoosmisikhoe-nuwa-1224",
+      "title": "XMAS 특집 유스미식회: 누와",
+      "host": "김대혁",
+      "capacity": 8,
+      "capacityText": "8명 모집 (호스트 1명 별도, 총 9명)",
+      "date": "2026-12-24",
+      "time": "7pm",
+      "place": "누와",
+      "address": "서울 강남구 강남대로 652, 신사스퀘어 2층",
+      "fee": "1인 200,000원 (디너 코스와 음료 페어링 3잔 포함, 유스클럽 대상 30,000원 할인 적용)",
+      "desc": "크리스마스 스페셜 디너 코스\n\n• 전채 3종 (단새우 타르트, 소흥주 아귀간, 아보카도 두부컵)\n• 동파육 만두\n• 제철 버무림\n• 발효콩 전복찜\n• 트리 부용\n• 삼계 스프\n• 갈비살 스테이크\n• 식사 (짬뽕, 짜장, X.O. 볶음밥 중 택 1)\n• 특별 디저트: 평안과 (황지오 파티시에)\n• 음료 페어링 3잔",
+      "status": "auto",
+      "taken": 0
+    },
+    {
       "id": "adieu-pika-cheongdam-1227",
       "title": "ADIEU PIKA Cheongdam",
       "date": "2026-12-27",
       "time": "5pm",
       "place": "피카 청담",
       "desc": "유스클럽의 모임 장소로서 많은 사랑을 받아왔던 피카 청담점이 상가 건물 리모델링을 이유로 2026년을 끝으로 영업을 종료합니다. 이에 마지막 모임을 진행합니다.",
-      "note": "추가 정보가 업데이트됩니다.",
-      "status": "auto",
-      "taken": 0
+      "note": "모든 참석자에게 매장 내 와인 한 병씩을 제공합니다.",
+      "status": "closed",
+      "taken": 14,
+      "capacity": 14,
+      "address": "서울 강남구 학동로88길 12",
+      "fee": "70,000원 (와인 1인 1병 + 식사 포함)"
     },
     {
       "id": "host-dinner-kiiro-1230",
@@ -545,7 +573,7 @@
       "place": "신사 키이로",
       "desc": "유스클럽에서 의미있는 모임을 진행해오셨던 호스트 여러분을 대상으로 키이로를 대관해 연말 모임을 진행합니다.",
       "note": "호스트 대상 모임입니다.",
-      "status": "auto",
+      "status": "closed",
       "taken": 0
     }
   ],
