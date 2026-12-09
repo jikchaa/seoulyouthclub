@@ -88,11 +88,11 @@ function renderBoard() {
   let list = BOARD;
   if (BTAB === "ASK" || BTAB === "OFFER") list = list.filter(p => p.kind === BTAB);
   const tabs = [["all", "전체"], ["ASK", "ASK 질문"], ["OFFER", "OFFER 제안"]];   // 내 글은 My Page에
-  box.innerHTML = `<section class="bd"><div class="bd-head"><div><div class="sec-k">BOARD</div><h2>필요한 건 ASK로, 줄 수 있는 건 OFFER로</h2><div class="sub">1:1 요청 대신 회원 모두가 보는 게시판입니다. 받는 사람이 원할 때만 답합니다.</div></div>
+  box.innerHTML = `<section class="bd"><div class="bd-head"><div><div class="sec-k">BOARD</div><h2 data-edit="board.head">필요한 건 ASK로, 줄 수 있는 건 OFFER로</h2><div class="sub" data-edit="board.sub">1:1 요청 대신 회원 모두가 보는 게시판입니다. 받는 사람이 원할 때만 답합니다.</div></div>
     <div class="acts">${ME ? `<button type="button" class="red-btn" id="bdWrite">글쓰기</button>` : ""}</div></div>
     <div class="bd-tabs">${tabs.map(([k, l]) => `<button type="button" data-bt="${k}" aria-pressed="${BTAB === k}">${l}</button>`).join("")}</div>
     ${list.length ? list.map(bpRow).join("") : `<div class="bd-empty">${BOARD.length ? "해당하는 글이 없습니다." : "아직 글이 없습니다. 첫 ASK나 OFFER를 올려 보세요."}</div>`}
-    <div class="pk-note">ASK 답변은 회원 모두에게, OFFER 신청자는 글쓴이와 운영진에게만 보입니다. 최근 120일 글이 보입니다. 연락처는 적지 말아 주세요.</div></section>`;
+    <div class="pk-note" data-edit="board.note">ASK 답변은 회원 모두에게, OFFER 신청자는 글쓴이와 운영진에게만 보입니다. 최근 120일 글이 보입니다. 연락처는 적지 말아 주세요.</div></section>`;
   const w = $("bdWrite"); if (w) w.addEventListener("click", writePost);
   box.querySelectorAll("[data-bt]").forEach(b => b.addEventListener("click", () => { BTAB = b.dataset.bt; renderBoard(); }));
   box.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => {
@@ -153,12 +153,12 @@ function renderPerks() {
   const pub = PERKS.filter(p => p.st === "공개");
   const mine = ME ? PERKS.filter(p => p.a === ME.id && p.st !== "공개") : [];
   const queue = ADMIN ? PERKS.filter(p => p.st !== "공개") : [];
-  pane.innerHTML = `<div class="pk-head"><div><div class="sec-k">MEMBER PERKS</div><h2>회원의 비즈니스가 서로의 혜택이 된다</h2><div class="sub">혜택을 쓸 때는 [회원 인증 화면]을 열어 매장에 보여 주세요.</div></div>
+  pane.innerHTML = `<div class="pk-head"><div><div class="sec-k">MEMBER PERKS</div><h2 data-edit="perks.head">회원의 비즈니스가 서로의 혜택이 된다</h2><div class="sub" data-edit="perks.sub">혜택을 쓸 때는 [회원 인증 화면]을 열어 매장에 보여 주세요.</div></div>
       <div class="acts">${ME ? `<button type="button" class="ghost-btn" id="pkVerify">회원 인증 화면</button>` : ""}<button type="button" class="red-btn" id="pkNew">${ADMIN ? "혜택 직접 등록" : "혜택 등록하기"}</button></div></div>
     ${queue.length ? `<div class="pk-sec">검수할 혜택</div><div class="pk-grid">${queue.map(pkCard).join("")}</div><div class="pk-sec">공개 중</div>` : ""}
     ${mine.length ? `<div class="pk-sec">내가 등록한 혜택 · 검수 중</div><div class="pk-grid">${mine.map(pkCard).join("")}</div><div class="pk-sec">공개 중</div>` : ""}
     <div class="pk-grid">${pub.length ? pub.map(pkCard).join("") : `<div class="pk-empty">아직 공개된 혜택이 없습니다. 내 비즈니스의 혜택을 등록해 보세요. 운영진 검수 후 공개됩니다.</div>`}</div>
-    <div class="pk-note">혜택은 회원이 등록하고 운영진 검수 후 공개됩니다. 혜택을 제공하는 회원의 Index 카드에는 PERK 표시가 붙습니다.</div>`;
+    <div class="pk-note" data-edit="perks.note">혜택은 회원이 등록하고 운영진 검수 후 공개됩니다. 혜택을 제공하는 회원의 Index 카드에는 PERK 표시가 붙습니다.</div>`;
   const v = $("pkVerify"); if (v) v.addEventListener("click", openVerify);
   $("pkNew").addEventListener("click", () => perkForm(null));
   pane.querySelectorAll("[data-pk-edit]").forEach(b => b.addEventListener("click", () => perkForm(PERKS.find(p => p.id === b.dataset.pkEdit))));
@@ -414,7 +414,7 @@ function renderMy() {
           ${row("소속", P.org)}${row("부서 · 직책", [P.dept, P.title].filter(Boolean).join(" · "))}${row("산업 · 직무", [P.ind, P.job].filter(Boolean).join(" · "))}
           ${row("근무지", P.work)}${row("거주지 (나만 보임)", P.home)}${row("인스타그램", P.ig ? "@" + P.ig : "")}${row("LinkedIn", P.li)}
           ${row("찾는 연결", (P.want || []).join(" · "))}${row("도움 줄 수 있는 영역", P.give)}</dl>
-        <div class="my-fine">이름·휴대폰·이메일은 로그인 확인에 쓰여 직접 바꿀 수 없습니다. 바꾸려면 운영진에게 요청해 주세요.</div></section>
+        <div class="my-fine" data-edit="my.info.fine">이름·휴대폰·이메일은 로그인 확인에 쓰여 직접 바꿀 수 없습니다. 바꾸려면 운영진에게 요청해 주세요.</div></section>
     </div>
     <section class="my-sec"><div class="my-k">명부 표시 설정</div><div class="my-set">
       <fieldset class="my-loc" id="myLoc"><legend>지도 표시</legend>
@@ -566,7 +566,7 @@ $("gateForm").addEventListener("submit", e => {
     .finally(() => { btn.disabled = false; });
 });
 $("logout").addEventListener("click", () => signOut("로그아웃했습니다."));
-$("adminExit").addEventListener("click", () => { store.del(sessionStorage, ADMIN_KEY); ADMIN = false; SHOWN = ""; load(); });
+$("adminExit").addEventListener("click", () => { store.del(sessionStorage, ADMIN_KEY); ADMIN = false; SHOWN = ""; window.dispatchEvent(new Event("yclb-admin")); load(); });
 
 /* 서버 주소는 다른 페이지와 같은 data/config.json 에서 온다. 로그인해 둔 기기는 지난 화면부터 바로 보여 준다. */
 view("state", "불러오는 중입니다…");

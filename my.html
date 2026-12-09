@@ -245,17 +245,17 @@
     <ul class="nav"><li><a href="./">Events</a></li><li><a href="yclb-index">Index</a></li><li><a href="board">Board</a></li><li><a href="perks">Perks</a></li><li><a href="my" class="on" aria-current="page">My Page</a></li></ul>
   </nav>
   <header class="masthead">
-    <h1>My Page</h1>
+    <h1 data-edit="my.title">My Page</h1>
   </header>
   <main>
     <section id="view-gate" hidden>
       <div class="gate">
         <div class="gate-copy">
-          <p>내 카드, 내 정보 수정, 명부 표시 설정, HOST 기록, 내 활동을 한곳에서 봅니다.</p>
-          <p>YCLB Index 회원만 이용할 수 있습니다. 한 번 로그인하면 Index·Board·Perks·My Page 모두 열립니다. 로그인시 입력한 데이터는 저장되지 않습니다.</p>
+          <p data-edit="my.gate.1">내 카드, 내 정보 수정, 명부 표시 설정, HOST 기록, 내 활동을 한곳에서 봅니다.</p>
+          <p data-edit="my.gate.2">YCLB Index 회원만 이용할 수 있습니다. 한 번 로그인하면 Index·Board·Perks·My Page 모두 열립니다. 로그인시 입력한 데이터는 저장되지 않습니다.</p>
         </div>
         <form class="gate-form" id="gateForm" novalidate>
-          <h2>본인 확인</h2>
+          <h2 data-edit="my.gate.h">본인 확인</h2>
           <div class="row2">
             <div><label for="g-name">이름</label><input class="search" id="g-name" autocomplete="off" placeholder="홍길동"></div>
             <div><label for="g-tail">휴대폰 뒷자리</label><input class="search" id="g-tail" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="1234"></div>
@@ -274,13 +274,14 @@
     </section>
   </main>
   <div class="notice">
-    <span>내 정보는 본인과 운영진만 수정할 수 있습니다. 이름·휴대폰·이메일 변경, 탈퇴는 운영진에게 요청해 주세요.</span>
+    <span data-edit="my.notice.1">내 정보는 본인과 운영진만 수정할 수 있습니다. 이름·휴대폰·이메일 변경, 탈퇴는 운영진에게 요청해 주세요.</span>
   </div>
   <footer class="foot"><span>SEOUL YOUTH CLUB</span><span class="foot-r"><a href="about">About</a></span></footer>
   <dialog class="vf" id="verifyDlg" aria-label="회원 인증 화면"></dialog>
   <dialog class="pf" id="formDlg"></dialog>
 </div>
 <div class="dock" aria-hidden="true"><span>SEOUL YOUTH CLUB</span></div>
+<script src="assets/site.js"></script>
 <script src="assets/club.js"></script>
 </body>
 </html>

@@ -562,18 +562,18 @@
 
   <header class="masthead">
     <div class="masthead-top">
-      <h1>Upcoming Events</h1>
+      <h1 data-edit="events.title">Upcoming Events</h1>
     </div>
   </header>
 
   <main>
-    <p class="section-label section-members">Members Only</p>
+    <p class="section-label section-members" data-edit="events.label">Members Only</p>
     <section class="featured" id="featured" aria-label="대형 모임" hidden></section>
     <div class="filters" id="filters" role="group" aria-label="모임 종류" hidden></div>
     <div class="list" id="upcomingList"></div>
 
     <section class="past" id="pastWrap" hidden>
-      <h2 class="past-title">Past Events</h2>
+      <h2 class="past-title" data-edit="events.past">Past Events</h2>
       <div class="list" id="pastList"></div>
     </section>
 
@@ -591,6 +591,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="assets/site.js"></script>
 <script>
 (function () {
   "use strict";

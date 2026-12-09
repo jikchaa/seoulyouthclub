@@ -112,17 +112,17 @@
     <ul class="nav"><li><a href="./">Events</a></li><li><a href="yclb-index">Index</a></li><li><a href="board" class="on" aria-current="page">Board</a></li><li><a href="perks">Perks</a></li><li><a href="my">My Page</a></li></ul>
   </nav>
   <header class="masthead">
-    <h1>Board</h1>
+    <h1 data-edit="board.title">Board</h1>
   </header>
   <main>
     <section id="view-gate" hidden>
       <div class="gate">
         <div class="gate-copy">
-          <p>회원 모두가 보는 게시판입니다. 필요한 건 ASK로 묻고, 줄 수 있는 건 OFFER로 제안하세요.</p>
-          <p>YCLB Index 회원만 이용할 수 있습니다. Index와 같은 방법으로 로그인하며, 한 번 로그인하면 Index·Board·Perks 모두 열립니다. 로그인시 입력한 데이터는 저장되지 않습니다.</p>
+          <p data-edit="board.gate.1">회원 모두가 보는 게시판입니다. 필요한 건 ASK로 묻고, 줄 수 있는 건 OFFER로 제안하세요.</p>
+          <p data-edit="board.gate.2">YCLB Index 회원만 이용할 수 있습니다. Index와 같은 방법으로 로그인하며, 한 번 로그인하면 Index·Board·Perks·My Page 모두 열립니다. 로그인시 입력한 데이터는 저장되지 않습니다.</p>
         </div>
         <form class="gate-form" id="gateForm" novalidate>
-          <h2>본인 확인</h2>
+          <h2 data-edit="board.gate.h">본인 확인</h2>
           <div class="row2">
             <div><label for="g-name">이름</label><input class="search" id="g-name" autocomplete="off" placeholder="홍길동"></div>
             <div><label for="g-tail">휴대폰 뒷자리</label><input class="search" id="g-tail" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="1234"></div>
@@ -141,13 +141,14 @@
     </section>
   </main>
   <div class="notice">
-    <span>회원끼리만 보는 공간입니다. 외부 공유는 자제 부탁드리겠습니다.</span>
+    <span data-edit="board.notice.1">회원끼리만 보는 공간입니다. 외부 공유는 자제 부탁드리겠습니다.</span>
   </div>
   <footer class="foot"><span>SEOUL YOUTH CLUB</span><span class="foot-r"><a href="about">About</a></span></footer>
   <dialog class="vf" id="verifyDlg" aria-label="회원 인증 화면"></dialog>
   <dialog class="pf" id="formDlg"></dialog>
 </div>
 <div class="dock" aria-hidden="true"><span>SEOUL YOUTH CLUB</span></div>
+<script src="assets/site.js"></script>
 <script src="assets/club.js"></script>
 </body>
 </html>

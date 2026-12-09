@@ -362,17 +362,17 @@
     <ul class="nav"><li><a href="./">Events</a></li><li><a href="yclb-index" class="on" aria-current="page">Index</a></li><li><a href="board">Board</a></li><li><a href="perks">Perks</a></li><li><a href="my">My Page</a></li></ul>
   </nav>
   <header class="masthead">
-    <h1>YCLB Index</h1>
+    <h1 data-edit="index.title">YCLB Index</h1>
   </header>
   <main>
     <section id="view-gate">
       <div class="gate">
         <div class="gate-copy">
-          <p>YCLB Index는 참여와 공개에 동의한 회원간 공유되는 회원 명부입니다.</p>
-          <p>로그인을 위해 최초 Index 신청서에 작성한 이름, 휴대폰 뒷자리, 이메일의 정보를 확인하고 있습니다. 로그인시 입력한 데이터는 저장되지 않습니다.</p>
+          <p data-edit="index.gate.1">YCLB Index는 참여와 공개에 동의한 회원간 공유되는 회원 명부입니다.</p>
+          <p data-edit="index.gate.2">로그인을 위해 최초 Index 신청서에 작성한 이름, 휴대폰 뒷자리, 이메일의 정보를 확인하고 있습니다. 로그인시 입력한 데이터는 저장되지 않습니다.</p>
         </div>
         <form class="gate-form" id="gateForm" novalidate>
-          <h2>본인 확인</h2>
+          <h2 data-edit="index.gate.h">본인 확인</h2>
           <div class="row2">
             <div><label for="g-name">이름</label><input class="search" id="g-name" autocomplete="off" placeholder="홍길동"></div>
             <div><label for="g-tail">휴대폰 뒷자리</label><input class="search" id="g-tail" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="1234"></div>
@@ -421,7 +421,7 @@
     </section>
   </main>
   <div class="notice">
-    <span>이 명부는 참여와 공개에 동의한 회원에게만 접근이 허용됩니다. 외부 공유는 자제 부탁드리겠습니다.</span>
+    <span data-edit="index.notice.1">이 명부는 참여와 공개에 동의한 회원에게만 접근이 허용됩니다. 외부 공유는 자제 부탁드리겠습니다.</span>
     <span>내 정보 수정은 <a href="my">My Page</a>에서 할 수 있습니다. 삭제는 운영진에게 요청해 주세요.</span>
   </div>
   <footer class="foot"><span>SEOUL YOUTH CLUB</span><span class="foot-r"><a href="about">About</a><button type="button" class="admin-link" id="adminOpen">관리자</button></span></footer>
@@ -429,6 +429,7 @@
 <dialog class="pw" id="pwDlg"><form method="dialog" id="pwForm"><h2>관리자 접속</h2><label for="pw" style="font-size:.74rem;color:var(--text-2)">비밀번호</label><input class="search" id="pw" type="password" autocomplete="off"><div class="err" id="pwErr" role="status"></div><div class="acts"><button type="button" class="btn ghost" id="pwCancel">취소</button><button type="submit" class="btn">접속</button></div></form></dialog>
 </div>
 <div class="dock" aria-hidden="true"><span>SEOUL YOUTH CLUB</span></div>
+<script src="assets/site.js"></script>
 <script>
 "use strict";
 /* ------------------------------------------------------------------ *
@@ -932,7 +933,7 @@ function renderBoard() {
   box.hidden = !(ME || isAdmin());
   if (box.hidden) { box.innerHTML = ""; return; }
   const list = BOARD.slice(0, 4);
-  box.innerHTML = `<div class="bd-head"><div><div class="sec-k">BOARD</div><h2>필요한 건 ASK로, 줄 수 있는 건 OFFER로</h2><div class="sub">회원 모두가 보는 게시판의 최근 글입니다.</div></div>
+  box.innerHTML = `<div class="bd-head"><div><div class="sec-k">BOARD</div><h2 data-edit="index.board.head">필요한 건 ASK로, 줄 수 있는 건 OFFER로</h2><div class="sub" data-edit="index.board.sub">회원 모두가 보는 게시판의 최근 글입니다.</div></div>
     <div class="acts"><a class="ghost-btn" href="board">Board 전체 보기 →</a></div></div>
     ${list.length ? list.map(p => {
       const n = p.re.length, cnt = p.kind === "OFFER" ? `신청 ${n}${p.cap ? "/" + p.cap : ""}` : `답변 ${n}`;
@@ -1044,6 +1045,7 @@ document.getElementById("logout").addEventListener("click", () => {
 function setAdmin(on) {
   document.body.classList.toggle("is-admin", on);
   document.getElementById("adminBar").hidden = !on;
+  window.dispatchEvent(new Event("yclb-admin"));   // 사이트 관리 패널(assets/site.js)
 }
 function adminMsg(s) { document.getElementById("adminMsg").textContent = s; }
 function wireHostChecks() {

@@ -919,6 +919,15 @@ function indexPost_(body) {
     return json_(withClub_({ ok: true, token: makeToken_(me.id), me: me.id, mine: myLoc_(me.id), host: myHost_(me.id), data: data0 }, me.id, false, T0));
   }
 
+  /* 사이트 설정(페이지 켜기/끄기 · 문구). 누구나 읽는다(공개 문구뿐). 저장은 관리자만. */
+  if (op === 'site') return json_(Object.assign({ ok: true }, siteGet_()));
+  if (op === 'siteSave') {
+    if (!adminOk_(body.adminKey)) return json_({ ok: false, error: '관리자만 바꿀 수 있습니다.' });
+    var errS = siteSave_(body.pages, body.texts);
+    if (errS) return json_({ ok: false, error: errS });
+    return json_(Object.assign({ ok: true }, siteGet_()));
+  }
+
   /* My Page: 내 프로필·설정·HOST 기록·내 글·내 혜택을 한 번에. 명부 전체는 보내지 않는다. */
   if (op === 'my') {
     var uidM = checkToken_(body.token);
@@ -1179,6 +1188,63 @@ function txt_(v, max) { return String(v == null ? '' : v).replace(/\r\n?/g, '\n'
 function line_(v, max) { return txt_(v, max).replace(/\s*\n\s*/g, ' '); }
 function newId_(p) { return p + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); }
 function personOf_(id) { var me = null; indexPeople_().forEach(function (p) { if (p.id === id) me = p; }); return me; }
+/* ---------- 사이트 설정 ----------
+ * 시트 탭 site_settings 한 곳에 둔다. 관리자 화면에서 바꾸지만, 급하면 시트에서 직접 고쳐도 된다
+ * (5분 안에 반영, 또는 스크립트 편집기에서 siteCacheClear 실행 시 즉시).
+ *   page.<이름>  on / off        이름: events · index · board · perks · my · about
+ *   text.<키>    바꾼 문구        **굵게**, 줄바꿈 가능. 지우면 원래 문구로 돌아간다.
+ * ------------------------------------------------------------------ */
+var SITE_SHEET = 'site_settings', SITE_HEADERS = ['키', '값', '수정 시각'];
+var SITE_PAGES = ['events', 'index', 'board', 'perks', 'my', 'about'];
+function siteGet_() {
+  var cache = CacheService.getScriptCache(), c = cache.get('site');
+  if (c) { try { return JSON.parse(c); } catch (err) { /* 다시 읽는다 */ } }
+  var out = { pages: {}, texts: {} };
+  SITE_PAGES.forEach(function (p) { out.pages[p] = true; });
+  rowsOf_(SITE_SHEET, SITE_HEADERS).rows.forEach(function (r) {
+    var k = String(r[0] || '').trim(), v = String(r[1] == null ? '' : r[1]);
+    if (k.indexOf('page.') === 0 && SITE_PAGES.indexOf(k.slice(5)) >= 0) out.pages[k.slice(5)] = v.trim().toLowerCase() !== 'off';
+    else if (k.indexOf('text.') === 0 && v.trim()) out.texts[k.slice(5)] = v;
+  });
+  try { cache.put('site', JSON.stringify(out), 300); } catch (err) { /* 너무 크면 캐시 없이 */ }
+  return out;
+}
+function siteCacheClear() { CacheService.getScriptCache().remove('site'); }
+function siteSave_(pages, texts) {
+  var set = {};
+  if (pages && typeof pages === 'object') Object.keys(pages).forEach(function (p) {
+    if (SITE_PAGES.indexOf(p) >= 0) set['page.' + p] = pages[p] ? 'on' : 'off';
+  });
+  var bad = '';
+  if (texts && typeof texts === 'object') Object.keys(texts).forEach(function (k) {
+    if (!/^[a-z0-9][a-z0-9._-]{0,59}$/.test(k)) { bad = '문구 키가 올바르지 않습니다: ' + k; return; }
+    var v = String(texts[k] == null ? '' : texts[k]).replace(/\r/g, '');
+    if (v.length > 4000) { bad = '문구가 너무 깁니다(4000자까지).'; return; }
+    set['text.' + k] = v.trim() ? v : '';   // 빈 값 = 원래 문구로
+  });
+  if (bad) return bad;
+  var keys = Object.keys(set);
+  if (!keys.length) return '바꾼 내용이 없습니다.';
+  if (keys.length > 300) return '한 번에 너무 많이 바꿨습니다.';
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var R = rowsOf_(SITE_SHEET, SITE_HEADERS), at = {}, now = new Date();
+    R.rows.forEach(function (r, i) { at[String(r[0] || '').trim()] = i + 2; });
+    var del = [];
+    keys.forEach(function (k) {
+      var v = set[k];
+      if (at[k]) { if (v === '') del.push(at[k]); else R.sh.getRange(at[k], 2, 1, 2).setValues([[v, now]]); }
+      else if (v !== '') R.sh.appendRow([k, v, now]);
+    });
+    del.sort(function (a, b) { return b - a; }).forEach(function (row) { R.sh.deleteRow(row); });
+  } finally {
+    lock.releaseLock();
+  }
+  siteCacheClear();
+  return '';
+}
+
 function rowsOf_(name, headers) {
   var sh = tab_(name, headers), last = sh.getLastRow();
   return { sh: sh, rows: last >= 2 ? sh.getRange(2, 1, last - 1, headers.length).getValues() : [] };
