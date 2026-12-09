@@ -351,15 +351,15 @@
   .my-link:hover { color: var(--accent); border-color: var(--accent); }
   .notice a { color: inherit; }
 </style>
-<link rel="stylesheet" href="assets/club.css" />
-<link rel="stylesheet" href="assets/site.css" />
+<link rel="stylesheet" href="assets/club.css?v=20261210a" />
+<link rel="stylesheet" href="assets/site.css?v=20261210a" />
 </head>
 <body>
 <div class="admin-bar" id="adminBar" hidden><b>관리자 모드</b><span id="adminMsg">카드의 체크 칸을 누르면 바로 저장됩니다.</span><span class="sp"></span><button type="button" id="adminSort" aria-pressed="false">참여 많은 순</button><button type="button" id="adminExit">나가기</button></div>
 <div class="shell">
   <nav class="topbar" aria-label="메인 메뉴">
     <a class="brand" href="./"><img class="sq" src="assets/youth-mark.jpg" width="192" height="192" alt=""><span class="bn">SEOUL YOUTH CLUB</span></a>
-    <ul class="nav"><li><a href="./">Events</a></li><li><a href="yclb-index" class="on" aria-current="page">Index</a></li><li><a href="board">Board</a></li><li><a href="perks">Perks</a></li><li><a href="my">My Page</a></li></ul>
+    <ul class="nav"><li><a data-edit="nav.events" href="./">Events</a></li><li><a data-edit="nav.index" href="yclb-index" class="on" aria-current="page">Index</a></li><li><a data-edit="nav.board" href="board">Board</a></li><li><a data-edit="nav.perks" href="perks">Perks</a></li><li><a data-edit="nav.my" href="my">My Page</a></li></ul>
   </nav>
   <header class="masthead">
     <h1 data-edit="index.title">YCLB Index</h1>
@@ -374,13 +374,13 @@
         <form class="gate-form" id="gateForm" novalidate>
           <h2 data-edit="index.gate.h">본인 확인</h2>
           <div class="row2">
-            <div><label for="g-name">이름</label><input class="search" id="g-name" autocomplete="off" placeholder="홍길동"></div>
-            <div><label for="g-tail">휴대폰 뒷자리</label><input class="search" id="g-tail" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="1234"></div>
+            <div><label for="g-name" data-edit="index.gate.l1">이름</label><input class="search" id="g-name" autocomplete="off" placeholder="홍길동" data-edit-ph="index.gate.p1"></div>
+            <div><label for="g-tail" data-edit="index.gate.l2">휴대폰 뒷자리</label><input class="search" id="g-tail" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="1234" data-edit-ph="index.gate.p2"></div>
           </div>
-          <div><label for="g-email">이메일</label><input class="search" id="g-email" type="email" autocomplete="off" placeholder="name@example.com"><div class="hint">Index 신청서에 적은 개인 이메일과 같아야 합니다.</div></div>
-          <button class="btn" type="submit" id="gateBtn">Index 열기</button>
+          <div><label for="g-email" data-edit="index.gate.l3">이메일</label><input class="search" id="g-email" type="email" autocomplete="off" placeholder="name@example.com" data-edit-ph="index.gate.p3"><div class="hint" data-edit="index.gate.hint">Index 신청서에 적은 개인 이메일과 같아야 합니다.</div></div>
+          <button class="btn" type="submit" id="gateBtn" data-edit="index.gate.btn">Index 열기</button>
           <div class="msg" id="gateMsg" role="status"></div>
-          <div class="apply-note">아직 신청하지 않았다면 <a href="https://forms.gle/X382yeoP3pL44kKF9" target="_blank" rel="noopener noreferrer">Index 2026 참여 신청</a></div>
+          <div class="apply-note" data-edit="index.gate.apply">아직 신청하지 않았다면 <a href="https://forms.gle/X382yeoP3pL44kKF9" target="_blank" rel="noopener noreferrer">Index 2026 참여 신청</a></div>
         </form>
       </div>
     </section>
@@ -409,12 +409,12 @@
       </div>
       <div class="cards" id="cards"></div>
       <div class="badge-legend" id="badgeLegend">
-        <div id="lgCore" hidden><span class="host core">CORE</span>최근 1년 공식 이벤트(네트워킹·인사이트) 3회 이상, 또는 네트워킹 2회와 모임 4회 이상 참여한 회원</div>
-        <div><span class="host">HOST</span>최근 1년 안에 유스클럽에서 모임을 연 회원</div>
-        <div><span class="host past">호스트 유경험자</span>유스클럽에서 모임을 열어 본 적이 있는 회원</div>
-        <div><span class="host conn">CONNECTOR</span>3명 이상을 유스클럽에 추천한 회원</div>
-        <div><span class="host ins">INSIGHT</span>인사이트 세션 연사</div>
-        <div><span class="host perk">PERK</span>Member Perks에 혜택을 제공하는 회원</div>
+        <div id="lgCore" hidden><span class="host core">CORE</span><span data-edit="legend.core">최근 1년 공식 이벤트(네트워킹·인사이트) 3회 이상, 또는 네트워킹 2회와 모임 4회 이상 참여한 회원</span></div>
+        <div><span class="host">HOST</span><span data-edit="legend.host">최근 1년 안에 유스클럽에서 모임을 연 회원</span></div>
+        <div><span class="host past">호스트 유경험자</span><span data-edit="legend.pasthost">유스클럽에서 모임을 열어 본 적이 있는 회원</span></div>
+        <div><span class="host conn">CONNECTOR</span><span data-edit="legend.connector">3명 이상을 유스클럽에 추천한 회원</span></div>
+        <div><span class="host ins">INSIGHT</span><span data-edit="legend.insight">인사이트 세션 연사</span></div>
+        <div><span class="host perk">PERK</span><span data-edit="legend.perk">Member Perks에 혜택을 제공하는 회원</span></div>
       </div>
       </div>
       <div class="who-bar"><button type="button" class="linkish" id="logout">이 기기에서 로그아웃</button></div>
@@ -422,14 +422,14 @@
   </main>
   <div class="notice">
     <span data-edit="index.notice.1">이 명부는 참여와 공개에 동의한 회원에게만 접근이 허용됩니다. 외부 공유는 자제 부탁드리겠습니다.</span>
-    <span>내 정보 수정은 <a href="my">My Page</a>에서 할 수 있습니다. 삭제는 운영진에게 요청해 주세요.</span>
+    <span data-edit="index.notice.2">내 정보 수정은 <a href="my">My Page</a>에서 할 수 있습니다. 삭제는 운영진에게 요청해 주세요.</span>
   </div>
-  <footer class="foot"><span>SEOUL YOUTH CLUB</span><span class="foot-r"><a href="about">About</a><button type="button" class="admin-link" id="adminOpen">관리자</button></span></footer>
+  <footer class="foot"><span>SEOUL YOUTH CLUB</span><span class="foot-r"><a data-edit="nav.about" href="about">About</a><button type="button" class="admin-link" id="adminOpen">관리자</button></span></footer>
 <dialog class="pf" id="formDlg"></dialog>
 <dialog class="pw" id="pwDlg"><form method="dialog" id="pwForm"><h2>관리자 접속</h2><label for="pw" style="font-size:.74rem;color:var(--text-2)">비밀번호</label><input class="search" id="pw" type="password" autocomplete="off"><div class="err" id="pwErr" role="status"></div><div class="acts"><button type="button" class="btn ghost" id="pwCancel">취소</button><button type="submit" class="btn">접속</button></div></form></dialog>
 </div>
 <div class="dock" aria-hidden="true"><span>SEOUL YOUTH CLUB</span></div>
-<script src="assets/site.js"></script>
+<script src="assets/site.js?v=20261210a"></script>
 <script>
 "use strict";
 /* ------------------------------------------------------------------ *
@@ -900,7 +900,8 @@ function persist() {
 /* 서버가 ok:false 를 주면 오류로 바꾼다. 만료면 다시 로그인하게 한다. */
 function act(body) {
   return call(Object.assign(auth(), body)).then(res => {
-    if (res.expired) { store.del(localStorage, TOKEN_KEY); dropSnap(); load(); }
+    if (res.adminFail) { store.del(sessionStorage, ADMIN_KEY); setAdmin(false); load(); }
+    else if (res.expired) { store.del(localStorage, TOKEN_KEY); dropSnap(); load(); }
     if (!res.ok) throw new Error(res.error || "저장하지 못했습니다.");
     return res;
   });
@@ -1011,9 +1012,11 @@ function load() {
       if (SHOWN !== snapKey(res)) { show(res.data, res); SHOWN = snapKey(res); }
       return;
     }
+    /* 관리자 확인 실패: 관리자 모드만 끄고 회원으로 다시 연다(회원 로그인은 지우지 않는다). */
+    if (res.adminFail) { store.del(sessionStorage, ADMIN_KEY); setAdmin(false); SHOWN = ""; load(); return; }
     /* 로그아웃은 토큰이 정말 만료됐을 때(expired)만. 일시적 서버 오류로 로그인을 지우지 않는다. */
     if (!res.expired) { if (!snap) view("state", "명부를 불러오지 못했습니다. 잠시 뒤 새로 고쳐 주세요."); return; }
-    store.del(localStorage, TOKEN_KEY); store.del(sessionStorage, ADMIN_KEY); dropSnap(); setAdmin(false); SHOWN = "";
+    store.del(localStorage, TOKEN_KEY); dropSnap(); SHOWN = "";
     view("gate"); gateMsg(res.error || "다시 본인 확인을 해 주세요.", false);
   }).catch(() => { if (!snap) view("state", "명부를 불러오지 못했습니다. 잠시 뒤 새로 고쳐 주세요."); });
 }

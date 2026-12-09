@@ -6,17 +6,34 @@
  *
  * 문구를 바꿀 수 있는 곳은 data-edit="키" 가 붙은 요소다. 화면을 다시 그려도(로그인 후 등)
  * 바꾼 문구가 유지되도록, 새로 생긴 요소에도 계속 적용한다.
- * 문구 형식: 줄바꿈과 **굵게** 만. HTML은 쓰지 않는다(그대로 글자로 보인다).
+ * 문구 형식: 줄바꿈, **굵게**, [링크 글자](주소). HTML은 쓰지 않는다(그대로 글자로 보인다).
+ * data-edit-href="키"  링크 주소를 바꿀 수 있는 링크(편집 중 옆에 [주소] 버튼)
+ * data-edit-ph="키"    입력칸 안내(placeholder)
+ * data-flow="키"       문단을 늘리고 지울 수 있는 구역(About 본문). 형식은 아래 flowHtml 참고.
  * ------------------------------------------------------------------ */
 (() => {
 "use strict";
-const ADMIN_KEY = "yclb-index-admin", CACHE = "yclb-site";
+const ADMIN_KEY = "yclb-index-admin", ADMIN_AT = "yclb-index-admin-at", CACHE = "yclb-site", IDLE = 30 * 60e3;
 const store = {
   get(s, k) { try { return s.getItem(k); } catch (_) { return null; } },
   set(s, k, v) { try { s.setItem(k, v); } catch (_) {} },
+  del(s, k) { try { s.removeItem(k); } catch (_) {} },
 };
+/* 관리자 모드는 이 탭에서만, 30분 동안 아무것도 안 하면 꺼진다(다시 비밀번호). 페이지 스크립트보다 먼저 돈다. */
+function adminIdle() {
+  if (!store.get(sessionStorage, ADMIN_KEY)) return false;
+  const t = Number(store.get(sessionStorage, ADMIN_AT) || 0);
+  if (t && Date.now() - t > IDLE) { store.del(sessionStorage, ADMIN_KEY); store.del(sessionStorage, ADMIN_AT); return true; }
+  if (!t) store.set(sessionStorage, ADMIN_AT, String(Date.now()));
+  return false;
+}
+adminIdle();
+["click", "keydown"].forEach(ev => document.addEventListener(ev, () => { if (store.get(sessionStorage, ADMIN_KEY)) store.set(sessionStorage, ADMIN_AT, String(Date.now())); }, true));
+setInterval(() => { if (adminIdle()) location.reload(); }, 60e3);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const md = v => esc(v).replace(/\*\*([^*\n][^*]*?)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br>");
+const safeHref = u => { u = String(u || "").trim(); return /^(https?:\/\/|mailto:|tel:|#|\.?\/)/i.test(u) || /^[a-z0-9][a-z0-9_\-\/]*(\.html)?([?#].*)?$/i.test(u) ? u : ""; };
+const linkHtml = (t, u) => { const h = safeHref(u.replace(/&amp;/g, "&")); if (!h) return t; const ext = /^https?:/i.test(h); return `<a href="${esc(h)}"${ext ? ' target="_blank" rel="noopener noreferrer"' : ""}>${t}</a>`; };
+const md = v => esc(v).replace(/\*\*([^*\n][^*]*?)\*\*/g, "<strong>$1</strong>").replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g, (_, t, u) => linkHtml(t, u)).replace(/\n/g, "<br>");
 /* 화면의 요소 → 저장 형식(줄바꿈 · **굵게**) */
 function fromEl(el) {
   let out = "";
@@ -26,6 +43,8 @@ function fromEl(el) {
     const t = n.tagName;
     if (t === "BR") out += "\n";
     else if (t === "STRONG" || t === "B") out += "**" + fromEl(n) + "**";
+    else if (t === "A" && n.getAttribute("href")) out += "[" + fromEl(n) + "](" + n.getAttribute("href") + ")";
+    else if (n.classList.contains("sa-href")) return;
     else if (t === "DIV" || t === "P") out += (out && !out.endsWith("\n") ? "\n" : "") + fromEl(n);
     else out += fromEl(n);
   });
@@ -49,9 +68,60 @@ function applyTexts() {
   document.querySelectorAll("[data-edit]").forEach(el => {
     if (el.__def == null) el.__def = el.innerHTML;
     const v = S.texts[el.dataset.edit];
-    if (v) { const h = md(v); if (el.__shown !== h || el.innerHTML !== h) { el.innerHTML = h; el.__shown = h; } }
-    else if (el.__shown != null) { el.innerHTML = el.__def; el.__shown = null; }
+    put(el, v ? md(v) : null);
   });
+  document.querySelectorAll("[data-edit-href]").forEach(el => {
+    if (el.__hdef == null) el.__hdef = el.getAttribute("href") || "";
+    const v = safeHref(S.texts[el.dataset.editHref]);
+    const want = v || el.__hdef; if (el.getAttribute("href") !== want) el.setAttribute("href", want);
+  });
+  document.querySelectorAll("[data-edit-ph]").forEach(el => {
+    if (el.__pdef == null) el.__pdef = el.getAttribute("placeholder") || "";
+    const want = S.texts[el.dataset.editPh] || el.__pdef; if (el.getAttribute("placeholder") !== want) el.setAttribute("placeholder", want);
+  });
+  document.querySelectorAll("[data-flow]").forEach(el => {
+    if (el.__def == null) el.__def = el.innerHTML;
+    const v = S.texts[el.dataset.flow];
+    put(el, v ? flowHtml(v) : null);
+  });
+}
+/* 바꾼 내용을 넣는다. 브라우저가 고쳐 쓴 HTML(__norm)과 비교해 같은 걸 거듭 넣지 않는다(무한 반복 방지). */
+function put(el, h) {
+  if (h != null) {
+    if (el.__src === h && el.innerHTML === el.__norm) return;
+    el.innerHTML = h; el.__src = h; el.__norm = el.innerHTML; el.__shown = h;
+  } else if (el.__shown != null) {
+    el.innerHTML = el.__def; el.__src = el.__norm = undefined; el.__shown = null;
+  }
+}
+/* ---------- 문단 구역(About 본문) ----------
+ * 빈 줄로 덩어리를 나눈다.
+ *   보통 글            → 문단 (줄바꿈 그대로)
+ *   ### 제목           → 작은 제목
+ *   - 항목 (줄마다)     → 목록
+ *   > 글               → 강조 문단
+ *   => [글자](주소)     → 빨간 버튼 링크
+ */
+function flowHtml(v) {
+  return String(v).replace(/\r/g, "").split(/\n\s*\n/).map(b => b.trim()).filter(Boolean).map(b => {
+    const lines = b.split("\n");
+    if (/^###\s+/.test(b)) return `<h3>${md(b.replace(/^###\s+/, ""))}</h3>`;
+    if (lines.every(l => /^-\s+/.test(l))) return `<ul class="points">${lines.map(l => `<li>${md(l.replace(/^-\s+/, ""))}</li>`).join("")}</ul>`;
+    const btn = b.match(/^=>\s*\[([^\]]+)\]\(([^)\s]+)\)$/);
+    if (btn) { const h = safeHref(btn[2]); return h ? `<a class="apply" href="${esc(h)}"${/^https?:/i.test(h) ? ' target="_blank" rel="noopener noreferrer"' : ""}>${esc(btn[1])}</a>` : ""; }
+    if (lines.every(l => /^>\s?/.test(l))) return `<p class="lead">${md(lines.map(l => l.replace(/^>\s?/, "")).join("\n"))}</p>`;
+    return `<p>${md(b)}</p>`;
+  }).join("\n");
+}
+function flowFrom(el) {
+  return [...el.children].map(n => {
+    const t = n.tagName;
+    if (t === "H3" || t === "H4") return "### " + fromEl(n);
+    if (t === "UL" || t === "OL") return [...n.children].map(li => "- " + fromEl(li)).join("\n");
+    if (t === "A") return `=> [${n.textContent.trim()}](${n.getAttribute("href") || ""})`;
+    if (n.classList.contains("lead")) return fromEl(n).split("\n").map(l => "> " + l).join("\n");
+    return fromEl(n);
+  }).filter(Boolean).join("\n\n");
 }
 let raf = 0;
 new MutationObserver(() => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; applyTexts(); }); })
@@ -128,6 +198,17 @@ body.site-editing [data-edit].sa-changed { outline-style: solid; }
 .sa-bar .sp { flex: 1; }
 .sa-bar button { border-color: #0A0A0A; color: #0A0A0A; }
 .sa-bar .pri { background: #0A0A0A; border-color: #0A0A0A; color: #fff; }
+body.site-editing [data-flow] { outline: 1px dashed #8CB08F; outline-offset: 6px; position: relative; }
+.sa-flowbtn { display: block; margin: 0 0 .8rem; appearance: none; font: inherit; font-size: .76rem; font-weight: 800; border: 1px solid #8CB08F; color: #8CB08F; background: rgba(140,176,143,.1); border-radius: 2px; padding: .4rem .7rem; cursor: pointer; }
+.sa-href { appearance: none; font: inherit; font-size: .66rem; font-weight: 800; border: 1px solid #E0B44A; color: #E0B44A; background: #0A0A0A; border-radius: 2px; padding: .1rem .35rem; margin-left: .35rem; cursor: pointer; vertical-align: middle; }
+body.site-editing input.sa-ph { outline: 1px dashed #E0B44A; color: #E0B44A !important; font-style: italic; }
+.sa-modal { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.7); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.sa-modal > div { width: min(44rem, 100%); max-height: 92vh; overflow: auto; background: #141414; color: #F2F0EA; border: 1px solid #3a3a3a; border-radius: 2px; padding: 1.1rem; font-size: .82rem; }
+.sa-modal h3 { margin: 0 0 .4rem; font-size: 1rem; }
+.sa-modal .help { color: #9a978f; font-size: .74rem; line-height: 1.7; margin-bottom: .6rem; }
+.sa-modal .help code { color: #E0B44A; }
+.sa-modal textarea { width: 100%; min-height: 50vh; box-sizing: border-box; background: #0A0A0A; color: #F2F0EA; border: 1px solid #444; border-radius: 2px; padding: .7rem; font: inherit; font-size: .86rem; line-height: 1.65; }
+.sa-modal .sa-acts { justify-content: flex-end; }
 body.site-gate #view-gate { display: block !important; }
 body.site-gate #view-board, body.site-gate #view-app, body.site-gate #view-state { display: none !important; }
 `;
@@ -162,18 +243,59 @@ function renderPanel() {
 /* ---------- 문구 편집 ---------- */
 let START = new Map();
 const onPaste = e => { e.preventDefault(); const t = (e.clipboardData || window.clipboardData).getData("text/plain"); document.execCommand("insertText", false, t); };
-const blockLinks = e => { if (EDITING && e.target.closest("[data-edit]") && e.target.closest("a[href]")) e.preventDefault(); };
+/* 편집 중에는 링크·버튼이 동작하지 않게 막는다(편집 도구는 예외). 폼 제출도 막는다. */
+const SA_UI = ".sa-bar, .sa-modal, .sa-href, .sa-flowbtn, .sa-panel, .sa-fab";
+const blockClicks = e => { if (!EDITING || e.target.closest(SA_UI)) return; if (e.target.closest("a[href], button, [role=tab], label, summary")) { e.preventDefault(); e.stopPropagation(); } };
+const blockSubmit = e => { if (EDITING) { e.preventDefault(); e.stopPropagation(); } };
 function editables() { return [...document.querySelectorAll("[data-edit]")]; }
+let HREFS = new Map(), PHS = new Map();
 function startEdit() {
   if (EDITING) return;
   EDITING = true; panel.hidden = true; fab.hidden = true;
   document.body.classList.add("site-editing");
-  START = new Map();
+  START = new Map(); HREFS = new Map(); PHS = new Map();
   editables().forEach(el => { START.set(el, fromEl(el)); el.contentEditable = "true"; el.spellcheck = false; el.addEventListener("paste", onPaste); });
-  document.addEventListener("click", blockLinks, true);
+  /* 링크 주소: 옆에 [주소] 버튼 */
+  document.querySelectorAll("[data-edit-href]").forEach(a => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "sa-href"; b.textContent = "주소";
+    b.addEventListener("click", e => {
+      e.preventDefault(); e.stopPropagation();
+      const cur = HREFS.has(a) ? HREFS.get(a) : a.getAttribute("href") || "";
+      const v = prompt("링크 주소 (https://… 또는 사이트 안 주소 예: board). 비우면 원래 주소로.", cur);
+      if (v == null) return;
+      if (v.trim() && !safeHref(v)) { alert("쓸 수 없는 주소입니다."); return; }
+      HREFS.set(a, v.trim()); b.textContent = "주소 ✓";
+    });
+    a.after(b);
+  });
+  /* 문장 안의 링크: 옆 [주소] 버튼으로 주소를 바꾼다(글자는 그 자리에서). */
+  editables().forEach(el => el.querySelectorAll("a[href]").forEach(a => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "sa-href"; b.textContent = "주소"; b.contentEditable = "false";
+    b.addEventListener("click", e => {
+      e.preventDefault(); e.stopPropagation();
+      const v = prompt("링크 주소 (https://… 또는 사이트 안 주소 예: board)", a.getAttribute("href") || "");
+      if (v == null || !v.trim()) return;
+      if (!safeHref(v)) { alert("쓸 수 없는 주소입니다."); return; }
+      a.setAttribute("href", v.trim()); b.textContent = "주소 ✓"; el.classList.toggle("sa-changed", fromEl(el) !== START.get(el));
+    });
+    a.after(b);
+  }));
+  /* 입력칸 안내: 칸 안에 안내 문구를 넣어 고치게 한다 */
+  document.querySelectorAll("input[data-edit-ph]").forEach(inp => {
+    PHS.set(inp, { val: inp.value, ph: inp.getAttribute("placeholder") || "" });
+    inp.value = inp.getAttribute("placeholder") || ""; inp.classList.add("sa-ph"); inp.title = "입력칸 안내 문구";
+  });
+  /* 문단 구역 */
+  document.querySelectorAll("[data-flow]").forEach(el => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "sa-flowbtn"; b.textContent = "이 구역 문단 편집 (추가 · 삭제 · 순서)";
+    b.addEventListener("click", () => flowEdit(el));
+    el.before(b);
+  });
+  document.addEventListener("click", blockClicks, true);
+  document.addEventListener("submit", blockSubmit, true);
   bar = document.createElement("div"); bar.className = "sa-bar";
   const hasGate = !!document.getElementById("view-gate");
-  bar.innerHTML = `<b>문구 편집 중</b><span>점선 안을 눌러 고치세요. 줄바꿈 가능, **굵게**. 칸을 비우고 저장하면 원래 문구로 돌아갑니다.</span><span class="sp"></span>
+  bar.innerHTML = `<b>문구 편집 중</b><span>점선 안을 눌러 고치세요. 줄바꿈, **굵게**, [글자](주소) 가능. 칸을 비우고 저장하면 원래 문구로.</span><span class="sp"></span>
     ${hasGate ? `<button type="button" id="saGate">로그인 화면 보기</button>` : ""}<button type="button" id="saCancel">취소</button><button type="button" class="pri" id="saSave">저장</button><span id="saBarMsg"></span>`;
   document.body.append(bar);
   bar.querySelector("#saCancel").addEventListener("click", () => stopEdit(true));
@@ -186,30 +308,64 @@ function markChanged(e) { const el = e.target.closest && e.target.closest("[data
 function stopEdit(revert) {
   EDITING = false;
   document.body.classList.remove("site-editing", "site-gate");
-  document.removeEventListener("click", blockLinks, true);
+  document.removeEventListener("click", blockClicks, true);
+  document.removeEventListener("submit", blockSubmit, true);
   document.removeEventListener("input", markChanged);
-  editables().forEach(el => { el.removeAttribute("contenteditable"); el.classList.remove("sa-changed"); el.removeEventListener("paste", onPaste); if (revert && el.__shown !== undefined) { el.__shown = undefined; } });
-  if (revert) editables().forEach(el => { if (START.has(el)) { const v = S.texts[el.dataset.edit]; el.innerHTML = v ? md(v) : el.__def; el.__shown = v ? md(v) : null; } });
+  document.querySelectorAll(".sa-href, .sa-flowbtn").forEach(b => b.remove());
+  PHS.forEach((o, inp) => { inp.value = o.val; inp.classList.remove("sa-ph"); inp.title = ""; });
+  editables().forEach(el => { el.removeAttribute("contenteditable"); el.classList.remove("sa-changed"); el.removeEventListener("paste", onPaste); });
+  if (revert) editables().forEach(el => { if (START.has(el)) { el.__src = undefined; el.__shown = el.__shown == null ? "x" : el.__shown; const v = S.texts[el.dataset.edit]; put(el, v ? md(v) : null); } });
   if (bar) { bar.remove(); bar = null; }
-  START = new Map(); renderPanel(); applyTexts();
+  START = new Map(); HREFS = new Map(); PHS = new Map(); renderPanel(); applyTexts();
 }
-function saveEdit() {
-  const texts = {}, def = new Map();
+function collect() {
+  const texts = {};
   editables().forEach(el => {
     if (!START.has(el)) return;
     const now = fromEl(el); if (now === START.get(el)) return;
     const d = document.createElement("div"); d.innerHTML = el.__def || "";
     texts[el.dataset.edit] = now === fromEl(d) ? "" : now;   // 원래 문구와 같으면 바꾼 것 지우기
   });
-  const msg = bar.querySelector("#saBarMsg");
+  HREFS.forEach((v, a) => { texts[a.dataset.editHref] = v === (a.__hdef || "") ? "" : v; });
+  PHS.forEach((o, inp) => { const v = inp.value.trim(); if (v !== o.ph) texts[inp.dataset.editPh] = v === (inp.__pdef || "") ? "" : v; });
+  return texts;
+}
+function saveTexts(texts) {
+  return call({ op: "siteSave", adminKey: store.get(sessionStorage, ADMIN_KEY), texts }).then(res => {
+    if (res.adminFail) { store.del(sessionStorage, ADMIN_KEY); throw new Error("관리자 확인에 실패했습니다. 새로 고친 뒤 관리자 비밀번호를 다시 넣어 주세요."); }
+    if (!res.ok) throw new Error(res.error === "unknown op" ? "서버 업데이트(Apps Script 새 버전 배포) 후에 쓸 수 있습니다." : (res.error || "저장하지 못했습니다."));
+    S = { pages: res.pages, texts: res.texts || {} }; store.set(localStorage, CACHE, JSON.stringify(S));
+    return res;
+  });
+}
+function saveEdit() {
+  const texts = collect(), msg = bar.querySelector("#saBarMsg");
   if (!Object.keys(texts).length) { stopEdit(false); return; }
   bar.querySelector("#saSave").disabled = true; msg.textContent = "저장 중…";
-  call({ op: "siteSave", adminKey: store.get(sessionStorage, ADMIN_KEY), texts }).then(res => {
-    if (!res.ok) throw new Error(res.error || "저장하지 못했습니다.");
-    S = { pages: res.pages, texts: res.texts || {} }; store.set(localStorage, CACHE, JSON.stringify(S));
-    editables().forEach(el => { el.__shown = undefined; });
-    stopEdit(false); applyAll();
-  }).catch(err => { msg.textContent = err.message === "unknown op" ? "서버 업데이트(Apps Script 새 버전 배포) 후에 쓸 수 있습니다." : err.message; bar.querySelector("#saSave").disabled = false; });
+  saveTexts(texts).then(() => { editables().forEach(el => { el.__src = undefined; if (el.__shown == null) el.__shown = "x"; }); stopEdit(false); applyAll(); })
+    .catch(err => { msg.textContent = err.message; bar.querySelector("#saSave").disabled = false; });
+}
+function flowEdit(el) {
+  const key = el.dataset.flow, cur = S.texts[key] || flowFrom(el);
+  const m = document.createElement("div"); m.className = "sa-modal";
+  m.innerHTML = `<div role="dialog" aria-label="문단 편집"><h3>문단 편집</h3>
+    <div class="help">빈 줄로 문단을 나눕니다. 문단을 지우려면 그 글을 지우고, 늘리려면 빈 줄 뒤에 새로 적고, 순서는 잘라서 옮기면 됩니다.<br>
+      <code>### 제목</code> 작은 제목 · <code>- 항목</code> 목록(줄마다) · <code>&gt; 글</code> 강조 문단 · <code>=&gt; [가입 신청 →](https://…)</code> 버튼 · <code>**굵게**</code> · <code>[글자](주소)</code> 링크</div>
+    <textarea spellcheck="false"></textarea>
+    <div class="sa-acts"><button type="button" data-x="reset">원래 내용으로</button><span style="flex:1"></span><button type="button" data-x="cancel">취소</button><button type="button" class="pri" data-x="save">저장</button></div>
+    <div class="sa-msg"></div></div>`;
+  const ta = m.querySelector("textarea"); ta.value = cur;
+  document.body.append(m);
+  const close = () => m.remove(), msg = m.querySelector(".sa-msg");
+  const send = v => {
+    m.querySelectorAll("button").forEach(b => b.disabled = true); msg.textContent = "저장 중…";
+    saveTexts({ [key]: v }).then(() => { put(el, v ? flowHtml(v) : null); close(); })
+      .catch(err => { msg.textContent = err.message; m.querySelectorAll("button").forEach(b => b.disabled = false); });
+  };
+  m.querySelector('[data-x="cancel"]').addEventListener("click", close);
+  m.querySelector('[data-x="save"]').addEventListener("click", () => { const v = ta.value.trim(); if (!v) { msg.textContent = "비어 있습니다. 원래 내용으로 되돌리려면 [원래 내용으로]를 누르세요."; return; } send(v); });
+  m.querySelector('[data-x="reset"]').addEventListener("click", () => { if (confirm("이 구역을 처음 내용으로 되돌릴까요?")) send(""); });
+  ta.focus();
 }
 
 /* ---------- 시작 ---------- */

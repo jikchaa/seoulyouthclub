@@ -540,7 +540,7 @@
 
   .foot { margin-top: 3rem; padding-top: 1.4rem; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 1rem; font-size: 0.75rem; color: var(--text-3); }
 </style>
-<link rel="stylesheet" href="assets/site.css" />
+<link rel="stylesheet" href="assets/site.css?v=20261210a" />
 </head>
 <body>
 
@@ -548,11 +548,11 @@
   <nav class="topbar" aria-label="메인 메뉴">
     <a class="topbar-brand" href="./"><img class="sq" src="assets/youth-mark.jpg" width="192" height="192" alt=""><span class="bn">SEOUL YOUTH CLUB</span></a>
     <ul class="topbar-nav">
-      <li><a href="./" class="on" aria-current="page">Events</a></li>
-      <li><a href="yclb-index">Index</a></li>
-      <li><a href="board">Board</a></li>
-      <li><a href="perks">Perks</a></li>
-      <li><a href="my">My Page</a></li>
+      <li><a data-edit="nav.events" href="./" class="on" aria-current="page">Events</a></li>
+      <li><a data-edit="nav.index" href="yclb-index">Index</a></li>
+      <li><a data-edit="nav.board" href="board">Board</a></li>
+      <li><a data-edit="nav.perks" href="perks">Perks</a></li>
+      <li><a data-edit="nav.my" href="my">My Page</a></li>
     </ul>
   </nav>
 
@@ -582,7 +582,7 @@
 
   <footer class="foot">
     <span>SEOUL YOUTH CLUB</span>
-    <span class="foot-r"><a href="about">About</a><a href="admin">관리자</a></span>
+    <span class="foot-r"><a data-edit="nav.about" href="about">About</a><a href="admin">관리자</a></span>
   </footer>
 </div>
 
@@ -591,7 +591,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/site.js"></script>
+<script src="assets/site.js?v=20261210a"></script>
 <script>
 (function () {
   "use strict";

@@ -31,8 +31,11 @@ function call(body) {
   }).then(r => r.json());
 }
 const auth = () => ADMIN ? { adminKey: store.get(sessionStorage, ADMIN_KEY) } : { token: store.get(localStorage, TOKEN_KEY) };
+/* 관리자 확인 실패는 관리자 모드만 끈다. 회원 로그인은 그대로 둔다. */
+function dropAdmin() { store.del(sessionStorage, ADMIN_KEY); ADMIN = false; SHOWN = ""; $("adminBar").hidden = true; window.dispatchEvent(new Event("yclb-admin")); }
 function act(body) {
   return call(Object.assign(auth(), body)).then(res => {
+    if (res.adminFail) { dropAdmin(); load(); }
     if (res.expired) { signOut("다시 본인 확인을 해 주세요."); }
     if (!res.ok) throw new Error(res.error || "저장하지 못했습니다.");
     return res;
@@ -72,14 +75,14 @@ function bpRow(p) {
   const full = p.kind === "OFFER" && p.cap && n >= p.cap, applied = !!ME && p.re.some(r => r.a === ME.id);
   /* ASK 답변은 회원 모두에게, OFFER 신청자는 글쓴이·운영진·본인에게만 보인다. */
   const seeAll = p.kind === "ASK" || mine || ADMIN;
-  const re = p.re.filter(r => seeAll || (ME && r.a === ME.id)).map(r => `<div class="re"><div class="who2"><b>${esc(r.n)}</b>${r.org ? ` · ${esc(r.org)}` : ""} · ${ago(r.ts)}${((ME && r.a === ME.id) || ADMIN) ? `<button type="button" class="del" data-del="${esc(r.id)}">삭제</button>` : ""}</div><p>${esc(r.body)}</p></div>`).join("");
+  const re = p.re.filter(r => seeAll || (ME && r.a === ME.id)).map(r => `<div class="re"><div class="who2"><b>${esc(r.n)}</b>${r.org ? ` · ${esc(r.org)}` : ""} · ${ago(r.ts)}${((ME && r.a === ME.id) || ADMIN) ? `<button type="button" class="del" data-edre="${esc(r.id)}">수정</button><button type="button" class="del" data-del="${esc(r.id)}">삭제</button>` : ""}</div><p>${esc(r.body)}</p></div>`).join("");
   let form = "";
   if (ME && p.kind === "ASK") form = `<div class="rf"><textarea data-rt="${esc(p.id)}" maxlength="500" rows="2" placeholder="답변 남기기"></textarea><button type="button" class="ghost-btn" data-rs="${esc(p.id)}">답변</button></div>`;
   else if (ME && !mine && !applied && !full) form = `<div class="rf"><textarea data-rt="${esc(p.id)}" maxlength="500" rows="2" placeholder="신청 메시지 (선택)"></textarea><button type="button" class="red-btn" data-rs="${esc(p.id)}">신청하기</button></div>`;
   else if (ME && !mine) form = `<div class="bd-note">${applied ? "신청했습니다. 제안한 회원이 연락드립니다." : "신청이 마감되었습니다."}</div>`;
   return `<div class="bp" id="post-${esc(p.id)}"><span class="kd ${p.kind}">${p.kind}</span>
     <div><button type="button" class="tt" data-open="${esc(p.id)}">${esc(p.title)}</button>
-      <div class="mt"><b>${esc(p.n)}</b>${SEAL}${p.org ? ` · ${esc(p.org)}` : ""}${p.tag ? ` · #${esc(p.tag)}` : ""} · ${ago(p.ts)}${(mine || ADMIN) ? `<button type="button" class="del" data-del="${esc(p.id)}">삭제</button>` : ""}</div></div>
+      <div class="mt"><b>${esc(p.n)}</b>${SEAL}${p.org ? ` · ${esc(p.org)}` : ""}${p.tag ? ` · #${esc(p.tag)}` : ""} · ${ago(p.ts)}${(mine || ADMIN) ? `<button type="button" class="del" data-edp="${esc(p.id)}">수정</button><button type="button" class="del" data-del="${esc(p.id)}">삭제</button>` : ""}</div></div>
     <button type="button" class="ct tt" data-open="${esc(p.id)}">${cnt} →</button>
     <div class="dt"${BOPEN.has(p.id) ? "" : " hidden"}>${p.body ? `<p class="body">${esc(p.body)}</p>` : ""}${re}${form}<div class="bd-msg" data-bm="${esc(p.id)}"></div></div></div>`;
 }
@@ -89,7 +92,7 @@ function renderBoard() {
   if (BTAB === "ASK" || BTAB === "OFFER") list = list.filter(p => p.kind === BTAB);
   const tabs = [["all", "전체"], ["ASK", "ASK 질문"], ["OFFER", "OFFER 제안"]];   // 내 글은 My Page에
   box.innerHTML = `<section class="bd"><div class="bd-head"><div><div class="sec-k">BOARD</div><h2 data-edit="board.head">필요한 건 ASK로, 줄 수 있는 건 OFFER로</h2><div class="sub" data-edit="board.sub">1:1 요청 대신 회원 모두가 보는 게시판입니다. 받는 사람이 원할 때만 답합니다.</div></div>
-    <div class="acts">${ME ? `<button type="button" class="red-btn" id="bdWrite">글쓰기</button>` : ""}</div></div>
+    <div class="acts">${ME ? `<button type="button" class="red-btn" id="bdWrite"><span data-edit="board.write">글쓰기</span></button>` : ""}</div></div>
     <div class="bd-tabs">${tabs.map(([k, l]) => `<button type="button" data-bt="${k}" aria-pressed="${BTAB === k}">${l}</button>`).join("")}</div>
     ${list.length ? list.map(bpRow).join("") : `<div class="bd-empty">${BOARD.length ? "해당하는 글이 없습니다." : "아직 글이 없습니다. 첫 ASK나 OFFER를 올려 보세요."}</div>`}
     <div class="pk-note" data-edit="board.note">ASK 답변은 회원 모두에게, OFFER 신청자는 글쓴이와 운영진에게만 보입니다. 최근 120일 글이 보입니다. 연락처는 적지 말아 주세요.</div></section>`;
@@ -104,20 +107,27 @@ function renderBoard() {
     act({ op: "reply", postId: id, body: ta.value }).then(res => { BOARD = res.board; BOPEN.add(id); renderBoard(); persist(); })
       .catch(err => { msg.textContent = err.message; b.disabled = false; });
   }));
+  box.querySelectorAll("[data-edp]").forEach(b => b.addEventListener("click", () => writePost(BOARD.find(p => p.id === b.dataset.edp))));
+  box.querySelectorAll("[data-edre]").forEach(b => b.addEventListener("click", () => {
+    let r = null; BOARD.forEach(p => p.re.forEach(x => { if (x.id === b.dataset.edre) r = x; }));
+    if (r) replyForm(r);
+  }));
   box.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => {
     if (!confirm("삭제할까요?")) return;
     act({ op: "boardDel", id: b.dataset.del }).then(res => { BOARD = res.board; renderBoard(); persist(); }).catch(err => alert(err.message));
   }));
 }
-function writePost() {
-  let kind = "ASK";
-  openForm(`<h2>BOARD 글쓰기</h2><div class="sub">회원 모두가 봅니다. 연락처는 적지 말고, 답변·신청으로 이어가 주세요.</div>
-    <div class="seg" role="group"><button type="button" data-k="ASK" aria-pressed="true">ASK 질문</button><button type="button" data-k="OFFER" aria-pressed="false">OFFER 제안</button></div>
-    <div class="fld"><label for="bp-t">제목</label><input id="bp-t" maxlength="80" placeholder="예: 성수 근처 30명 규모 행사 공간 추천 부탁드려요"></div>
-    <div class="fld"><label for="bp-b">내용</label><textarea id="bp-b" maxlength="1000"></textarea></div>
-    <div class="grid2"><div class="fld"><label for="bp-g">태그</label><input id="bp-g" maxlength="20" placeholder="예: 공간, 법률, 투자"></div>
-      <div class="fld" id="bp-capw" hidden><label for="bp-c">신청 정원 (비우면 제한 없음)</label><input id="bp-c" inputmode="numeric" maxlength="2"></div></div>
-    <div class="pf-acts"><span class="msg2"></span><button type="button" class="ghost-btn" data-close>취소</button><button type="submit" class="red-btn">올리기</button></div>`, f => {
+/* 새 글 쓰기, 또는 old(기존 글)를 고치기(글쓴이·운영진). 고칠 때 ASK/OFFER 종류는 바꾸지 않는다. */
+function writePost(old) {
+  let kind = old ? old.kind : "ASK";
+  const v = k => esc((old && old[k] != null) ? old[k] : "");
+  openForm(`<h2>${old ? "글 수정" : "BOARD 글쓰기"}</h2><div class="sub">${old && ADMIN && old.a !== (ME && ME.id) ? "운영진 수정입니다. 글쓴이 이름은 그대로 남습니다." : "회원 모두가 봅니다. 연락처는 적지 말고, 답변·신청으로 이어가 주세요."}</div>
+    ${old ? "" : `<div class="seg" role="group"><button type="button" data-k="ASK" aria-pressed="true">ASK 질문</button><button type="button" data-k="OFFER" aria-pressed="false">OFFER 제안</button></div>`}
+    <div class="fld"><label for="bp-t">제목</label><input id="bp-t" maxlength="80" value="${v("title")}" placeholder="예: 성수 근처 30명 규모 행사 공간 추천 부탁드려요"></div>
+    <div class="fld"><label for="bp-b">내용</label><textarea id="bp-b" maxlength="1000">${v("body")}</textarea></div>
+    <div class="grid2"><div class="fld"><label for="bp-g">태그</label><input id="bp-g" maxlength="20" value="${v("tag")}" placeholder="예: 공간, 법률, 투자"></div>
+      <div class="fld" id="bp-capw"${kind === "OFFER" ? "" : " hidden"}><label for="bp-c">신청 정원 (비우면 제한 없음)</label><input id="bp-c" inputmode="numeric" maxlength="2" value="${old && old.cap ? esc(old.cap) : ""}"></div></div>
+    <div class="pf-acts"><span class="msg2"></span><button type="button" class="ghost-btn" data-close>취소</button><button type="submit" class="red-btn">${old ? "저장" : "올리기"}</button></div>`, f => {
     f.querySelectorAll("[data-k]").forEach(b => b.addEventListener("click", () => {
       kind = b.dataset.k; f.querySelectorAll("[data-k]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
       f.querySelector("#bp-capw").hidden = kind !== "OFFER";
@@ -125,8 +135,22 @@ function writePost() {
     f.addEventListener("submit", e => {
       e.preventDefault();
       const btn = f.querySelector("[type=submit]"); btn.disabled = true; fmsg(f, "올리는 중…");
-      act({ op: "post", kind, title: f.querySelector("#bp-t").value, body: f.querySelector("#bp-b").value, tag: f.querySelector("#bp-g").value, cap: f.querySelector("#bp-c").value })
-        .then(res => { BOARD = res.board; BTAB = "all"; fdlg.close(); renderBoard(); persist(); })
+      const fields = { title: f.querySelector("#bp-t").value, body: f.querySelector("#bp-b").value, tag: f.querySelector("#bp-g").value, cap: f.querySelector("#bp-c").value };
+      (old ? act(Object.assign({ op: "postEdit", id: old.id }, fields)) : act(Object.assign({ op: "post", kind }, fields)))
+        .then(res => { BOARD = res.board; if (!old) BTAB = "all"; else BOPEN.add(old.id); fdlg.close(); renderBoard(); persist(); })
+        .catch(err => { fmsg(f, err.message); btn.disabled = false; });
+    });
+  });
+}
+
+function replyForm(r) {
+  openForm(`<h2>답변 수정</h2><div class="fld"><label for="rp-b">내용</label><textarea id="rp-b" maxlength="500">${esc(r.body)}</textarea></div>
+    <div class="pf-acts"><span class="msg2"></span><button type="button" class="ghost-btn" data-close>취소</button><button type="submit" class="red-btn">저장</button></div>`, f => {
+    f.addEventListener("submit", e => {
+      e.preventDefault();
+      const btn = f.querySelector("[type=submit]"); btn.disabled = true; fmsg(f, "저장 중…");
+      act({ op: "postEdit", id: r.id, body: f.querySelector("#rp-b").value })
+        .then(res => { BOARD = res.board; fdlg.close(); renderBoard(); persist(); })
         .catch(err => { fmsg(f, err.message); btn.disabled = false; });
     });
   });
@@ -154,7 +178,7 @@ function renderPerks() {
   const mine = ME ? PERKS.filter(p => p.a === ME.id && p.st !== "공개") : [];
   const queue = ADMIN ? PERKS.filter(p => p.st !== "공개") : [];
   pane.innerHTML = `<div class="pk-head"><div><div class="sec-k">MEMBER PERKS</div><h2 data-edit="perks.head">회원의 비즈니스가 서로의 혜택이 된다</h2><div class="sub" data-edit="perks.sub">혜택을 쓸 때는 [회원 인증 화면]을 열어 매장에 보여 주세요.</div></div>
-      <div class="acts">${ME ? `<button type="button" class="ghost-btn" id="pkVerify">회원 인증 화면</button>` : ""}<button type="button" class="red-btn" id="pkNew">${ADMIN ? "혜택 직접 등록" : "혜택 등록하기"}</button></div></div>
+      <div class="acts">${ME ? `<button type="button" class="ghost-btn" id="pkVerify"><span data-edit="perks.verify">회원 인증 화면</span></button>` : ""}<button type="button" class="red-btn" id="pkNew">${ADMIN ? "혜택 직접 등록" : `<span data-edit="perks.new">혜택 등록하기</span>`}</button></div></div>
     ${queue.length ? `<div class="pk-sec">검수할 혜택</div><div class="pk-grid">${queue.map(pkCard).join("")}</div><div class="pk-sec">공개 중</div>` : ""}
     ${mine.length ? `<div class="pk-sec">내가 등록한 혜택 · 검수 중</div><div class="pk-grid">${mine.map(pkCard).join("")}</div><div class="pk-sec">공개 중</div>` : ""}
     <div class="pk-grid">${pub.length ? pub.map(pkCard).join("") : `<div class="pk-empty">아직 공개된 혜택이 없습니다. 내 비즈니스의 혜택을 등록해 보세요. 운영진 검수 후 공개됩니다.</div>`}</div>
@@ -408,15 +432,15 @@ function renderMy() {
       <div class="acts"><button type="button" class="ghost-btn" id="myVerify">회원 인증 화면</button><button type="button" class="red-btn" id="myEdit">내 정보 수정</button></div></section>
     <div class="my-flash" id="myFlash" role="status"${FLASH ? "" : " hidden"}>${esc(FLASH)}</div>
     <div class="my-grid">
-      <section class="my-sec"><div class="my-k">명부에 보이는 내 카드</div>${myCard(c, own)}<a class="my-go" href="yclb-index">Index 명부에서 보기 →</a></section>
-      <section class="my-sec"><div class="my-k">내 정보</div>
+      <section class="my-sec"><div class="my-k" data-edit="my.k.card">명부에 보이는 내 카드</div>${myCard(c, own)}<a class="my-go" href="yclb-index">Index 명부에서 보기 →</a></section>
+      <section class="my-sec"><div class="my-k" data-edit="my.k.info">내 정보</div>
         <dl class="my-dl">${row("이름", P.name)}${row("이메일", P.email)}${row("휴대폰", P.tail ? "···· " + P.tail : "")}
           ${row("소속", P.org)}${row("부서 · 직책", [P.dept, P.title].filter(Boolean).join(" · "))}${row("산업 · 직무", [P.ind, P.job].filter(Boolean).join(" · "))}
           ${row("근무지", P.work)}${row("거주지 (나만 보임)", P.home)}${row("인스타그램", P.ig ? "@" + P.ig : "")}${row("LinkedIn", P.li)}
           ${row("찾는 연결", (P.want || []).join(" · "))}${row("도움 줄 수 있는 영역", P.give)}</dl>
         <div class="my-fine" data-edit="my.info.fine">이름·휴대폰·이메일은 로그인 확인에 쓰여 직접 바꿀 수 없습니다. 바꾸려면 운영진에게 요청해 주세요.</div></section>
     </div>
-    <section class="my-sec"><div class="my-k">명부 표시 설정</div><div class="my-set">
+    <section class="my-sec"><div class="my-k" data-edit="my.k.set">명부 표시 설정</div><div class="my-set">
       <fieldset class="my-loc" id="myLoc"><legend>지도 표시</legend>
         ${[["work", "근무지 기준 <span class=\"def\">(기본값)</span>"], ["home", "거주지 기준"], ["both", "근무지와 거주지 둘 다"]].map(([v, l]) => {
           const off = v !== "work" && !mine.hasHome;
@@ -431,12 +455,12 @@ function renderMy() {
         <button type="button" class="my-loc-ok" id="myOpenOk" disabled>확인</button><div class="my-loc-msg" id="myOpenMsg" role="status"></div></fieldset>` : ""}
     </div></section>
     ${hostBlock()}
-    <section class="my-sec"><div class="my-k">내 활동</div><div class="my-grid">
+    <section class="my-sec"><div class="my-k" data-edit="my.k.act">내 활동</div><div class="my-grid">
       <div class="bd"><div class="my-sub">BOARD · 내 글과 답변·신청</div>${myPosts.concat(myRe).length ? myPosts.concat(myRe).map(bRow).join("") : `<div class="bd-empty">아직 없습니다. <a href="board">Board</a>에서 ASK나 OFFER를 올려 보세요.</div>`}</div>
       <div><div class="my-sub">MEMBER PERKS · 내가 등록한 혜택</div>${myPerks.length ? myPerks.map(p => `<a class="my-pk" href="perks"><span class="st ${p.st === "공개" ? "ok" : p.st === "반려" ? "no" : "wait"}">${esc(p.st)}</span><b>${esc(p.value)}</b><span>${esc(p.name)}</span></a>`).join("") : `<div class="bd-empty">등록한 혜택이 없습니다. 내 비즈니스의 혜택을 <a href="perks">Perks</a>에 등록하면 카드에 PERK가 붙습니다.</div>`}</div>
     </div></section>
-    <section class="my-sec"><div class="my-k">배지</div>
-      <div class="badge-legend">${legend.map(x => `<div class="${own.includes(x) ? "have" : "dim"}">${badgeHtml(x)}<span>${esc(x[3])}</span></div>`).join("")}</div>
+    <section class="my-sec"><div class="my-k" data-edit="my.k.badge">배지</div>
+      <div class="badge-legend">${legend.map(x => `<div class="${own.includes(x) ? "have" : "dim"}">${badgeHtml(x)}<span data-edit="legend.${x[0].toLowerCase()}">${esc(x[3])}</span></div>`).join("")}</div>
       <div class="my-fine">흐리게 보이는 배지는 아직 없는 배지입니다. 명부 카드에는 위 순서로 가장 앞선 배지 하나만 크게 표시되고, 나머지는 이름 아래 작은 태그로 붙습니다.</div></section>`;
 
   $("myVerify").addEventListener("click", openVerify);
@@ -518,17 +542,24 @@ function load() {
   /* My Page는 회원 본인 화면이라 관리자 모드를 쓰지 않는다. */
   const adminKey = PAGE === "my" ? null : store.get(sessionStorage, ADMIN_KEY), token = store.get(localStorage, TOKEN_KEY);
   ADMIN = !!adminKey; $("adminBar").hidden = !ADMIN;
-  if (!adminKey && !token) { view("gate"); call({ op: "warm" }).catch(() => {}); return; }
+  if (!adminKey && !token) {
+    view("gate"); call({ op: "warm" }).catch(() => {});
+    /* 관리자 모드는 회원 로그인이 아니다. My Page는 회원 본인 화면이라 따로 로그인해야 한다. */
+    if (PAGE === "my" && store.get(sessionStorage, ADMIN_KEY)) gateMsg("관리자 모드는 회원 로그인과 별개입니다. 내 회원 정보로 한 번 로그인하면 모든 페이지가 열립니다.", false);
+    return;
+  }
   if (PAGE === "my") { loadMy(token); return; }
   const snap = adminKey ? null : readSnap();
   if (snap) apply(snap); else view("state", "불러오는 중입니다…");
   const cred = adminKey ? { adminKey } : { token };
   call(Object.assign({ op: "club" }, cred)).then(res => {
     if (res.ok) { apply(res); persist(); return; }
+    if (res.adminFail) { dropAdmin(); load(); return; }
     /* 로그아웃은 토큰이 정말 만료됐을 때만. 그 밖의 실패로 로그인을 지우면 Index까지 같이 튕긴다. */
     if (res.expired) { signOut(res.error || "다시 본인 확인을 해 주세요."); return; }
     /* 서버가 아직 'club'을 모르는 버전이면 Index와 같은 'data'로 받아 쓴다. */
     return call(Object.assign({ op: "data" }, cred)).then(d => {
+      if (d.adminFail) { dropAdmin(); load(); return; }
       if (d.expired) { signOut(d.error || "다시 본인 확인을 해 주세요."); return; }
       if (!d.ok) throw new Error(d.error);
       if (!d.board && !d.perks) { if (!snap) view("state", "이 페이지는 서버 업데이트(Apps Script 새 버전 배포) 후에 열립니다. 로그인은 유지됩니다."); return; }

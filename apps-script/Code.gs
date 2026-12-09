@@ -862,8 +862,10 @@ function checkToken_(token) {
   if (parts.length !== 3) return null;
   var body = parts[0] + '.' + parts[1];
   if (hmac_('t:' + body) !== parts[2] || Number(parts[1]) < Date.now()) return null;
-  var ok = indexPeople_().some(function (p) { return p.id === parts[0]; });
-  return ok ? parts[0] : null;
+  /* 명부를 못 읽었을 때(빈 목록) 모두를 로그아웃시키지 않는다. 서명·만료가 맞으면 통과. */
+  var people = indexPeople_();
+  if (!people.length) return parts[0];
+  return people.some(function (p) { return p.id === parts[0]; }) ? parts[0] : null;
 }
 
 /* ---------------- 무차별 대입 막기 ---------------- */
@@ -876,13 +878,24 @@ function bump_(key, seconds) {
   c.put(key, String(Number(c.get(key) || 0) + 1), seconds);
 }
 
+/* 관리자 비밀번호(스크립트 속성 INDEX_ADMIN_KEY). 틀리면 15분에 5번, 하루 20번에서 잠근다.
+   잠기면 맞는 비밀번호도 막히고, 스크립트 주인 메일로 알린다. 같은 틀린 값은 한 번만 센다(지난 탭에 남은 옛 값 때문에 잠기지 않게). */
 function adminOk_(key) {
-  var k = prop_('INDEX_ADMIN_KEY');
-  if (!k || tooMany_('idxAdminFail', 5)) return false;
-  if (String(key || '') === k) return true;
-  bump_('idxAdminFail', 900);
+  var k = prop_('INDEX_ADMIN_KEY'), v = String(key || '');
+  if (!k || !v) return false;
+  if (tooMany_('idxAdminFail', 5) || tooMany_('idxAdminFailDay', 20)) return false;
+  if (v === k) return true;
+  var c = CacheService.getScriptCache(), seen = 'idxAdminSeen:' + hmac_('a:' + v).slice(0, 12);
+  if (c.get(seen)) return false;
+  c.put(seen, '1', 900);
+  bump_('idxAdminFail', 900); bump_('idxAdminFailDay', 86400);
+  if (tooMany_('idxAdminFail', 5) || tooMany_('idxAdminFailDay', 20)) {
+    try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), '[YCLB] 관리자 비밀번호 오입력으로 관리자 모드가 잠겼습니다',
+      '관리자 비밀번호가 여러 번 틀려 관리자 모드를 잠갔습니다(15분 또는 24시간).\n본인이 아니라면 스크립트 속성 INDEX_ADMIN_KEY 를 바꿔 주세요.\n' + new Date()); } catch (err) { /* 메일 한도 */ }
+  }
   return false;
 }
+var ADMIN_FAIL = { ok: false, adminFail: true, error: '관리자 확인에 실패했습니다. 관리자 비밀번호를 다시 넣어 주세요.' };
 
 /* ------------------------------------------------------------------ *
  * POST { action: 'index', ... }
@@ -934,7 +947,7 @@ function indexPost_(body) {
     if (!uidM) return json_({ ok: false, expired: true, error: '다시 본인 확인을 해 주세요.' });
     var PM = indexPayload_(), cardM = null, pM = personOf_(uidM);
     (PM.members || []).forEach(function (m) { if (m.id === uidM) cardM = m; });
-    if (!cardM || !pM) return json_({ ok: false, expired: true, error: '다시 본인 확인을 해 주세요.' });
+    if (!cardM || !pM) return json_({ ok: false, error: '명부를 새로 만드는 중입니다. 잠시 뒤 새로 고쳐 주세요.' });
     var badgeOf = function (list) { return (list || []).indexOf(uidM) >= 0; };
     var outM = withClub_({ ok: true, me: { id: uidM, name: cardM.name, org: cardM.org || '' }, card: cardM,
       coreOn: SHOW_CORE, badges: { core: SHOW_CORE && badgeOf(PM.core), host: badgeOf(PM.hosts), pastHost: badgeOf(PM.pastHosts), connector: badgeOf(PM.connector), insight: badgeOf(PM.insight) },
@@ -994,7 +1007,9 @@ function indexPost_(body) {
 
   /* Board·Member Perks 페이지: 명부 없이 회원 기능 데이터만 준다(가볍게). */
   if (op === 'club') {
-    var admC = !!(body.adminKey && adminOk_(body.adminKey)), uidC = admC ? '' : checkToken_(body.token);
+    var admC = !!(body.adminKey && adminOk_(body.adminKey));
+    if (body.adminKey && !admC) return json_(ADMIN_FAIL);
+    var uidC = admC ? '' : checkToken_(body.token);
     if (!admC && !uidC) return json_({ ok: false, expired: true, error: '다시 본인 확인을 해 주세요.' });
     var PC = indexPayload_(), meC = null, hostC = {};
     (PC.hosts || []).concat(PC.pastHosts || []).forEach(function (h) { hostC[h] = 1; });
@@ -1012,6 +1027,7 @@ function indexPost_(body) {
         try { refA = referrals_(indexPeople_()).report; } catch (err) { /* 없으면 빈 목록 */ }
         return json_(withClub_({ ok: true, data: dataA, hostAdmin: hostAdmin_(), att: att, refs: refA }, '', true, T0));
       }
+      return json_(ADMIN_FAIL);   // 관리자 실패를 '로그인 만료'로 보내면 화면이 회원 로그인까지 지운다
     } else {
       var who = checkToken_(body.token);
       if (who) { var dataM = indexPayload_(); return json_(withClub_({ ok: true, me: who, mine: myLoc_(who), host: myHost_(who), data: dataM }, who, false, T0)); }
@@ -1219,7 +1235,7 @@ function siteSave_(pages, texts) {
   if (texts && typeof texts === 'object') Object.keys(texts).forEach(function (k) {
     if (!/^[a-z0-9][a-z0-9._-]{0,59}$/.test(k)) { bad = '문구 키가 올바르지 않습니다: ' + k; return; }
     var v = String(texts[k] == null ? '' : texts[k]).replace(/\r/g, '');
-    if (v.length > 4000) { bad = '문구가 너무 깁니다(4000자까지).'; return; }
+    if (v.length > 8000) { bad = '문구가 너무 깁니다(8000자까지).'; return; }
     set['text.' + k] = v.trim() ? v : '';   // 빈 값 = 원래 문구로
   });
   if (bad) return bad;
@@ -1375,9 +1391,10 @@ function withClub_(obj, id, admin, t0) {
 
 /* 회원 기능 요청. 해당 op 가 아니면 null. */
 function clubPost_(op, body) {
-  var OPS = { open: 1, post: 1, reply: 1, boardDel: 1, perkSave: 1, perkDel: 1, propose: 1 };
+  var OPS = { open: 1, post: 1, postEdit: 1, reply: 1, boardDel: 1, perkSave: 1, perkDel: 1, propose: 1 };
   if (!OPS[op]) return null;
   var admin = !!(body.adminKey && adminOk_(body.adminKey));
+  if (body.adminKey && !admin) return json_(ADMIN_FAIL);
   var id = admin ? '' : checkToken_(body.token);
   if (!admin && !id) return json_({ ok: false, expired: true, error: '다시 본인 확인을 해 주세요.' });
   var me = id ? personOf_(id) : null;
@@ -1439,6 +1456,32 @@ function clubPost_(op, body) {
         body: me.name + (me.org ? ' (' + me.org + ')' : '') + ' 님이 ' + (post.kind === 'OFFER' ? '신청했습니다' : '답변을 남겼습니다') + '.\n\n' + msg.slice(0, 300) +
           '\n\nYCLB Index에서 확인하세요: https://members.seoulyouthclub.com/yclb-index\n\n— SEOUL YOUTH CLUB' });
     }
+    return json_({ ok: true, board: boardBuild_() });
+  }
+
+  /* 글·답변 고치기: 글쓴이 본인 또는 운영진. */
+  if (op === 'postEdit') {
+    var eid = String(body.id || ''), eb = board_(), ePost = null, eRe = null;
+    eb.forEach(function (p) { if (p.id === eid) ePost = p; p.re.forEach(function (r) { if (r.id === eid) eRe = r; }); });
+    if (!ePost && !eRe) return json_({ ok: false, error: '글을 찾지 못했습니다.' });
+    if (!admin && (ePost ? ePost.a : eRe.a) !== id) return json_({ ok: false, error: '본인 글만 고칠 수 있습니다.' });
+    if (!admin && tooMany_('postEdit:' + id, 30)) return json_({ ok: false, error: '오늘은 더 고칠 수 없습니다.' });
+    lock.waitLock(15000);
+    try {
+      if (ePost) {
+        var eTitle = line_(body.title, 80), eText = txt_(body.body, 1000), eTag = line_(body.tag, 20).replace(/^#+/, '');
+        var eCap = ePost.kind === 'OFFER' ? Math.max(0, Math.min(99, Math.floor(Number(body.cap) || 0))) : 0;
+        if (eTitle.length < 4) return json_({ ok: false, error: '제목을 4자 이상 적어 주세요.' });
+        var BR = rowsOf_(BOARD_SHEET, BOARD_HEADERS);
+        for (var bi = 0; bi < BR.rows.length; bi++) if (String(BR.rows[bi][0]) === eid) BR.sh.getRange(bi + 2, 6, 1, 4).setValues([[eTitle, eText, eTag, eCap || '']]);
+      } else {
+        var rText = txt_(body.body, 500);
+        if (!rText) return json_({ ok: false, error: '내용을 적어 주세요.' });
+        var RR = rowsOf_(REPLY_SHEET, REPLY_HEADERS);
+        for (var ri = 0; ri < RR.rows.length; ri++) if (String(RR.rows[ri][0]) === eid) RR.sh.getRange(ri + 2, 6).setValue(rText);
+      }
+    } finally { lock.releaseLock(); }
+    if (!admin) bump_('postEdit:' + id, 86400);
     return json_({ ok: true, board: boardBuild_() });
   }
 
