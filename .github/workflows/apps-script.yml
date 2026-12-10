@@ -48,8 +48,8 @@ jobs:
           DEP="${DEPLOYMENT_ID_OVERRIDE:-$(node -e 'const u=require("./data/config.json").signupEndpoint||"";const m=u.match(/\/macros\/s\/([^/]+)\/exec/);process.stdout.write(m?m[1]:"")')}"
           [ -n "$DEP" ] || { echo "::error::배포 ID를 찾지 못했습니다(data/config.json)."; exit 1; }
           umask 077
-          # 터미널에서 복사하면 긴 값 중간에 줄바꿈이 끼어든다 → 줄바꿈을 모두 지운 뒤 JSON으로 확인하고 쓴다.
-          node -e 'const s=String(process.env.CLASPRC||"").replace(/[\r\n]+/g,"").trim();let j;try{j=JSON.parse(s)}catch(e){console.log("::error::CLASPRC_JSON 비밀값이 올바른 JSON이 아닙니다(앞뒤 괄호까지 복사했는지 확인): "+e.message);process.exit(1)}require("fs").writeFileSync(require("os").homedir()+"/.clasprc.json",JSON.stringify(j),{mode:0o600})'
+          # 비밀값을 ~/.clasprc.json으로(복사 중 깨진 값도 필요한 부분만 살려 쓴다)
+          node .github/scripts/clasprc.js
           W="$RUNNER_TEMP/gas"; mkdir -p "$W"; cd "$W"
           printf '{"scriptId":"%s","fileExtension":"gs"}' "$SCRIPT_ID" > .clasp.json
           npm i -s --no-audit --no-fund --prefix "$RUNNER_TEMP/clasp" @google/clasp@3.4.1 >/dev/null
