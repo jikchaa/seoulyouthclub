@@ -171,6 +171,7 @@ function capacities_() {
           title: ev.title || '',
           status: ev.status || 'auto',
           date: ev.date || '',
+          type: ev.type || '',
           /* 카톡에서 받아 적어 events.json 에 들어간 사람들. 이들이 먼저 신청한
              것이므로 순번을 셀 때 반드시 앞에 놓아야 화면과 숫자가 맞는다. */
           seedCount: (ev.attendees || []).length
@@ -952,7 +953,7 @@ function indexPost_(body) {
     var outM = withClub_({ ok: true, me: { id: uidM, name: cardM.name, org: cardM.org || '' }, card: cardM,
       coreOn: SHOW_CORE, badges: { core: SHOW_CORE && badgeOf(PM.core), host: badgeOf(PM.hosts), pastHost: badgeOf(PM.pastHosts), connector: badgeOf(PM.connector), insight: badgeOf(PM.insight) },
       profile: profileOf_(pM), options: profileOptions_(PM.members || []),
-      mine: myLoc_(uidM), host: myHost_(uidM) }, uidM, false, T0);
+      mine: myLoc_(uidM), host: myHost_(uidM), att: myAtt_(uidM) }, uidM, false, T0);
     outM.perk = (outM.perkIds || []).indexOf(uidM) >= 0;
     return json_(outM);
   }
@@ -1738,8 +1739,8 @@ function kakaoRows_() {
 
 /* 참석으로 확정된 기록만, 사람 id 별로. 같은 날 같은 사람은 한 번. */
 function attRecords_() {
-  var db = attDb_(); if (!db) return null;
-  var sh = db.getSheetByName('attendance');
+  var db = attDb_();
+  var sh = db ? db.getSheetByName('attendance') : null;
   var recs = {}, seen = {}, names = {};
   var add = function (id, d, t, k, src, name) {
     if (!id || !d) return;
@@ -1754,8 +1755,50 @@ function attRecords_() {
     });
   }
   kakaoRows_().forEach(function (x) { if (x.id && x.id !== 'none') add(x.id, x.d, x.t, x.k, 'kakao', ''); });
+  try { siteAttendance_(add); } catch (err) { /* 신청 시트를 못 읽어도 나머지 기록은 그대로 */ }
   Object.keys(recs).forEach(function (id) { recs[id].sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; }); });
   return { recs: recs, names: names };
+}
+
+/* 사이트(Events 페이지)로 받은 참석 신청 → 참석 기록. 사이트로 신청을 받기 시작한 행사부터 저절로 쌓인다.
+   행사일이 지났고 취소하지 않은 신청 = 참석으로 본다.
+   오지 않은 사람은 이 스프레드시트 signups 탭에서 그 줄의 이름 칸을 빨강(또는 주황)으로 칠하면 빠진다.
+   사람 연결: 이름 + 휴대폰 뒷자리가 Index 회원 한 명과만 맞을 때(동명이인·같은 뒷자리가 겹치면 연결하지 않는다). */
+function siteKind_(ev) {
+  if (/미식/.test(ev.title || '')) return '유스미식회';
+  if (ev.type === 'event') return '네트워킹';
+  return '모임';
+}
+function siteAttendance_(add) {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+  if (!sh || sh.getLastRow() < 2) return;
+  var n = sh.getLastRow() - 1;
+  var vals = sh.getRange(2, 1, n, HEADERS.length).getValues(), bgs = sh.getRange(2, COL.name + 1, n, 1).getBackgrounds();
+  var caps = capacities_(), today = ymd_(new Date()), byKey = {}, dup = {};
+  indexPeople_().forEach(function (p) {
+    if (!p._phone) return;
+    var k = key_(p.name, p._phone);
+    if (byKey[k] && byKey[k] !== p.id) dup[k] = 1;
+    byKey[k] = p.id;
+  });
+  vals.forEach(function (r, i) {
+    if (!r[COL.eventId] || r[COL.cancel]) return;
+    var ev = caps[String(r[COL.eventId])];
+    if (!ev || !ev.date || ev.date >= today) return;
+    var c = colorKind_(bgs[i][0]);
+    if (c === 'red' || c === 'orange') return;
+    var k = key_(r[COL.name], r[COL.phone]);
+    if (!byKey[k] || dup[k]) return;
+    add(byKey[k], ev.date, ev.title || String(r[COL.title] || ''), siteKind_(ev), 'site', '');
+  });
+}
+
+/* My Page '내 참석 기록'. 본인에게만 내려간다. from = 기록이 남아 있는 가장 이른 날(전체 기준). */
+function myAtt_(id) {
+  var R = bigGet_('attRecs');
+  if (!R) { buildAttStats_(); R = bigGet_('attRecs') || { recs: {}, from: '' }; }
+  var today = ymd_(new Date());
+  return { list: (R.recs[id] || []).filter(function (r) { return r.d < today; }), from: R.from || '' };
 }
 
 /* 최근 12개월(오늘 기준 거꾸로) — 매일 새로 계산되므로 기간이 지나면 저절로 빠진다. */
@@ -1780,6 +1823,9 @@ function buildAttStats_() {
       out.per[id] = { n: n, n12: n12, total: past.length, first: past.length ? past[past.length - 1].d : '', last: past.length ? past[0].d : '', core: core };
     });
   }
+  var from = '';
+  if (A) Object.keys(A.recs).forEach(function (id) { A.recs[id].forEach(function (r) { if (!from || r.d < from) from = r.d; }); });
+  bigPut_('attRecs', { recs: A ? A.recs : {}, from: from });
   bigPut_('attStats', out);
   return out;
 }
@@ -1813,8 +1859,8 @@ function referrals_(people) {
 
 /* 관리자 화면용: 회원별 히스토리 + 카톡 확인 대기열 + Index 밖 참석자. 캐시하지 않는다(관리자만, 가끔). */
 function attAdmin_() {
+  if (!attDb_()) return { on: false };
   var A = attRecords_();
-  if (!A) return { on: false };
   var st = attStats_(), people = indexPeople_();
   var idx = {}; people.forEach(function (p) { idx[p.id] = p; });
   var queue = kakaoRows_().filter(function (x) { return !x.id; }).map(function (x) {

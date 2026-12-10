@@ -348,6 +348,29 @@ function hostBlock() {
     ${more ? `<button type="button" class="linkish hp-more" id="hpMore">${HP_ALL ? "접기" : `전체 ${list.length}개 보기`}</button>` : ""}
     <div class="hp-note">HOST 기록은 Notion Host Tracker, 참석 인원은 참석 DB(신청 시트·카톡 확인) 기준입니다. 확인되지 않은 모임은 비워 둡니다. 본인과 운영진만 볼 수 있습니다.</div></section>`;
 }
+/* ---------- 내 참석 기록 (본인만) ---------- */
+const AT_SHOW = 8;
+let AT_ALL = false;
+const AT_SRC = { form: "신청서", kakao: "카톡 확인", site: "사이트 신청" };
+const cleanTitle = t => String(t || "").replace(/^\s*(RSVP\s*-\s*)?(\d{8}\s*-\s*)?/i, "").replace(/\s*(참석\s*)?(신청\s*(서|페이지)|참석자\s*리스트|출석부)\s*$/, "").trim() || String(t || "");
+function attBlock() {
+  const A = MY.att;
+  if (!A) return "";
+  const list = A.list || [], t = today(), y1 = (() => { const d = new Date(); d.setFullYear(d.getFullYear() - 1); return d.toISOString().slice(0, 10); })();
+  const since = A.from ? `${A.from.slice(0, 4)}년 ${Number(A.from.slice(5, 7))}월` : "";
+  const note = `<div class="hp-note" data-edit="my.att.note">운영진이 참석을 확인한 행사만 기록됩니다${since ? `(${since} 행사부터)` : ""}. 앞으로 사이트에서 신청한 행사는 행사가 끝나면 자동으로 쌓입니다. 빠진 기록이 있으면 운영진에게 알려 주세요. 본인과 운영진만 볼 수 있습니다.</div>`;
+  if (!list.length) return `<section class="my-sec" aria-label="내 참석 기록"><div class="my-k" data-edit="my.k.att">내 참석 기록</div><div class="bd-empty">아직 확인된 참석 기록이 없습니다.</div>${note}</section>`;
+  const n12 = list.filter(r => r.d >= y1 && r.d <= t).length, first = list[list.length - 1].d, more = list.length > AT_SHOW;
+  const rows = (more && !AT_ALL ? list.slice(0, AT_SHOW) : list).map(r => {
+    const wd = WD[new Date(r.d + "T00:00:00").getDay()] || "";
+    return `<div class="hr"><div class="d">${r.d.slice(5).replace("-", ".")}<small>${r.d.slice(0, 4)} · ${wd}</small></div><div class="t">${esc(cleanTitle(r.t))}${r.k ? `<small>${esc(r.k)}</small>` : ""}</div><div class="c">${esc(AT_SRC[r.s] || "")}</div></div>`;
+  }).join("");
+  return `<section class="my-sec" aria-label="내 참석 기록"><div class="my-k" data-edit="my.k.att">내 참석 기록</div>
+    <div class="kpi"><div><b>${list.length}</b><span>참석한 행사</span></div><div><b>${n12}</b><span>최근 12개월</span></div><div><b>${first.slice(0, 4)}</b><span>첫 참석 · ${Number(first.slice(5, 7))}월</span></div></div>
+    <div>${rows}</div>
+    ${more ? `<button type="button" class="linkish hp-more" id="atMore">${AT_ALL ? "접기" : `전체 ${list.length}개 보기`}</button>` : ""}
+    ${note}</section>`;
+}
 function proposeForm() {
   openForm(`<h2>새 모임 제안하기</h2><div class="sub">보내면 seoulyouthclub@gmail.com으로 전달되고, 사본이 내 메일로 갑니다. 운영진이 메일로 답드립니다.</div>
     <div class="fld"><label for="pr-t">모임 이름</label><input id="pr-t" maxlength="80" placeholder="예: 연말 와인 테이스팅"></div>
@@ -455,6 +478,7 @@ function renderMy() {
         <button type="button" class="my-loc-ok" id="myOpenOk" disabled>확인</button><div class="my-loc-msg" id="myOpenMsg" role="status"></div></fieldset>` : ""}
     </div></section>
     ${hostBlock()}
+    ${attBlock()}
     <section class="my-sec"><div class="my-k" data-edit="my.k.act">내 활동</div><div class="my-grid">
       <div class="bd"><div class="my-sub">BOARD · 내 글과 답변·신청</div>${myPosts.concat(myRe).length ? myPosts.concat(myRe).map(bRow).join("") : `<div class="bd-empty">아직 없습니다. <a href="board">Board</a>에서 ASK나 OFFER를 올려 보세요.</div>`}</div>
       <div><div class="my-sub">MEMBER PERKS · 내가 등록한 혜택</div>${myPerks.length ? myPerks.map(p => `<a class="my-pk" href="perks"><span class="st ${p.st === "공개" ? "ok" : p.st === "반려" ? "no" : "wait"}">${esc(p.st)}</span><b>${esc(p.value)}</b><span>${esc(p.name)}</span></a>`).join("") : `<div class="bd-empty">등록한 혜택이 없습니다. 내 비즈니스의 혜택을 <a href="perks">Perks</a>에 등록하면 카드에 PERK가 붙습니다.</div>`}</div>
@@ -467,6 +491,7 @@ function renderMy() {
   $("myEdit").addEventListener("click", profileForm);
   const hp = $("hpPropose"); if (hp) hp.addEventListener("click", proposeForm);
   const hm = $("hpMore"); if (hm) hm.addEventListener("click", () => { HP_ALL = !HP_ALL; renderMy(); });
+  const am = $("atMore"); if (am) am.addEventListener("click", () => { AT_ALL = !AT_ALL; renderMy(); });
   /* 지도 표시: 고르고 [확인]을 눌러야 저장. */
   const locIn = [...document.querySelectorAll("#myLoc input")];
   locIn.forEach(r => r.addEventListener("change", () => { $("myLocOk").disabled = r.value === (mine.loc || "work"); $("myLocMsg").textContent = ""; }));
@@ -500,7 +525,7 @@ function renderMy() {
 /* ================================================================== *
  * 불러오기 · 로그인
  * ================================================================== */
-const SNAP_FIELDS = PAGE === "my" ? ["me", "card", "badges", "coreOn", "perk", "profile", "options", "mine", "host", "board", "perks", "openTags"] : ["me", "board", "perks", "hostIds"];
+const SNAP_FIELDS = PAGE === "my" ? ["me", "card", "badges", "coreOn", "perk", "profile", "options", "mine", "host", "att", "board", "perks", "openTags"] : ["me", "board", "perks", "hostIds"];
 const keyOf = r => JSON.stringify(SNAP_FIELDS.map(k => r[k] == null ? null : r[k]));
 let SHOWN = "";
 function render() { view("app"); if (PAGE === "board") renderBoard(); else if (PAGE === "my") renderMy(); else renderPerks(); }
