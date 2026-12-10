@@ -2,7 +2,7 @@
 #   1) 문법 검사  2) Apps Script 프로젝트의 Code.gs만 바꿔 끼움(다른 파일·설정은 그대로)
 #   3) 기존 웹 앱 배포를 새 버전으로 올림(주소 그대로).
 # 필요한 GitHub 비밀값(Settings → Secrets and variables → Actions):
-#   CLASPRC_JSON    PC에서 `npx @google/clasp@2.4.2 login` 후 생긴 ~/.clasprc.json 내용 전체
+#   CLASPRC_JSON    PC에서 `npx @google/clasp@3.4.1 login --no-localhost` 후 생긴 ~/.clasprc.json 내용 전체
 #   APPS_SCRIPT_ID  Apps Script 편집기 → 프로젝트 설정 → 스크립트 ID
 # 배포 ID는 data/config.json의 웹 앱 주소에서 읽는다(바꾸려면 비밀값 APPS_SCRIPT_DEPLOYMENT_ID).
 # 비밀값이 없으면 문법 검사만 하고 배포는 건너뛴다. 순서는 apps-script/DEPLOY.md.
@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - name: 문법 검사
         run: cp apps-script/Code.gs "$RUNNER_TEMP/code.js" && node --check "$RUNNER_TEMP/code.js"
       - name: 비밀값 확인
@@ -51,12 +51,12 @@ jobs:
           printf '%s' "$CLASPRC" > "$HOME/.clasprc.json"
           W="$RUNNER_TEMP/gas"; mkdir -p "$W"; cd "$W"
           printf '{"scriptId":"%s","fileExtension":"gs"}' "$SCRIPT_ID" > .clasp.json
-          npm i -s --no-audit --no-fund --prefix "$RUNNER_TEMP/clasp" @google/clasp@2.4.2 >/dev/null
+          npm i -s --no-audit --no-fund --prefix "$RUNNER_TEMP/clasp" @google/clasp@3.4.1 >/dev/null
           clasp() { "$RUNNER_TEMP/clasp/node_modules/.bin/clasp" "$@"; }
           clasp pull
           echo "원격 파일:"; ls
           [ -f Code.gs ] || { echo "::error::원격 프로젝트에 Code.gs가 없습니다. 파일 이름을 확인하세요."; exit 1; }
           cp "$GITHUB_WORKSPACE/apps-script/Code.gs" Code.gs
           clasp push -f
-          clasp deploy -i "$DEP" -d "auto ${GITHUB_SHA::7} $(date -u +%m/%d)"
+          clasp update-deployment "$DEP" -d "auto ${GITHUB_SHA::7} $(date -u +%m/%d)"
           rm -f "$HOME/.clasprc.json"

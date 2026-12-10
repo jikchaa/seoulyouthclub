@@ -6,13 +6,13 @@
 
 ## A. 자동 배포 설정 (처음 한 번, PC에서 약 15분)
 1. **Apps Script API 켜기**: https://script.google.com/home/usersettings → "Google Apps Script API"를 **사용**으로.
-2. **Node.js 설치**(이미 있으면 건너뜀): https://nodejs.org → LTS 내려받아 설치.
-3. **clasp 로그인**: 터미널(Windows: PowerShell, Mac: 터미널)에서
-   `npx @google/clasp@2.4.2 login`
-   → 브라우저가 열리면 스크립트 주인 구글 계정 선택 → **허용** → "Logged in" 이 나오면 끝.
-4. **로그인 파일 복사**: 아래 파일을 메모장으로 열어 내용 전체를 복사한다.
-   - Windows: `C:\Users\(내 사용자 이름)\.clasprc.json`  (PowerShell에서 `notepad $HOME\.clasprc.json`)
-   - Mac: 터미널에서 `cat ~/.clasprc.json`
+2. (설치할 것 없음)
+3. **clasp 로그인** (설치 없이 브라우저에서): https://shell.cloud.google.com 을 스크립트 주인 계정으로 열고
+   `npx -y @google/clasp@3.4.1 login --no-localhost`
+   → 나온 링크를 열어 계정 선택 → **허용** → 브라우저가 `localhost:8888/?code=…` 주소의 "연결할 수 없음" 화면으로 간다(정상).
+   → 그 **주소창의 주소 전체**를 복사해 Cloud Shell에 붙여넣고 Enter → "logged in" 확인.
+   (옛 2.x 버전은 구글이 막은 로그인 방식이라 `Error 400: invalid_request`가 난다. 반드시 3.x.)
+4. **로그인 파일 복사**: Cloud Shell에서 `cat ~/.clasprc.json` → 나온 내용 전체(`{`부터 `}`까지) 복사.
 5. **GitHub 비밀값 2개 등록**: GitHub → `jikchaa/seoulyouthclub` → Settings → Secrets and variables → Actions → **New repository secret**
    - 이름 `CLASPRC_JSON` / 값: 4번에서 복사한 내용 전체
    - 이름 `APPS_SCRIPT_ID` / 값: Apps Script 편집기 → 왼쪽 톱니(프로젝트 설정) → **스크립트 ID** 복사
