@@ -380,8 +380,10 @@ function card(m, i) {
     <div class="card-foot">${links}</div>
   </article>`;
 }
+/* '연락 가능' 보기에서는 연락 가능 상태를 켠 Index 회원만 보인다(그 외 가입자는 상태를 켤 수 없다). */
+const openView = () => facet === "open";
 function hitGuest(g) {
-  if (state.work || state.job || state.open) return false;
+  if (openView() || state.work || state.job || state.open) return false;
   if (state.ind && g.ind !== state.ind) return false;
   if (!state.q) return true;
   return [g.mask, g.org, g.ind, badgeText(g.id)].join(" ").toLowerCase().includes(state.q.toLowerCase());
@@ -407,6 +409,7 @@ function hit(m) {
   if (state.work && !locs(m).some(l => l.area === state.work)) return false;
   if (state.job && m.job !== state.job) return false;
   if (state.open && !(m.open || []).includes(state.open)) return false;
+  if (openView() && !(m.open || []).length) return false;
   if (!state.q) return true;
   return [(m.open || []).join(" "), m.name, m.nick, m.org, m.dept, m.title, m.ind, m.job, m.work, m.ig, m.give, m.want.join(" "), badgeText(m.id)].join(" ").toLowerCase().includes(state.q.toLowerCase());
 }
