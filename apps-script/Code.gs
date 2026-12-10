@@ -1161,7 +1161,12 @@ function refreshIndexCache() {
   try {
     if (prop_('NOTION_TOKEN')) syncHostLog();
     bigPut_('indexPeople', indexPeopleFromSheet_());
-    try { buildAttStats_(); } catch (err) { /* 참석 DB 가 없으면 건너뛴다 */ }
+    /* 참석 DB: 하루 한 번 신청 시트를 모두 다시 읽는다(이름 칸 색·sources 탭에 추가한 행사 반영). 그 사이엔 집계만. */
+    try {
+      var builtAt = prop_('ATTEND_BUILT_AT');
+      if (attDb_() && (!builtAt || Date.now() - new Date(builtAt).getTime() > 20 * 3600e3)) buildAttendance();
+      else buildAttStats_();
+    } catch (err) { try { buildAttStats_(); } catch (e) { /* 참석 DB 가 없으면 건너뛴다 */ } }
     buildIndexPayload_();
     try { boardBuild_(); bigDel_('perks'); perksAll_(); } catch (err) { /* 탭이 없으면 다음에 */ }
   } finally {
@@ -1622,9 +1627,12 @@ var ATT_KINDS = ['네트워킹', '인사이트', '유스미식회', '모임'];
 var ATT_COUNT = ['네트워킹', '인사이트', '유스미식회'];
 var ATT_HEADERS = ['행사일', '행사명', '형태', '이름', '사람ID', '뒷자리', '상태', '근거', '출처 시트', '가져온 시각'];
 
+/* 'SYC 참석 DB (비공개)' 기본 ID. 시트는 직차 계정 전용이라 ID만으로는 열 수 없다(Notion DB ID와 같은 방식).
+   다른 시트를 쓰려면 스크립트 속성 ATTEND_DB_ID 로 바꾼다. */
+var ATTEND_DB_DEFAULT = '1rdnwdfttYiohnXkqz9c1iiQ3YJ1qql1MnuCX3Eeyeh0';
 function attDb_() {
-  var id = prop_('ATTEND_DB_ID');
-  return id ? SpreadsheetApp.openById(id) : null;
+  var id = prop_('ATTEND_DB_ID') || ATTEND_DB_DEFAULT;
+  try { return id ? SpreadsheetApp.openById(id) : null; } catch (err) { return null; }
 }
 
 function ymd_(d) { return Utilities.formatDate(d, 'Asia/Seoul', 'yyyy-MM-dd'); }

@@ -75,18 +75,16 @@ PERK_FOLDER_ID · NOTION_SYNCED_AT · NOTION_LAST_ERROR · ATTEND_BUILT_AT 는 �
 Index 관리자 화면의 'HOST 이름 연결'과 '참석 DB'를 켜는 설정이다. 둘 다 스크립트 속성만 넣으면 된다(코드 수정 없음).
 
 ### 참석 DB
-1. 구글 드라이브에서 **SYC 참석 DB (비공개)** 스프레드시트를 열고, 주소의 `/d/`와 `/edit` 사이 문자열(시트 ID)을 복사한다.
-2. Apps Script → 프로젝트 설정 → 스크립트 속성 → `ATTEND_DB_ID` = 그 ID.
-3. 편집기에서 `buildAttendance` 를 골라 **실행**(권한 창이 뜨면 허용). 과거 신청 시트를 모두 읽어 attendance 탭을 만든다(1~3분).
-4. 결과는 참석 DB의 `sources` 탭 '가져온 결과' 칸에서 시트별로 확인한다('열기 실패'가 있으면 그 시트 공유 권한 확인).
+- 설정할 것 없음. 최신 Code.gs가 배포되면 5분 안에 'SYC 참석 DB (비공개)'를 자동으로 읽고, 그 뒤로 하루 한 번 다시 읽는다.
+- 결과는 참석 DB의 `sources` 탭 '가져온 결과' 칸에서 시트별로 확인한다('열기 실패'가 있으면 그 시트 공유 권한 확인).
+- 바로 다시 읽히려면 Index 관리자 화면 '시트 다시 읽기'. 다른 시트를 쓰려면 스크립트 속성 `ATTEND_DB_ID`.
 
 ### HOST 기록 (Notion Host Tracker)
 1. https://www.notion.so/profile/integrations → **새 통합** → 유형 '내부', 이름 예: `YCLB Index`, 워크스페이스 선택 → 저장.
    기능(Capabilities)은 **콘텐츠 읽기**만 켠다(쓰기·댓글·사용자 정보 끔).
 2. 만든 통합의 **내부 통합 시크릿**(ntn_… 또는 secret_…)을 복사한다.
 3. Notion에서 **Host Tracker** 데이터베이스 페이지 → 오른쪽 위 `···` → **연결(Connections)** → 1번 통합 추가.
-4. Apps Script → 스크립트 속성 → `NOTION_TOKEN` = 2번 값.
-5. 편집기에서 `syncHostLog` → 실행(처음이면 외부 요청 권한 허용) → 이어서 `refreshIndexCache` 실행.
+4. Apps Script → 스크립트 속성 → `NOTION_TOKEN` = 2번 값. 5분 안에 자동으로 읽는다(실행할 것 없음).
 6. Index 관리자 화면 'HOST 이름 연결'에서 '확인 필요' 항목을 Notion '호스트' 값으로 고친다(예: 동명이인은 `김지훈 (오라클)`).
 
 ### 기록 인정 기준 (2026-12 결정)

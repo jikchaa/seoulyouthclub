@@ -722,7 +722,7 @@ function renderAttAdmin() {
   box.hidden = !on;
   if (!on) { box.innerHTML = ""; return; }
   if (!ATT.on) {
-    box.innerHTML = `<h2>참석 DB</h2><div class="sum">아직 연결되지 않았습니다.</div><div class="rule">Apps Script 스크립트 속성에 ATTEND_DB_ID(‘SYC 참석 DB (비공개)’ 시트 ID)를 넣고 buildAttendance 를 한 번 실행해 주세요.${ATT.err ? `<br>오류: ${esc(ATT.err)}` : ""}</div>`;
+    box.innerHTML = `<h2>참석 DB</h2><div class="sum">아직 연결되지 않았습니다.</div><div class="rule">서버(Code.gs)가 최신 버전으로 배포되면 5분 안에 ‘SYC 참석 DB (비공개)’를 자동으로 읽습니다. 그 뒤로는 하루 한 번 다시 읽습니다.${ATT.err ? `<br>오류: ${esc(ATT.err)}` : ""}</div>`;
     return;
   }
   const at = ATT.builtAt ? new Date(ATT.builtAt) : null;
