@@ -1,0 +1,62 @@
+# Code.gs 자동 배포: main에 apps-script/Code.gs 변경이 push되면
+#   1) 문법 검사  2) Apps Script 프로젝트의 Code.gs만 바꿔 끼움(다른 파일·설정은 그대로)
+#   3) 기존 웹 앱 배포를 새 버전으로 올림(주소 그대로).
+# 필요한 GitHub 비밀값(Settings → Secrets and variables → Actions):
+#   CLASPRC_JSON    PC에서 `npx @google/clasp@2.4.2 login` 후 생긴 ~/.clasprc.json 내용 전체
+#   APPS_SCRIPT_ID  Apps Script 편집기 → 프로젝트 설정 → 스크립트 ID
+# 배포 ID는 data/config.json의 웹 앱 주소에서 읽는다(바꾸려면 비밀값 APPS_SCRIPT_DEPLOYMENT_ID).
+# 비밀값이 없으면 문법 검사만 하고 배포는 건너뛴다. 순서는 apps-script/DEPLOY.md.
+name: Apps Script deploy
+on:
+  push:
+    branches: [main]
+    paths: ['apps-script/Code.gs']
+  workflow_dispatch:
+concurrency:
+  group: apps-script-deploy
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLASPRC: ${{ secrets.CLASPRC_JSON }}
+      SCRIPT_ID: ${{ secrets.APPS_SCRIPT_ID }}
+      DEPLOYMENT_ID_OVERRIDE: ${{ secrets.APPS_SCRIPT_DEPLOYMENT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 문법 검사
+        run: cp apps-script/Code.gs "$RUNNER_TEMP/code.js" && node --check "$RUNNER_TEMP/code.js"
+      - name: 비밀값 확인
+        id: chk
+        run: |
+          if [ -z "$CLASPRC" ] || [ -z "$SCRIPT_ID" ]; then
+            echo "::warning::CLASPRC_JSON / APPS_SCRIPT_ID 비밀값이 없어 배포를 건너뜁니다(apps-script/DEPLOY.md 참고)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Code.gs 올리고 새 버전 배포
+        if: steps.chk.outputs.ok == 'true'
+        run: |
+          set -euo pipefail
+          DEP="${DEPLOYMENT_ID_OVERRIDE:-$(node -e 'const u=require("./data/config.json").signupEndpoint||"";const m=u.match(/\/macros\/s\/([^/]+)\/exec/);process.stdout.write(m?m[1]:"")')}"
+          [ -n "$DEP" ] || { echo "::error::배포 ID를 찾지 못했습니다(data/config.json)."; exit 1; }
+          umask 077
+          printf '%s' "$CLASPRC" > "$HOME/.clasprc.json"
+          W="$RUNNER_TEMP/gas"; mkdir -p "$W"; cd "$W"
+          printf '{"scriptId":"%s","fileExtension":"gs"}' "$SCRIPT_ID" > .clasp.json
+          npm i -s --no-audit --no-fund --prefix "$RUNNER_TEMP/clasp" @google/clasp@2.4.2 >/dev/null
+          clasp() { "$RUNNER_TEMP/clasp/node_modules/.bin/clasp" "$@"; }
+          clasp pull
+          echo "원격 파일:"; ls
+          [ -f Code.gs ] || { echo "::error::원격 프로젝트에 Code.gs가 없습니다. 파일 이름을 확인하세요."; exit 1; }
+          cp "$GITHUB_WORKSPACE/apps-script/Code.gs" Code.gs
+          clasp push -f
+          clasp deploy -i "$DEP" -d "auto ${GITHUB_SHA::7} $(date -u +%m/%d)"
+          rm -f "$HOME/.clasprc.json"

@@ -33,16 +33,35 @@ body {
   .hero-title { font-size: clamp(30.4px, 6.4vw, 57.6px); }   /* About */
 }
 
+/* ---------- 상단 메뉴 · 하단 줄 (모든 페이지 공통. 내용은 assets/shell.js) ---------- */
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.3rem 0 1.1rem; border-bottom: 2px solid var(--text); }
+.topbar .brand { display: flex; align-items: center; gap: .6rem; text-decoration: none; color: var(--text); }
+.topbar .brand .bn { font-size: .95rem; font-weight: 700; letter-spacing: .01em; white-space: nowrap; }
+.topbar .nav { display: flex; gap: 1.4rem; list-style: none; margin: 0; padding: 0; }
+.topbar .nav a { font-size: .82rem; font-weight: 700; letter-spacing: .02em; color: var(--text-2); text-decoration: none; }
+.topbar .nav a:hover { color: var(--text); }
+.topbar .nav a.on { color: var(--accent); }
+@media (max-width: 47.99rem) { .topbar .brand .bn { font-size: .78rem; } .topbar .brand { gap: .45rem; } .topbar .nav { gap: 1rem; } }
+.foot-r { display: inline-flex; gap: 1.1rem; align-items: center; }
+.foot-r a, .foot-r button { color: var(--text-3); text-decoration: none; }
+.foot-r a:hover { color: var(--text-2); }
+
+/* ---------- 페이지 사이 이동: 깜빡임 대신 부드럽게 (지원 브라우저만, 나머지는 예전과 같다) ---------- */
+/* 켜는 한 줄(@view-transition)은 각 페이지 <head> 맨 앞 <style>에 있다.
+   외부 CSS에 두면 크롬이 늦게 읽어 전환이 가끔 취소되기 때문(테스트로 확인). */
+.topbar { view-transition-name: topbar; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .16s; }
+
 /* 상단 로고 옆 YOUTH 마크: 이미지(assets/youth-mark.jpg) */
 .shell img.sq { display: block; flex: none; width: 2.3rem; height: 2.3rem; object-fit: cover; background: none; }
 @media (max-width: 47.99rem) { .shell img.sq { width: 2.4rem; height: 2.4rem; } }
 
 /* 메뉴는 몇 개를 켜 두든(관리자 모드에서 끄고 켬) 오른쪽 끝에 모아 붙인다.
    휴대폰에서는 로고 아래 한 줄로 내리고, 그 줄에서도 오른쪽 정렬. */
-.topbar .nav, .topbar .topbar-nav { justify-content: flex-end; margin-left: auto; }
-.topbar .nav li[hidden], .topbar .topbar-nav li[hidden] { display: none; }
+.topbar .nav { justify-content: flex-end; margin-left: auto; }
+.topbar .nav li[hidden] { display: none; }
 @media (max-width: 47.99rem) {
   .topbar { flex-wrap: wrap; row-gap: .9rem; }
-  .topbar .nav, .topbar .topbar-nav { width: 100%; justify-content: flex-end; gap: clamp(.9rem, 4.2vw, 1.4rem); }
-  .topbar .nav a, .topbar .topbar-nav a { font-size: .84rem; white-space: nowrap; }
+  .topbar .nav { width: 100%; justify-content: flex-end; gap: clamp(.9rem, 4.2vw, 1.4rem); }
+  .topbar .nav a { font-size: .84rem; white-space: nowrap; }
 }

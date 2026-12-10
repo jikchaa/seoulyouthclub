@@ -9,6 +9,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png" />
 <link rel="icon" type="image/png" sizes="512x512" href="assets/icon.png" />
 <link rel="apple-touch-icon" href="assets/icon-180.png" />
+<style>@view-transition{navigation:auto}@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}</style>
 <link rel="stylesheet" href="assets/pretendard/pretendardvariable-dynamic-subset.css" />
 <style>
   /* About. 본문은 jikchaa/yclb 의 About(위키 원문)과 같은 글이다. 고칠 때는 두 곳을 같이 고친다. */
@@ -25,26 +26,9 @@
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
   .shell { max-width: 68rem; margin: 0 auto; padding: 0 1.15rem 6.5rem; }
   @media (min-width: 48rem) { .shell { padding: 0 2.5rem 6.5rem; } }
-
-  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.3rem 0 1.1rem; border-bottom: 2px solid var(--text); }
-  .topbar-brand { display: flex; align-items: center; gap: .6rem; text-decoration: none; color: var(--text); }
-  .topbar-brand .sq { display: grid; place-items: center; width: 2.3rem; height: 2.3rem; background: var(--accent-solid); color: #fff; font-size: .6rem; font-weight: 700; letter-spacing: .04em; }
-  .topbar-brand .bn { font-size: .95rem; font-weight: 700; letter-spacing: .01em; white-space: nowrap; }
-  .topbar-nav { display: flex; gap: 1.4rem; list-style: none; margin: 0; padding: 0; }
-  .topbar-nav a { font-size: .82rem; font-weight: 700; letter-spacing: .02em; color: var(--text-2); text-decoration: none; }
-  .topbar-nav a:hover { color: var(--text); }
-  .topbar-nav a.on { color: var(--accent); }
-  .foot-r { display: inline-flex; gap: 1.1rem; align-items: center; }
-  .foot-r a, .foot-r button { color: var(--text-3); text-decoration: none; }
-  .foot-r a:hover { color: var(--text-2); }
-
-  @media (max-width: 47.99rem) { .topbar-brand .bn { font-size: .78rem; } .topbar-brand { gap: .45rem; } .topbar-nav { gap: 1rem; } }
-
   .kicker { margin: 0 0 .7rem; font-size: .78rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--accent); }
-
   .hero { padding: 3.2rem 0 3rem; border-bottom: 1px solid var(--line); }
   .hero-title { margin: 0; font-weight: 700; line-height: 1.22; letter-spacing: -.03em; font-size: clamp(1.9rem, 6.4vw, 3.6rem); text-wrap: balance; }
-
   .sec { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 2.5rem; padding: 3.2rem 0; border-bottom: 1px solid var(--line); }
   .sec:last-of-type { border-bottom: 2px solid var(--text-2); }
   .sec-head h2 { margin: 0; font-size: 1.6rem; line-height: 1.25; letter-spacing: -.02em; }
@@ -63,7 +47,6 @@
     .sec { grid-template-columns: 1fr; gap: 1.2rem; padding: 2.4rem 0; }
     .sec-head h2 { font-size: 1.35rem; }
   }
-
   .foot { margin-top: 3rem; display: flex; justify-content: space-between; font-size: .75rem; color: var(--text-3); }
   .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; pointer-events: none; display: flex; justify-content: center; align-items: center; padding: .7rem 0; background: rgba(10,10,10,.96); border-top: 1px solid var(--line); }
   .dock-word { font-size: .9rem; font-weight: 700; letter-spacing: .14em; color: var(--text); white-space: nowrap; }
@@ -71,20 +54,11 @@
   @media (max-width: 47.99rem) { .dock { padding: .55rem 0; } .dock-word { font-size: .78rem; } }
   .foot { margin-top: 3rem; padding-top: 1.4rem; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 1rem; font-size: 0.75rem; color: var(--text-3); }
 </style>
-<link rel="stylesheet" href="assets/site.css?v=20261210b" />
+<link rel="stylesheet" href="assets/site.css?v=20261210c" />
 </head>
 <body>
 <div class="shell">
-  <nav class="topbar" aria-label="메인 메뉴">
-    <a class="topbar-brand" href="./"><img class="sq" src="assets/youth-mark.jpg" width="192" height="192" alt=""><span class="bn">SEOUL YOUTH CLUB</span></a>
-    <ul class="topbar-nav">
-      <li><a data-edit="nav.events" href="./">Events</a></li>
-      <li><a data-edit="nav.index" href="yclb-index">Index</a></li>
-      <li><a data-edit="nav.board" href="board">Board</a></li>
-      <li><a data-edit="nav.perks" href="perks">Perks</a></li>
-      <li><a data-edit="nav.my" href="my">My Page</a></li>
-    </ul>
-  </nav>
+  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261210c"></script>
 
   <header class="hero">
     <p class="kicker" data-edit="about.1">About</p>
@@ -125,9 +99,9 @@
     </div>
   </section>
 
-  <footer class="foot"><span>SEOUL YOUTH CLUB</span><span class="foot-r"><a data-edit="nav.about" href="about" aria-current="page">About</a></span></footer>
+  <footer class="foot"></footer><script src="assets/shell.js?v=20261210c"></script>
 </div>
 <div class="dock" aria-hidden="true"><span class="dock-word">SEOUL YOUTH CLUB</span></div>
 
-<script src="assets/site.js?v=20261210b"></script></body>
+<script src="assets/site.js?v=20261210c"></script></body>
 </html>

@@ -1,7 +1,33 @@
-# Apps Script 배포 순서
+# Apps Script 배포
 
-사이트(HTML·JS)는 GitHub에 push하면 1~2분 뒤 자동 반영된다. **서버(Code.gs)는 자동 반영이 안 된다.**
-Code.gs가 바뀐 업데이트는 아래 순서로 직접 배포해야 새 기능이 켜진다.
+사이트(HTML·JS·CSS)는 GitHub에 push하면 1~2분 뒤 자동 반영된다.
+서버(Code.gs)는 **자동 배포를 한 번 설정하면** push만으로 반영된다(`.github/workflows/apps-script.yml`).
+설정 전이거나 자동 배포가 실패했을 때만 아래 '수동 배포'를 쓴다.
+
+## A. 자동 배포 설정 (처음 한 번, PC에서 약 15분)
+1. **Apps Script API 켜기**: https://script.google.com/home/usersettings → "Google Apps Script API"를 **사용**으로.
+2. **Node.js 설치**(이미 있으면 건너뜀): https://nodejs.org → LTS 내려받아 설치.
+3. **clasp 로그인**: 터미널(Windows: PowerShell, Mac: 터미널)에서
+   `npx @google/clasp@2.4.2 login`
+   → 브라우저가 열리면 스크립트 주인 구글 계정 선택 → **허용** → "Logged in" 이 나오면 끝.
+4. **로그인 파일 복사**: 아래 파일을 메모장으로 열어 내용 전체를 복사한다.
+   - Windows: `C:\Users\(내 사용자 이름)\.clasprc.json`  (PowerShell에서 `notepad $HOME\.clasprc.json`)
+   - Mac: 터미널에서 `cat ~/.clasprc.json`
+5. **GitHub 비밀값 2개 등록**: GitHub → `jikchaa/seoulyouthclub` → Settings → Secrets and variables → Actions → **New repository secret**
+   - 이름 `CLASPRC_JSON` / 값: 4번에서 복사한 내용 전체
+   - 이름 `APPS_SCRIPT_ID` / 값: Apps Script 편집기 → 왼쪽 톱니(프로젝트 설정) → **스크립트 ID** 복사
+6. **시험 실행**: GitHub → Actions → 왼쪽 **Apps Script deploy** → 오른쪽 **Run workflow** → Run.
+   초록 체크가 뜨면 성공. Apps Script → 배포 → 배포 관리에서 설명이 `auto …`인 새 버전이 보이면 확인 끝.
+7. 끝나면 PC의 `.clasprc.json`은 지워도 된다(GitHub에 들어간 값으로 돈다).
+
+### 설정 후 지킬 것
+- **Apps Script 편집기에서 Code.gs를 직접 고치지 않는다.** 다음 자동 배포가 저장소의 Code.gs로 덮어쓴다.
+- 새 권한(새 구글 서비스)이 필요한 업데이트는 Claude가 따로 알린다. 그때만 편집기에서
+  `refreshIndexCache`를 한 번 실행해 권한을 **허용**한다.
+- 자동 배포가 빨간 X로 실패하면 그 화면을 Claude에게 보낸다. 급하면 아래 수동 배포로 올린다.
+- 로그인 정보는 6개월 이상 안 쓰거나 구글 비밀번호를 바꾸면 만료될 수 있다. 그때 3~5번을 다시 한다.
+
+## B. 수동 배포 (자동 배포 설정 전 · 실패했을 때)
 
 ## 0. 파일 준비
 - 채팅에 첨부된 `Code.gs` 파일을 내려받아 연다(메모장·텍스트 편집기).
@@ -19,8 +45,9 @@ Code.gs가 바뀐 업데이트는 아래 순서로 직접 배포해야 새 기�
 4. **Ctrl+S**(저장). 위쪽에 빨간 오류 표시가 없으면 된다.
 5. 확인: 맨 위 줄이 주석(`/*`)으로 시작하고, 맨 아래가 잘리지 않았는지 스크롤해서 본다.
 
-## 3. 트리거·권한 갱신 (`installIndexRefresh` 1회 실행)
-1. 편집기 위쪽 **실행** 버튼 옆 함수 선택 칸에서 `installIndexRefresh` 를 고른다.
+## 3. 권한 갱신 (새 권한이 필요하다고 안내받은 업데이트만)
+평소에는 건너뛴다(5분마다 자동 새로 고침이 새 코드로 돈다). 트리거가 사라졌을 때만 `installIndexRefresh`.
+1. 편집기 위쪽 **실행** 버튼 옆 함수 선택 칸에서 `refreshIndexCache` 를 고른다.
 2. **실행**을 누른다.
 3. 권한 창이 뜨면: 계정 선택 → **고급** → **(프로젝트 이름)(으)로 이동(안전하지 않음)** → **허용**.
    메일 보내기(모임 제안), Drive(혜택 사진), 외부 요청(Notion·GitHub) 권한이다. 내 계정의 내 스크립트라 허용해도 된다.
