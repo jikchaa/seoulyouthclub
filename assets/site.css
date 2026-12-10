@@ -37,9 +37,12 @@ body {
 .shell img.sq { display: block; flex: none; width: 2.3rem; height: 2.3rem; object-fit: cover; background: none; }
 @media (max-width: 47.99rem) { .shell img.sq { width: 2.4rem; height: 2.4rem; } }
 
-/* 메뉴가 5개(Events · Index · Board · Perks · About)라 휴대폰에서는 로고 아래 한 줄로 내린다. */
+/* 메뉴는 몇 개를 켜 두든(관리자 모드에서 끄고 켬) 오른쪽 끝에 모아 붙인다.
+   휴대폰에서는 로고 아래 한 줄로 내리고, 그 줄에서도 오른쪽 정렬. */
+.topbar .nav, .topbar .topbar-nav { justify-content: flex-end; margin-left: auto; }
+.topbar .nav li[hidden], .topbar .topbar-nav li[hidden] { display: none; }
 @media (max-width: 47.99rem) {
   .topbar { flex-wrap: wrap; row-gap: .9rem; }
-  .topbar .nav, .topbar .topbar-nav { width: 100%; justify-content: space-between; gap: .5rem; }
+  .topbar .nav, .topbar .topbar-nav { width: 100%; justify-content: flex-end; gap: clamp(.9rem, 4.2vw, 1.4rem); }
   .topbar .nav a, .topbar .topbar-nav a { font-size: .84rem; white-space: nowrap; }
 }

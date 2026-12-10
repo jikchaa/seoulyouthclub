@@ -351,8 +351,8 @@
   .my-link:hover { color: var(--accent); border-color: var(--accent); }
   .notice a { color: inherit; }
 </style>
-<link rel="stylesheet" href="assets/club.css?v=20261210a" />
-<link rel="stylesheet" href="assets/site.css?v=20261210a" />
+<link rel="stylesheet" href="assets/club.css?v=20261210b" />
+<link rel="stylesheet" href="assets/site.css?v=20261210b" />
 </head>
 <body>
 <div class="admin-bar" id="adminBar" hidden><b>관리자 모드</b><span id="adminMsg">카드의 체크 칸을 누르면 바로 저장됩니다.</span><span class="sp"></span><button type="button" id="adminSort" aria-pressed="false">참여 많은 순</button><button type="button" id="adminExit">나가기</button></div>
@@ -389,7 +389,6 @@
       <div class="pane" id="pane-dir">
       <section class="ha" id="hostAdmin" hidden aria-label="HOST 이름 연결"></section>
       <section class="ha" id="attAdmin" hidden aria-label="참석 DB"></section>
-      <section class="bd" id="boardBox" hidden aria-label="BOARD"></section>
       <div class="geo" id="geo" aria-label="서울 근무지 지도">
         <div class="geo-map" id="geoMap"><div class="geo-tip" id="geoTip" role="dialog" hidden></div></div>
         <div class="geo-legend" id="geoLegend" hidden><span><i class="lg-work"></i>근무지</span><span><i class="lg-home"></i>거주지</span></div>
@@ -429,7 +428,7 @@
 <dialog class="pw" id="pwDlg"><form method="dialog" id="pwForm"><h2>관리자 접속</h2><label for="pw" style="font-size:.74rem;color:var(--text-2)">비밀번호</label><input class="search" id="pw" type="password" autocomplete="off"><div class="err" id="pwErr" role="status"></div><div class="acts"><button type="button" class="btn ghost" id="pwCancel">취소</button><button type="submit" class="btn">접속</button></div></form></dialog>
 </div>
 <div class="dock" aria-hidden="true"><span>SEOUL YOUTH CLUB</span></div>
-<script src="assets/site.js?v=20261210a"></script>
+<script src="assets/site.js?v=20261210b"></script>
 <script>
 "use strict";
 /* ------------------------------------------------------------------ *
@@ -928,23 +927,6 @@ function openForm(html, wire) {
 }
 const fmsg = (f, s) => { const m = f.querySelector(".msg2"); if (m) m.textContent = s || ""; };
 
-/* ---------- BOARD 미리보기: 최근 4개. 글쓰기·답변은 Board 페이지에서 ---------- */
-function renderBoard() {
-  const box = document.getElementById("boardBox");
-  box.hidden = !(ME || isAdmin());
-  if (box.hidden) { box.innerHTML = ""; return; }
-  const list = BOARD.slice(0, 4);
-  box.innerHTML = `<div class="bd-head"><div><div class="sec-k">BOARD</div><h2 data-edit="index.board.head">필요한 건 ASK로, 줄 수 있는 건 OFFER로</h2><div class="sub" data-edit="index.board.sub">회원 모두가 보는 게시판의 최근 글입니다.</div></div>
-    <div class="acts"><a class="ghost-btn" href="board">Board 전체 보기 →</a></div></div>
-    ${list.length ? list.map(p => {
-      const n = p.re.length, cnt = p.kind === "OFFER" ? `신청 ${n}${p.cap ? "/" + p.cap : ""}` : `답변 ${n}`;
-      return `<a class="bp bp-link" href="board#post-${encodeURIComponent(p.id)}"><span class="kd ${p.kind}">${p.kind}</span>
-        <div><span class="tt">${esc(p.title)}</span><div class="mt"><b>${esc(p.n)}</b>${SEAL}${p.org ? ` · ${esc(p.org)}` : ""}${p.tag ? ` · #${esc(p.tag)}` : ""} · ${ago(p.ts)}</div></div>
-        <span class="ct">${cnt} →</span></a>`;
-    }).join("") : `<div class="bd-empty">아직 글이 없습니다. <a href="board">Board</a>에서 첫 ASK나 OFFER를 올려 보세요.</div>`}`;
-}
-
-
 /* ---------- HOST 탭 ---------- */
 let EVENTS = null;
 function loadEvents() {
@@ -977,7 +959,6 @@ function hostRows(list) {
 function showClub(res) {
   BOARD = (res && res.board) || []; PERKS = (res && res.perks) || []; OPEN_TAGS = (res && res.openTags) || [];
   PERKERS.clear(); ((res && res.perkIds) || []).forEach(id => PERKERS.add(id));
-  renderBoard();
   if (isAdmin() && HADMIN) loadEvents();
 }
 
