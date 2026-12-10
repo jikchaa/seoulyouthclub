@@ -1,0 +1,154 @@
+/* ------------------------------------------------------------------ *
+ * 관리자 페이지(admin.html) 탭: 사이트 · 문구 / 회원 기록.  admin.html 에서만 불러온다.
+ *
+ * 이벤트 · 공지 탭은 admin.html 본문 스크립트가 맡는다.
+ * 여기 두 탭은 Apps Script(action 'index')에 관리자 비밀번호(sessionStorage)로 묻는다.
+ *   사이트 · 문구: op 'site' 로 페이지 켜기/끄기를 읽고 op 'siteSave' 로 저장. 문구는 각 페이지로 가서 그 자리에서 고친다(?edit=1).
+ *   회원 기록:     op 'data' 의 att(참석 DB) · refs(추천인) · hostAdmin(Notion HOST 연결)을 그린다. op 'attRebuild' 로 시트 다시 읽기.
+ * ------------------------------------------------------------------ */
+(() => {
+"use strict";
+const KEY = "yclb-index-admin";
+const key = () => { try { return sessionStorage.getItem(KEY) || ""; } catch (_) { return ""; } };
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let EP = "";
+const ep = () => EP ? Promise.resolve(EP) : fetch("data/config.json?t=" + Date.now()).then(r => r.ok ? r.json() : null)
+  .then(c => { EP = (c && c.signupEndpoint) || ""; if (!EP) throw new Error("서버 주소를 불러오지 못했습니다."); return EP; });
+const call = body => ep().then(u => fetch(u, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+  body: JSON.stringify(Object.assign({ action: "index", adminKey: key() }, body)) })).then(r => r.json())
+  .then(res => { if (res && res.adminFail) throw new Error("관리자 확인에 실패했습니다. [잠그기] 후 비밀번호를 다시 넣어 주세요."); return res; });
+const stamp = iso => { const d = iso ? new Date(iso) : null; return d && !isNaN(d) ? `${d.getMonth() + 1}.${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` : "아직 없음"; };
+const $ = id => document.getElementById(id);
+
+/* ---------- 탭 ---------- */
+const TABS = { events: "hubEvents", site: "hubSite", rec: "hubRec" };
+const loaded = {};
+function show(t) {
+  if (!TABS[t]) t = "events";
+  document.querySelectorAll("[data-hub]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.hub === t)));
+  Object.entries(TABS).forEach(([k, id]) => { $(id).hidden = k !== t; });
+  if (location.hash.slice(1) !== t) history.replaceState(null, "", t === "events" ? location.pathname : "#" + t);
+  if (!loaded[t]) { loaded[t] = true; if (t === "site") site(); if (t === "rec") rec(); }
+}
+
+/* ---------- 사이트 · 문구 ---------- */
+const PAGES = [["events", "Events", "./"], ["index", "Index", "yclb-index"], ["board", "Board", "board"], ["perks", "Perks", "perks"], ["my", "My Page", "my"], ["about", "About", "about"]];
+function site() {
+  const box = $("hubSite");
+  box.innerHTML = `<div class="hub-sec"><h2>페이지 켜기 · 끄기</h2><p class="hub-rule">끈 페이지는 회원 메뉴에서 숨겨지고, 주소로 들어오면 안내문만 보입니다. 관리자에게는 그대로 보입니다.</p><div id="hsPages" class="hub-state">불러오는 중…</div></div>
+    <div class="hub-sec"><h2>문구 · 화면 관리</h2><p class="hub-rule">문구는 실제 화면에서 바로 고칩니다. [문구 편집]을 누르면 그 페이지가 편집 상태로 열립니다(점선 안을 눌러 고치고 아래 노란 줄에서 저장). 저장하면 회원 화면에 바로 반영됩니다.</p>
+      <div class="hub-list">${PAGES.map(([p, n, u]) => `<div class="hub-row"><b>${n}</b><span class="hub-sub">${esc(SUB[p] || "")}</span><span class="sp"></span><a class="btn btn-sm" href="${u}${u.includes("?") ? "&" : "?"}edit=1">문구 편집</a><a class="btn btn-sm btn-quiet" href="${u}">관리자로 보기</a></div>`).join("")}</div></div>`;
+  call({ op: "site" }).then(res => {
+    if (!res || !res.ok) throw new Error((res && res.error) || "설정을 불러오지 못했습니다.");
+    pages(res.pages || {});
+  }).catch(err => { $("hsPages").textContent = err.message; });
+}
+const SUB = {
+  events: "제목·라벨 문구. 이벤트·공지 내용은 [이벤트 · 공지] 탭",
+  index: "명부 화면 문구. 관리자로 보면 카드마다 HOST·INSIGHT 체크와 참여 횟수가 보입니다",
+  board: "게시판 문구. 관리자로 보면 모든 글 수정·삭제",
+  perks: "혜택 문구. 관리자로 보면 등록 요청 승인·수정",
+  my: "My Page 문구",
+  about: "About 본문(문단 추가·삭제 가능)",
+};
+function pages(cur) {
+  const on = p => cur[p] !== false;
+  const box = $("hsPages");
+  box.className = "";
+  box.innerHTML = `${PAGES.map(([p, n]) => `<label class="hub-row"><input type="checkbox" data-pg="${p}"${on(p) ? " checked" : ""}><b>${n}</b><span class="sp"></span><span class="hub-st${on(p) ? "" : " off"}">${on(p) ? "켜짐" : "꺼짐"}</span></label>`).join("")}
+    <div class="hub-acts"><button type="button" class="btn btn-primary" id="hsSave" disabled>페이지 설정 저장</button><span class="hub-msg" id="hsMsg" role="status"></span></div>`;
+  const boxes = [...box.querySelectorAll("[data-pg]")], save = $("hsSave");
+  boxes.forEach(b => b.addEventListener("change", () => { save.disabled = boxes.every(x => x.checked === on(x.dataset.pg)); }));
+  save.addEventListener("click", () => {
+    const next = {}; boxes.forEach(x => { next[x.dataset.pg] = x.checked; });
+    if (!Object.values(next).some(Boolean) && !confirm("모든 페이지를 끕니다. 계속할까요?")) return;
+    save.disabled = true; $("hsMsg").textContent = "저장 중…";
+    call({ op: "siteSave", pages: next }).then(res => {
+      if (!res.ok) throw new Error(res.error || "저장하지 못했습니다.");
+      try { localStorage.setItem("yclb-site", JSON.stringify({ pages: res.pages, texts: res.texts || {} })); } catch (_) {}
+      pages(res.pages || next); $("hsMsg").textContent = "저장했습니다. 회원 화면에 바로 반영됩니다(열어 둔 화면은 새로 고침 후).";
+    }).catch(err => { $("hsMsg").textContent = err.message; save.disabled = false; });
+  });
+}
+
+/* ---------- 회원 기록 ---------- */
+const WD = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+function recRows(list) {
+  const t = new Date().toISOString().slice(0, 10);
+  return list.map(r => {
+    const up = r.d > t, wd = WD[new Date(r.d + "T00:00:00").getDay()] || "";
+    return `<div class="hub-hr${up ? " up" : ""}"><span class="d">${esc(r.d.replace(/-/g, "."))} ${wd}${up ? " · 예정" : ""}</span><span class="t">${esc(r.t)}${r.k ? ` <small>${esc(r.k)}</small>` : ""}</span></div>`;
+  }).join("");
+}
+function rec() {
+  const box = $("hubRec");
+  box.innerHTML = `<div class="hub-sec" id="hrHost"><h2>HOST 이름 연결</h2><div class="hub-state">불러오는 중…</div></div><div class="hub-sec" id="hrAtt"><h2>참석 DB</h2><div class="hub-state">불러오는 중…</div></div>
+    <p class="hub-rule">카드마다 HOST·INSIGHT 표시와 참여 횟수는 <a href="yclb-index">Index를 관리자로 보기</a>에서 바로 체크합니다.</p>`;
+  call({ op: "data" }).then(res => {
+    if (!res || !res.ok) throw new Error((res && res.error) || "불러오지 못했습니다.");
+    host(res.hostAdmin || null); att(res.att || null, res.refs || []);
+  }).catch(err => { box.querySelectorAll(".hub-state").forEach(x => { x.textContent = err.message; }); });
+}
+function host(A) {
+  const box = $("hrHost");
+  if (!A || A.src !== "notion") {
+    box.innerHTML = `<h2>HOST 이름 연결</h2><p class="hub-sum">Notion이 아직 연결되지 않았습니다.</p><p class="hub-rule">Notion에서 API 토큰 연결을 만들고 Host Tracker에 그 연결을 추가한 뒤, 토큰을 Apps Script 스크립트 속성 NOTION_TOKEN에 넣으면 5분 안에 자동으로 바뀝니다. 순서는 apps-script/DEPLOY.md.</p>`;
+    return;
+  }
+  const rep = A.report || [], bad = rep.filter(r => r.st !== "ok"), ok = rep.filter(r => r.st === "ok");
+  const who = r => (r.who || []).map(w => `${esc(w.name)}${w.org ? ` (${esc(w.org)})` : ""}${w.idx ? "" : " · 가입 명단"}`).join(" / ");
+  const badRow = r => `<div class="hub-q"><div><span class="st ${r.st}">${r.st === "dup" ? "동명이인" : "명부에 없음"}</span><b>${esc(r.label)}</b><small>${r.n}회</small></div>
+    <div class="al">${r.st === "dup" ? `후보 ${(r.who || []).length}명: ${who(r)}<br>Notion 호스트 값을 '${esc(r.label.replace(/\s*[(（].*$/, ""))} (소속)'처럼 바꾸면 자동 연결됩니다.` : "Index·가입 명단에 같은 실명·카톡 닉네임이 없습니다. Notion 호스트 값을 실명(또는 명부의 카톡 닉네임)으로 바꾸면 연결됩니다."}</div></div>`;
+  const okRow = r => `<div class="hub-q"><div><span class="st ok">연결</span><button type="button" class="lb" data-rec="${esc(r.id)}"><b>${esc(r.label)}</b><small>${r.n}회 · ${who(r)}</small></button></div><div class="rec" data-recbox="${esc(r.id)}" hidden></div></div>`;
+  box.innerHTML = `<h2>HOST 이름 연결</h2>
+    <p class="hub-sum">자동 연결 ${ok.length}명 · 확인 필요 ${bad.length}건 · 마지막 동기화 ${stamp(A.syncedAt)}</p>
+    ${A.err ? `<p class="hub-err">최근 동기화 실패: ${esc(A.err)}</p>` : ""}
+    <p class="hub-rule">Notion Host Tracker의 '호스트' 값을 명부 실명과 맞춰 5분마다 자동으로 연결합니다. 동명이인은 '김지훈 (오라클)'처럼 괄호에 소속을 적으면 갈립니다. 고칠 곳은 Notion뿐입니다.</p>
+    ${bad.length ? `<div class="hub-list">${bad.map(badRow).join("")}</div>` : ""}
+    <button type="button" class="btn btn-sm" id="hrOkBtn">연결된 HOST ${ok.length}명 보기</button>
+    <div class="hub-list" id="hrOk" hidden>${ok.map(okRow).join("")}</div>`;
+  $("hrOkBtn").addEventListener("click", e => { const l = $("hrOk"); l.hidden = !l.hidden; e.target.textContent = l.hidden ? `연결된 HOST ${ok.length}명 보기` : "접기"; });
+  box.querySelectorAll("[data-rec]").forEach(b => b.addEventListener("click", () => {
+    const el = box.querySelector(`[data-recbox="${CSS.escape(b.dataset.rec)}"]`);
+    if (!el.innerHTML) el.innerHTML = recRows((A.recs || {})[b.dataset.rec] || []) || "<small>기록 없음</small>";
+    el.hidden = !el.hidden;
+  }));
+}
+function att(ATT, REFS) {
+  const box = $("hrAtt");
+  if (!ATT || !ATT.on) {
+    box.innerHTML = `<h2>참석 DB</h2><p class="hub-sum">아직 연결되지 않았습니다.</p><p class="hub-rule">서버가 5분 안에 ‘SYC 참석 DB (비공개)’를 자동으로 읽고, 그 뒤로는 하루 한 번 다시 읽습니다.${ATT && ATT.err ? `<br>오류: ${esc(ATT.err)}` : ""}</p>`;
+    return;
+  }
+  const per = ATT.per || {}, people = Object.keys(per).length, core = Object.values(per).filter(p => p.core).length, out = ATT.outside || [];
+  box.innerHTML = `<h2>참석 DB</h2>
+    <p class="hub-sum">기록된 사람 ${people}명 · CORE 조건 충족 ${core}명 · 마지막으로 시트를 읽은 시각 ${stamp(ATT.builtAt)}</p>
+    <p class="hub-rule">네트워킹·인사이트·유스미식회 신청서(구글폼·사이트)만 셉니다. 소모임과 카톡 확인은 본인 확인이 안 돼 세지 않습니다. 휴대폰 번호(없으면 인스타그램 아이디)가 일치할 때만 같은 사람으로 봅니다. 사이트 신청은 행사가 끝나면 참석으로 보고, 오지 않은 사람은 signups 탭 이름 칸을 빨강으로 칠합니다. 형태는 참석 DB sources 탭에서 고칩니다.</p>
+    <div class="hub-acts"><button type="button" class="btn" id="hrRebuild">시트 다시 읽기</button><span class="hub-msg" id="hrMsg" role="status"></span></div>
+    ${out.length ? `<button type="button" class="btn btn-sm" data-tg="hrOut">Index 밖 참석자 ${out.length}명 보기 (2회 이상)</button>
+      <div class="hub-list" id="hrOut" hidden>${out.map(o => `<div class="hub-q"><b>${esc(o.name)}</b><small>${o.total}회 · 최근 ${esc(String(o.last || "").replace(/-/g, "."))}</small></div>`).join("")}</div>` : ""}
+    ${REFS.length ? `<button type="button" class="btn btn-sm" data-tg="hrRef">추천인 집계 ${REFS.length}명 보기</button>
+      <div class="hub-list" id="hrRef" hidden>${REFS.map(r => `<div class="hub-q"><span class="st ${r.st}">${r.st === "ok" ? "연결" : r.st === "dup" ? "동명이인" : "명부에 없음"}</span><b>${esc(r.label)}</b><small>추천 ${r.n}명${r.n >= 3 && r.st === "ok" ? " · CONNECTOR" : ""}</small></div>`).join("")}</div>` : ""}`;
+  box.querySelectorAll("[data-tg]").forEach(b => b.addEventListener("click", () => { const l = $(b.dataset.tg); l.hidden = !l.hidden; }));
+  const rb = $("hrRebuild");
+  rb.addEventListener("click", () => {
+    rb.disabled = true; rb.textContent = "읽는 중… (1~2분)";
+    call({ op: "attRebuild" }).then(res => {
+      if (!res.ok) throw new Error(res.error || "실패했습니다.");
+      rb.textContent = "완료"; $("hrMsg").textContent = `시트를 다시 읽었습니다 (${res.rows}줄). 잠시 뒤 이 탭을 새로 고치면 반영됩니다.`;
+    }).catch(err => { rb.disabled = false; rb.textContent = "시트 다시 읽기"; $("hrMsg").textContent = err.message || "실패했습니다."; });
+  });
+}
+
+/* ---------- 시작: admin.html 이 비밀번호 확인 뒤 부른다 ---------- */
+let started = false;
+window.YCLB_HUB = {
+  start() {
+    if (started) return; started = true;
+    document.querySelectorAll("[data-hub]").forEach(b => b.addEventListener("click", () => show(b.dataset.hub)));
+    show(location.hash.slice(1));
+  },
+};
+/* 이미 로그인된 탭이면 admin.html 이 이 파일보다 먼저 boot()를 부른다. */
+if (!$("app").hidden) window.YCLB_HUB.start();
+})();

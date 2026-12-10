@@ -289,8 +289,9 @@
   }
   @media (min-width: 48rem) { .section-members { font-size: 0.9rem; margin-top: 2.8rem; } }
   /* ================= A-2 목록 행 ================= */
-  .announce { padding: 2.8rem 0 2.2rem; }
+  .announce { padding: 0.6rem 0 0; }
   .notice-list { display: block; }
+  .notice:first-child { border-top: 0; }
   .notice {
     border: 0; border-top: 1px solid var(--line); border-radius: 0;
     background: none; padding: 0;
@@ -324,6 +325,7 @@
     font-size: 2.5rem; font-weight: 700; line-height: 0.92;
     letter-spacing: -0.045em; font-variant-numeric: tabular-nums;
   }
+  .row-date { display: flex; flex-direction: column; align-items: flex-end; width: max-content; }
   .rd-w { margin-top: 0.4rem; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.12em; color: var(--text-2); }
   .rd-w.today { color: var(--accent); }
   .row-title h3 { margin: 0; font-size: 1.12rem; line-height: 1.3; font-weight: 700; letter-spacing: -0.02em; }
@@ -373,7 +375,7 @@
     .announce { padding-top: 2.4rem; }
   }
   /* ================= A-2 시안 맞춤 ================= */
-  .announce { padding: 1.6rem 0 1.2rem; }
+  .announce { padding: 0.6rem 0 0; }
   .masthead { padding: 2.4rem 0 1.8rem; }
   @media (max-width: 47.99rem) { .masthead { padding-top: 1.6rem; } }
   .masthead h1 {
@@ -389,7 +391,6 @@
     .masthead-meta { margin-top: 1.3rem; }
   }
   .list > .row:last-child { border-bottom: 2px solid var(--text-2); }
-  .row[data-state="closed"]:not(.is-past) { opacity: 0.5; }
   .dock-word { font-size: 0.9rem; font-weight: 700; letter-spacing: 0.14em; color: var(--text); white-space: nowrap; }
   @media (min-width: 48rem) { .dock-word { font-size: 1.05rem; } }
   @media (max-width: 47.99rem) { .dock-word { font-size: 0.78rem; } }
@@ -455,22 +456,22 @@
   .verify-note { margin: 1.2rem 0 0; font-size: 0.78rem; color: var(--text-2); }
   .foot { margin-top: 3rem; padding-top: 1.4rem; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 1rem; font-size: 0.75rem; color: var(--text-3); }
 </style>
-<link rel="stylesheet" href="assets/site.css?v=20261210e" />
+<link rel="stylesheet" href="assets/site.css?v=20261210f" />
 </head>
 <body>
 
 <div class="shell">
-  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261210e"></script>
-
-  <section class="announce" id="announce" hidden>
-    <div class="notice-list" id="noticeList"></div>
-  </section>
+  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261210f"></script>
 
   <header class="masthead">
     <div class="masthead-top">
       <h1 data-edit="events.title">Upcoming Events</h1>
     </div>
   </header>
+
+  <section class="announce" id="announce" hidden>
+    <div class="notice-list" id="noticeList"></div>
+  </section>
 
   <main>
     <p class="section-label section-members" data-edit="events.label">Members Only</p>
@@ -486,7 +487,7 @@
     <p class="verify-note"><span id="statVerified" class="legend" hidden></span></p>
   </main>
 
-  <footer class="foot" data-admin="link"></footer><script src="assets/shell.js?v=20261210e"></script>
+  <footer class="foot"></footer><script src="assets/shell.js?v=20261210f"></script>
 </div>
 
 
@@ -494,7 +495,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/site.js?v=20261210e"></script>
+<script src="assets/site.js?v=20261210f"></script>
 <script>
 (function () {
   "use strict";
@@ -745,6 +746,35 @@
     return box;
   }
 
+  /* 참석 신청은 YCLB Index 로그인(이 기기에 남은 로그인)이 있을 때만 연다.
+     로그인 화면은 My Page에 있고, 로그인하면 이 페이지로 돌아온다(assets/club.js 'yclb-back'). */
+  var TOKEN_KEY = "yclb-index-token";
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
+  function loggedIn() { return !!lsGet(TOKEN_KEY); }
+  function loginBox() {
+    var box = el("div", "signup");
+    box.appendChild(el("div", "hint", "참석 신청은 YCLB Index 회원 로그인 후 할 수 있습니다. 한 번 로그인하면 이 기기에서 계속 유지됩니다."));
+    var a = el("a", "apply", "로그인하고 신청하기 →");
+    a.href = "my";
+    a.addEventListener("click", function () { try { sessionStorage.setItem("yclb-back", location.pathname + location.search); } catch (_) {} });
+    box.appendChild(a);
+    return box;
+  }
+  /* 로그인할 때 받아 둔 내 이름·카톡 닉네임으로 신청 칸을 미리 채운다(고칠 수 있다). */
+  function myInfo() {
+    var o = { name: "", nick: "" };
+    try {
+      var b = JSON.parse(lsGet("yclb-my-snap") || "null");
+      if (b) { if (b.me && b.me.name) o.name = b.me.name; if (b.profile && b.profile.nick) o.nick = b.profile.nick; else if (b.card && b.card.nick) o.nick = b.card.nick; }
+    } catch (_) {}
+    try {   /* Index 스냅샷: me = 내 번호, data.members = 명부 */
+      var a = JSON.parse(lsGet("yclb-index-snap") || "null"), id = a && (typeof a.me === "string" ? a.me : a.me && a.me.id);
+      var ms = (a && a.data && a.data.members) || [];
+      for (var i = 0; i < ms.length; i++) if (ms[i].id === id) { if (!o.name) o.name = ms[i].name || ""; if (!o.nick) o.nick = ms[i].nick || ""; break; }
+    } catch (_) {}
+    return o;
+  }
+
   function buildSignup(ev) {
     var status = effectiveStatus(ev);
     if (status === "closed" || daysUntil(ev.date) < 0) return null;
@@ -753,9 +783,11 @@
        비어 있을 때만 페이지 안의 신청 폼을 쓴다. */
     if (ev.formUrl) {
       var a = link(ev.formUrl, "참석 신청하기");
-      if (a.tagName === "A") { a.className = "apply"; return a; }
+      if (a.tagName === "A") { if (!loggedIn()) return loginBox(); a.className = "apply"; return a; }
     }
     if (!SIGNUP_ENDPOINT) return null;
+    if (!loggedIn()) return loginBox();
+    var mine = myInfo();
 
     var r = roster(ev);
     var full = ev.capacity && r.going.length >= ev.capacity;
@@ -767,6 +799,7 @@
     name.type = "text"; name.placeholder = "이름";
     name.setAttribute("aria-label", ev.title + " 신청자 이름");
     name.maxLength = 20;
+    name.value = mine.name;
 
     var phone = el("input", "phone");
     phone.type = "tel"; phone.placeholder = "휴대폰 뒷자리 4자리";
@@ -777,6 +810,7 @@
     kakao.type = "text"; kakao.placeholder = "카카오톡 닉네임";
     kakao.setAttribute("aria-label", ev.title + " 신청자 카카오톡 닉네임");
     kakao.maxLength = 30;
+    kakao.value = mine.nick;
 
     var btn = el("button", "btn btn-primary", full ? "대기 신청" : "참석 신청");
     btn.type = "button";
@@ -1176,7 +1210,7 @@
       row.appendChild(panel);
       action.addEventListener("click", function () {
         panel.hidden = !panel.hidden;
-        var first = panel.querySelector("input");
+        var first = panel.querySelector("input.phone") || panel.querySelector("input");
         if (!panel.hidden && first) first.focus();
       });
     }

@@ -615,6 +615,9 @@ $("gateForm").addEventListener("submit", e => {
     const iso = {}; ["me", "mine", "host", "data", "board", "perks", "perkIds", "openTags"].forEach(k => { iso[k] = res[k] == null ? null : res[k]; });
     try { localStorage.setItem(INDEX_SNAP, JSON.stringify(iso)); } catch (_) {}
     $("g-tail").value = "";
+    /* Events에서 '로그인하고 신청하기'로 왔으면 그 페이지로 돌려보낸다. */
+    let back = null; try { back = sessionStorage.getItem("yclb-back"); sessionStorage.removeItem("yclb-back"); } catch (_) {}
+    if (back && (back === "/" || /^\/[^/]/.test(back))) { location.href = back; return; }
     if (PAGE === "my") { load(); return; }
     apply(fromData(res, res.me, name));
     persist();

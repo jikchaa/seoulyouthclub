@@ -13,7 +13,7 @@
 <!-- Pretendard (SIL OFL 1.1). 한글·라틴을 한 글꼴로 그려 윈도우·맥·모바일에서 같은 모양으로 보인다. 필요한 글자 묶음만 받는다. -->
 <style>@view-transition{navigation:auto}@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}</style>
 <link rel="stylesheet" href="assets/pretendard/pretendardvariable-dynamic-subset.css" />
-<link rel="stylesheet" href="assets/base.css?v=20261210e" />
+<link rel="stylesheet" href="assets/base.css?v=20261210f" />
 <style>
   /* YCLB Index. 본인 확인 → 산업 분포 → 검색·필터 → 회원 카드. 데이터는 Apps Script가 확인한 사람에게만 내려준다. */
   .meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 1rem; margin-top: 1.1rem; font-size: .8rem; color: var(--text-3); font-variant-numeric: tabular-nums; }
@@ -34,7 +34,7 @@
   }
   /* 분포 */
   /* 근무지 지도: 서울 25개 구 경계 위에 Index 인증 회원의 근무지를 점으로 */
-  .geo { padding: 1.4rem 0 1.2rem; border-top: 2px solid var(--text); }
+  .geo { padding: 1.4rem 0 1.2rem; }
   .geo-map { position: relative; max-width: 32rem; margin: 0 auto; }
   .geo-map svg { display: block; width: 100%; height: auto; }
   .geo .gu { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.4; }
@@ -156,14 +156,6 @@
   .adm-list div { display: grid; grid-template-columns: 4.8rem minmax(0, 1fr) auto; gap: .5rem; padding: .25rem 0; border-bottom: 1px solid var(--line); }
   .adm-list .d { font-variant-numeric: tabular-nums; color: var(--text-3); }
   .adm-list .kk { color: var(--text-3); white-space: nowrap; }
-  .q3 { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem .8rem; align-items: center; padding: .6rem 0; border-bottom: 1px solid var(--line); font-size: .82rem; }
-  .q3 .w { color: var(--text-3); font-size: .74rem; }
-  .q3 .ctl { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
-  .q3 input { background: var(--ink); border: 1px solid var(--line-strong); color: var(--text); font: inherit; font-size: .78rem; padding: .25rem .45rem; border-radius: 2px; width: 11rem; }
-  .q3 button, .ha .act { appearance: none; font: inherit; font-size: .74rem; font-weight: 700; border: 1px solid var(--line-strong); background: none; color: var(--text); border-radius: 2px; padding: .22rem .55rem; cursor: pointer; }
-  .q3 button.sug { border-color: var(--verified); color: var(--verified); }
-  .q3 button:disabled { opacity: .5; cursor: wait; }
-  @media (max-width: 34rem) { .q3 { grid-template-columns: 1fr; } }
   /* 나의 HOST 기록 (본인·관리자만) */
   .hp { margin: 1.6rem 0 2.2rem; }
   .hp[hidden] { display: none; }
@@ -186,26 +178,6 @@
   @media (max-width: 34rem) { .hr { grid-template-columns: 5.2rem minmax(0, 1fr); gap: .15rem .8rem; } .hr .d { grid-row: span 2; } .hr .c { grid-column: 2; text-align: left; } }
   .hp-more { margin-top: .7rem; }
   .hp-note { margin-top: .7rem; font-size: .72rem; color: var(--text-3); }
-  /* 관리자: HOST 이름 연결 */
-  .ha { margin: 1.6rem 0 2.2rem; border: 1px solid var(--line-strong); padding: 1.1rem 1.15rem 1rem; background: var(--surface); }
-  .ha[hidden] { display: none; }
-  .ha h2 { margin: 0; font-size: 1.05rem; letter-spacing: -.02em; }
-  .ha .sum { font-size: .78rem; color: var(--text-2); margin-top: .25rem; }
-  .ha .err { color: var(--rust); font-size: .78rem; margin-top: .4rem; }
-  .ha .rule { font-size: .74rem; color: var(--text-3); margin-top: .5rem; line-height: 1.6; }
-  .q2 { padding: .65rem 0; border-bottom: 1px solid var(--line); font-size: .84rem; }
-  .q2:last-child { border-bottom: 0; }
-  .q2 .lb { font-weight: 700; }
-  .q2 .lb .n { font-weight: 400; color: var(--text-3); margin-left: .35rem; font-size: .76rem; }
-  .q2 .al { font-size: .76rem; color: var(--text-2); margin-top: .15rem; }
-  .q2 .st { font-size: .68rem; font-weight: 800; letter-spacing: .06em; margin-right: .4rem; }
-  .q2 .st.dup { color: #E0B44A; }
-  .q2 .st.none { color: var(--rust); }
-  .q2 .st.ok { color: var(--sage); }
-  .q2 button.lb { appearance: none; background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--text); cursor: pointer; text-align: left; }
-  .q2 button.lb:hover { color: var(--accent); }
-  .q2 .rec { margin-top: .4rem; }
-  .ha-list { margin-top: .7rem; border-top: 1px solid var(--line); }
   @media (max-width: 60rem) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 34rem) { .cards { grid-template-columns: 1fr; } }
   .empty { background: var(--ink); padding: 2.5rem 1rem; color: var(--text-3); grid-column: 1 / -1; }
@@ -253,13 +225,13 @@
   .my-link:hover { color: var(--accent); border-color: var(--accent); }
   .notice a { color: inherit; }
 </style>
-<link rel="stylesheet" href="assets/club.css?v=20261210e" />
-<link rel="stylesheet" href="assets/site.css?v=20261210e" />
+<link rel="stylesheet" href="assets/club.css?v=20261210f" />
+<link rel="stylesheet" href="assets/site.css?v=20261210f" />
 </head>
 <body>
-<div class="admin-bar" id="adminBar" hidden><b>관리자 모드</b><span id="adminMsg">카드의 체크 칸을 누르면 바로 저장됩니다.</span><span class="sp"></span><button type="button" id="adminSort" aria-pressed="false">참여 많은 순</button><button type="button" id="adminExit">나가기</button></div>
+<div class="admin-bar" id="adminBar" hidden><b>관리자 모드</b><span id="adminMsg">카드의 체크 칸을 누르면 바로 저장됩니다.</span><a href="admin#rec" style="color:inherit;font-weight:700">HOST·참석 기록은 관리자 페이지 →</a><span class="sp"></span><button type="button" id="adminSort" aria-pressed="false">참여 많은 순</button><button type="button" id="adminExit">나가기</button></div>
 <div class="shell">
-  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261210e"></script>
+  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261210f"></script>
   <header class="masthead">
     <h1 data-edit="index.title">YCLB Index</h1>
   </header>
@@ -286,8 +258,6 @@
     <p class="state" id="view-state" hidden></p>
     <section id="view-board" hidden>
       <div class="pane" id="pane-dir">
-      <section class="ha" id="hostAdmin" hidden aria-label="HOST 이름 연결"></section>
-      <section class="ha" id="attAdmin" hidden aria-label="참석 DB"></section>
       <div class="geo" id="geo" aria-label="서울 근무지 지도">
         <div class="geo-map" id="geoMap"><div class="geo-tip" id="geoTip" role="dialog" hidden></div></div>
         <div class="geo-legend" id="geoLegend" hidden><span><i class="lg-work"></i>근무지</span><span><i class="lg-home"></i>거주지</span></div>
@@ -322,12 +292,11 @@
     <span data-edit="index.notice.1">이 명부는 참여와 공개에 동의한 회원에게만 접근이 허용됩니다. 외부 공유는 자제 부탁드리겠습니다.</span>
     <span data-edit="index.notice.2">내 정보 수정은 <a href="my">My Page</a>에서 할 수 있습니다. 삭제는 운영진에게 요청해 주세요.</span>
   </div>
-  <footer class="foot" data-admin="button"></footer><script src="assets/shell.js?v=20261210e"></script>
+  <footer class="foot"></footer><script src="assets/shell.js?v=20261210f"></script>
 <dialog class="pf" id="formDlg"></dialog>
-<dialog class="pw" id="pwDlg"><form method="dialog" id="pwForm"><h2>관리자 접속</h2><label for="pw" style="font-size:.74rem;color:var(--text-2)">비밀번호</label><input class="search" id="pw" type="password" autocomplete="off"><div class="err" id="pwErr" role="status"></div><div class="acts"><button type="button" class="btn ghost" id="pwCancel">취소</button><button type="submit" class="btn">접속</button></div></form></dialog>
 </div>
 <div class="dock" aria-hidden="true"><span>SEOUL YOUTH CLUB</span></div>
-<script src="assets/site.js?v=20261210e"></script>
+<script src="assets/site.js?v=20261210f"></script>
 <script>
 "use strict";
 /* ------------------------------------------------------------------ *
@@ -672,8 +641,6 @@ function show(data, res) {
   if (geoReady) resetGeo();
   setupGeo(); geoReady = true;
   document.getElementById("myLink").hidden = !ME || isAdmin();
-  renderHostAdmin();
-  renderAttAdmin();
   showClub(res);
   draw();
 }
@@ -681,74 +648,6 @@ function show(data, res) {
 /* ---------- HOST 기록 (Notion Host Tracker → 서버가 이름 연결) ---------- */
 const WD = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-function renderHostAdmin() {
-  const box = document.getElementById("hostAdmin");
-  const on = document.body.classList.contains("is-admin") && HADMIN;
-  box.hidden = !on;
-  if (!on) { box.innerHTML = ""; return; }
-  const A = HADMIN;
-  if (A.src !== "notion") {
-    box.innerHTML = `<h2>HOST 이름 연결</h2><div class="sum">Notion이 아직 연결되지 않아 HOST는 카드의 체크로 표시합니다.</div><div class="rule">Notion에서 통합(내부)을 만들고 Host Tracker 데이터베이스에 그 통합을 연결한 뒤, 통합 토큰을 Apps Script 스크립트 속성 NOTION_TOKEN에 넣으면 5분 안에 자동 전환됩니다. 순서는 apps-script/DEPLOY.md.</div>`;
-    return;
-  }
-  const rep = A.report || [], bad = rep.filter(r => r.st !== "ok"), ok = rep.filter(r => r.st === "ok");
-  const at = A.syncedAt ? new Date(A.syncedAt) : null;
-  const atTxt = at && !isNaN(at) ? `${at.getMonth() + 1}.${at.getDate()} ${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}` : "아직 없음";
-  const who = r => r.who.map(w => `${esc(w.name)}${w.org ? ` (${esc(w.org)})` : ""}${w.idx ? "" : " · 가입 명단"}`).join(" / ");
-  const badRow = r => `<div class="q2"><div><span class="st ${r.st}">${r.st === "dup" ? "동명이인" : "명부에 없음"}</span><span class="lb">${esc(r.label)}<span class="n">${r.n}회</span></span></div>
-    <div class="al">${r.st === "dup" ? `후보 ${r.who.length}명 — ${who(r)}<br>Notion 호스트 값을 '${esc(r.label.replace(/\s*[(（].*$/, ""))} (소속)'처럼 바꾸면 자동 연결됩니다.` : "Index·가입 명단에 같은 실명·카톡 닉네임이 없습니다. Notion 호스트 값을 실명으로 바꾸면 연결됩니다."}</div></div>`;
-  const okRow = r => `<div class="q2"><div><span class="st ok">연결</span><button type="button" class="lb" data-rec="${esc(r.id)}">${esc(r.label)}<span class="n">${r.n}회 · ${who(r)}</span></button></div><div class="rec" id="rec-${esc(r.id)}" hidden></div></div>`;
-  box.innerHTML = `<h2>HOST 이름 연결</h2>
-    <div class="sum">자동 연결 ${ok.length}명 · 확인 필요 ${bad.length}건 · 마지막 동기화 ${atTxt}</div>
-    ${A.err ? `<div class="err">최근 동기화 실패: ${esc(A.err)}</div>` : ""}
-    <div class="rule">Notion Host Tracker의 '호스트' 값을 명부 실명과 맞춰 자동으로 연결합니다(5분마다). 동명이인은 '김지훈 (오라클)'처럼 괄호에 소속을 적으면 갈립니다. 고칠 곳은 Notion뿐입니다.</div>
-    ${bad.length ? `<div class="ha-list">${bad.map(badRow).join("")}</div>` : ""}
-    <button type="button" class="linkish hp-more" id="haOk">연결된 HOST ${ok.length}명 보기</button>
-    <div class="ha-list" id="haOkList" hidden>${ok.map(okRow).join("")}</div>`;
-  document.getElementById("haOk").addEventListener("click", e => {
-    const l = document.getElementById("haOkList"); l.hidden = !l.hidden;
-    e.target.textContent = l.hidden ? `연결된 HOST ${ok.length}명 보기` : "접기";
-  });
-  box.querySelectorAll("[data-rec]").forEach(b => b.addEventListener("click", () => {
-    const el = document.getElementById("rec-" + b.dataset.rec);
-    if (!el.innerHTML) el.innerHTML = hostRows((A.recs || {})[b.dataset.rec] || []);
-    el.hidden = !el.hidden;
-  }));
-}
-/* ---------- 관리자: 참석 DB ---------- */
-function renderAttAdmin() {
-  const box = document.getElementById("attAdmin");
-  const on = document.body.classList.contains("is-admin") && ATT;
-  box.hidden = !on;
-  if (!on) { box.innerHTML = ""; return; }
-  if (!ATT.on) {
-    box.innerHTML = `<h2>참석 DB</h2><div class="sum">아직 연결되지 않았습니다.</div><div class="rule">서버(Code.gs)가 최신 버전으로 배포되면 5분 안에 ‘SYC 참석 DB (비공개)’를 자동으로 읽습니다. 그 뒤로는 하루 한 번 다시 읽습니다.${ATT.err ? `<br>오류: ${esc(ATT.err)}` : ""}</div>`;
-    return;
-  }
-  const at = ATT.builtAt ? new Date(ATT.builtAt) : null;
-  const atTxt = at && !isNaN(at) ? `${at.getMonth() + 1}.${at.getDate()} ${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}` : "아직 없음";
-  const people = Object.keys(ATT.per || {}).length, core = Object.values(ATT.per || {}).filter(p => p.core).length;
-  const out = ATT.outside || [];
-  box.innerHTML = `<h2>참석 DB</h2>
-    <div class="sum">기록된 사람 ${people}명 · CORE 조건 충족 ${core}명 · 마지막으로 시트를 읽은 시각 ${atTxt}</div>
-    <div class="rule">네트워킹·인사이트·유스미식회 신청서(구글폼·사이트)만 셉니다. 소모임과 카톡 확인은 본인 확인이 안 돼 세지 않습니다. 신청 시트의 이름 칸 색(초록 = 참석, 주황·빨강 = 불참, 노랑 = 확인 중)과 회비 칸의 O 표시로 참석을 판정하고, 휴대폰 번호(없으면 인스타그램 아이디)가 일치할 때만 같은 사람으로 봅니다. 사이트 신청은 행사가 끝나면 참석으로 보고, 오지 않은 사람은 signups 탭 이름 칸을 빨강으로 칠합니다. 형태는 참석 DB sources 탭에서 고칩니다.</div>
-    <button type="button" class="act" id="attRebuild" style="margin-top:.6rem">시트 다시 읽기</button>
-    ${out.length ? `<button type="button" class="linkish hp-more" id="attOut">Index 밖 참석자 ${out.length}명 보기 (2회 이상)</button>
-      <div class="ha-list" id="attOutList" hidden>${out.map(o => `<div class="q2"><span class="lb">${esc(o.name)}<span class="n">${o.total}회 · 최근 ${o.last.replace(/-/g, ".")}</span></span></div>`).join("")}</div>` : ""}
-    ${REFS.length ? `<button type="button" class="linkish hp-more" id="attRef">추천인 집계 ${REFS.length}명 보기</button>
-      <div class="ha-list" id="attRefList" hidden>${REFS.map(r => `<div class="q2"><span class="st ${r.st}">${r.st === "ok" ? "연결" : r.st === "dup" ? "동명이인" : "명부에 없음"}</span><span class="lb">${esc(r.label)}<span class="n">추천 ${r.n}명${r.n >= 3 && r.st === "ok" ? " · CONNECTOR" : ""}</span></span></div>`).join("")}</div>` : ""}`;
-  const toggle = (btnId, listId) => { const b = document.getElementById(btnId); if (b) b.addEventListener("click", () => { const l = document.getElementById(listId); l.hidden = !l.hidden; }); };
-  toggle("attOut", "attOutList"); toggle("attRef", "attRefList");
-  const adminKey = store.get(sessionStorage, ADMIN_KEY);
-  const rb = document.getElementById("attRebuild");
-  rb.addEventListener("click", () => {
-    rb.disabled = true; rb.textContent = "읽는 중… (1~2분)";
-    call({ op: "attRebuild", adminKey }).then(res => {
-      if (!res.ok) throw new Error(res.error || "실패했습니다.");
-      adminMsg(`시트를 다시 읽었습니다 (${res.rows}줄). 새로고침하면 반영됩니다.`); rb.textContent = "완료";
-    }).catch(err => { rb.disabled = false; rb.textContent = "시트 다시 읽기"; adminMsg((err && err.message) || "실패했습니다."); });
-  });
-}
 document.getElementById("adminSort").addEventListener("click", e => {
   SORT_ACT = !SORT_ACT; e.target.setAttribute("aria-pressed", String(SORT_ACT));
   e.target.textContent = SORT_ACT ? "이름순으로" : "참여 많은 순"; draw();
@@ -804,7 +703,7 @@ function loadEvents() {
   if (EVENTS) return;
   EVENTS = [];
   fetch("data/events.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).then(j => {
-    EVENTS = (j && (j.events || j)) || []; renderHostAdmin();
+    EVENTS = (j && (j.events || j)) || [];
   }).catch(() => {});
 }
 const toks = s => String(s || "").toLowerCase().replace(/[^0-9a-z가-힣]+/g, " ").split(" ").filter(w => w.length >= 2);
@@ -893,7 +792,7 @@ document.getElementById("gateForm").addEventListener("submit", e => {
 });
 document.getElementById("logout").addEventListener("click", () => {
   store.del(localStorage, TOKEN_KEY); store.del(sessionStorage, ADMIN_KEY); dropSnap(); SHOWN = ""; setAdmin(false);
-  M = []; G = []; ME = MINE = MYHOST = HADMIN = null; BOARD = []; PERKS = []; renderHostAdmin(); showClub(null); document.getElementById("myLink").hidden = true; document.getElementById("cards").innerHTML = ""; resetGeo(); view("gate"); gateMsg("로그아웃했습니다.", false);
+  M = []; G = []; ME = MINE = MYHOST = HADMIN = null; BOARD = []; PERKS = []; showClub(null); document.getElementById("myLink").hidden = true; document.getElementById("cards").innerHTML = ""; resetGeo(); view("gate"); gateMsg("로그아웃했습니다.", false);
 });
 
 /* ---------- 관리자 ---------- */
@@ -917,24 +816,8 @@ function wireHostChecks() {
       .finally(() => { cb.disabled = false; });
   }));
 }
-const dlg = document.getElementById("pwDlg");
-document.getElementById("adminOpen").addEventListener("click", () => {
-  document.getElementById("pw").value = ""; document.getElementById("pwErr").textContent = "";
-  if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
-});
-document.getElementById("pwCancel").addEventListener("click", () => dlg.close());
-document.getElementById("pwForm").addEventListener("submit", e => {
-  e.preventDefault();
-  const key = document.getElementById("pw").value;
-  if (!ENDPOINT) { document.getElementById("pwErr").textContent = "서버 주소를 불러오지 못했습니다."; return; }
-  document.getElementById("pwErr").textContent = "확인 중입니다…";
-  call({ op: "admin", adminKey: key }).then(res => {
-    if (!res.ok) { document.getElementById("pwErr").textContent = res.error || "비밀번호가 맞지 않습니다."; return; }
-    store.set(sessionStorage, ADMIN_KEY, key); dlg.close(); load();
-  }).catch(() => { document.getElementById("pwErr").textContent = "서버에 연결하지 못했습니다."; });
-});
 document.getElementById("adminExit").addEventListener("click", () => {
-  store.del(sessionStorage, ADMIN_KEY); setAdmin(false); HADMIN = null; renderHostAdmin();
+  store.del(sessionStorage, ADMIN_KEY); store.del(sessionStorage, "yclb-index-admin-at"); setAdmin(false); HADMIN = null;
   if (store.get(localStorage, TOKEN_KEY)) { load(); return; }
   { M = []; G = []; ME = MINE = MYHOST = null; document.getElementById("myLink").hidden = true; document.getElementById("cards").innerHTML = ""; resetGeo(); view("gate"); }
 });

@@ -4,8 +4,7 @@
  * 쓰는 법(각 페이지):
  *   <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=…"></script>
  *   <footer class="foot"></footer><script src="assets/shell.js?v=…"></script>
- *   하단 줄 오른쪽에 관리자 링크가 필요하면 footer에 data-admin="link"(Events 관리 페이지로)
- *   또는 data-admin="button"(Index의 관리자 비밀번호 창, id="adminOpen")을 붙인다.
+ *   하단 줄 오른쪽에는 About과 관리자 페이지(admin) 링크가 늘 들어간다.
  *
  * 바로 앞 요소를 그 자리에서 채우는 작은 스크립트라 화면이 그려지기 전에 메뉴가 들어간다(깜빡임 없음).
  * 꺼 둔 페이지는 마지막으로 받은 사이트 설정(localStorage)으로 미리 숨기고, 최신 설정은 site.js가 다시 맞춘다.
@@ -44,8 +43,7 @@
       }
     } catch (_) {}
   } else if (el.tagName === "FOOTER") {
-    var extra = el.getAttribute("data-admin");
     el.innerHTML = "<span>SEOUL YOUTH CLUB</span><span class=\"foot-r\"><a data-edit=\"nav.about\" href=\"about\"" + (here === "about" ? ' aria-current="page"' : "") + ">About</a>" +
-      (extra === "link" ? '<a href="admin">관리자</a>' : extra === "button" ? '<button type="button" class="admin-link" id="adminOpen">관리자</button>' : "") + "</span>";
+      '<a href="admin">관리자</a></span>';
   }
 })();

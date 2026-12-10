@@ -188,6 +188,7 @@ body.page-off main, body.page-off .notice, body.page-off .sec, body.page-off .an
 .sa-row .st { font-size: .7rem; color: #9a978f; }
 .sa-row .st.off { color: #E0B44A; font-weight: 700; }
 .sa-acts { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .8rem; }
+.sa-acts a { font-size: .78rem; font-weight: 700; color: #F2F0EA; padding: .45rem .2rem; }
 .sa-acts button, .sa-bar button { appearance: none; font: inherit; font-size: .78rem; font-weight: 700; border-radius: 2px; padding: .45rem .8rem; cursor: pointer; border: 1px solid #555; background: none; color: #F2F0EA; }
 .sa-acts .pri, .sa-bar .pri { background: #C62A2D; border-color: #C62A2D; color: #fff; }
 .sa-msg { margin-top: .5rem; font-size: .74rem; color: #9a978f; min-height: 1em; }
@@ -213,31 +214,22 @@ body.site-gate #view-gate { display: block !important; }
 body.site-gate #view-board, body.site-gate #view-app, body.site-gate #view-state { display: none !important; }
 `;
 let panel = null, fab = null, bar = null;
+/* 관리자 모드일 때 각 페이지 왼쪽 아래 작은 버튼: 이 페이지 문구 편집 · 관리자 페이지로 · 끄기.
+   페이지 켜기/끄기, 이벤트·공지, 회원 기록은 관리자 페이지(admin.html) 한 곳에서 관리한다. */
 function renderPanel() {
   if (!isAdmin() || !ENDPOINT) { if (fab) fab.hidden = true; if (panel) panel.hidden = true; return; }
   if (!fab) {
-    fab = document.createElement("button"); fab.type = "button"; fab.className = "sa-fab"; fab.textContent = "사이트 관리";
+    fab = document.createElement("button"); fab.type = "button"; fab.className = "sa-fab"; fab.textContent = "관리자";
     fab.addEventListener("click", () => { panel.hidden = !panel.hidden; });
     panel = document.createElement("div"); panel.className = "sa-panel"; panel.hidden = true;
+    panel.innerHTML = `<h3>관리자 모드</h3><div class="sa-sub">페이지 켜기·끄기, 이벤트·공지, 회원 기록은 관리자 페이지에서 한 번에 관리합니다. 문구는 그 페이지 화면에서 바로 고칩니다.</div>
+      <div class="sa-acts"><button type="button" class="pri" id="saEdit">이 페이지 문구 편집</button><a href="admin">관리자 페이지 →</a><button type="button" id="saOff">관리자 모드 끄기</button></div>`;
+    panel.querySelector("#saEdit").addEventListener("click", startEdit);
+    panel.querySelector("#saOff").addEventListener("click", () => { store.del(sessionStorage, ADMIN_KEY); store.del(sessionStorage, ADMIN_AT); location.reload(); });
     document.body.append(fab, panel);
   }
   fab.hidden = EDITING;
-  panel.innerHTML = `<h3>사이트 관리</h3><div class="sa-sub">끈 페이지는 회원 메뉴에서 숨겨지고, 주소로 들어오면 안내문만 보입니다. 관리자에게는 그대로 보입니다.</div>
-    ${PAGES.map(([p, n]) => `<div class="sa-row"><label><input type="checkbox" data-pg="${p}"${pageOn(p) ? " checked" : ""}>${n}</label><span class="st${pageOn(p) ? "" : " off"}">${pageOn(p) ? "켜짐" : "꺼짐"}</span></div>`).join("")}
-    <div class="sa-acts"><button type="button" class="pri" id="saPages" disabled>페이지 설정 저장</button><button type="button" id="saEdit">이 페이지 문구 편집</button></div>
-    <div class="sa-msg" id="saMsg" role="status"></div>`;
-  const save = panel.querySelector("#saPages"), boxes = [...panel.querySelectorAll("[data-pg]")];
-  boxes.forEach(b => b.addEventListener("change", () => { save.disabled = boxes.every(x => x.checked === pageOn(x.dataset.pg)); }));
-  save.addEventListener("click", () => {
-    const pages = {}; boxes.forEach(x => { pages[x.dataset.pg] = x.checked; });
-    if (!Object.values(pages).some(Boolean) && !confirm("모든 페이지를 끕니다. 계속할까요?")) return;
-    save.disabled = true; panel.querySelector("#saMsg").textContent = "저장 중…";
-    call({ op: "siteSave", adminKey: store.get(sessionStorage, ADMIN_KEY), pages }).then(res => {
-      if (!res.ok) throw new Error(res.error || "저장하지 못했습니다.");
-      take(res); panel.hidden = false; panel.querySelector("#saMsg").textContent = "저장했습니다. 회원 화면에도 바로 반영됩니다(이미 열어 둔 화면은 새로 고침 후).";
-    }).catch(err => { panel.querySelector("#saMsg").textContent = err.message === "unknown op" ? "서버 업데이트(Apps Script 새 버전 배포) 후에 쓸 수 있습니다." : err.message; save.disabled = false; });
-  });
-  panel.querySelector("#saEdit").addEventListener("click", startEdit);
+  if (EDITING) panel.hidden = true;
 }
 
 /* ---------- 문구 편집 ---------- */
@@ -375,6 +367,11 @@ fetch("data/config.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).then
   ENDPOINT = (c && typeof c.signupEndpoint === "string") ? c.signupEndpoint.trim() : "";
   if (!ENDPOINT) return;
   renderPanel();
+  /* 관리자 페이지의 [문구 편집]으로 오면(?edit=1) 바로 편집을 시작한다. */
+  if (/[?&]edit=1/.test(location.search)) {
+    history.replaceState(null, "", location.pathname + location.search.replace(/[?&]edit=1/, "").replace(/^&/, "?") + location.hash);
+    if (isAdmin()) setTimeout(startEdit, 300);
+  }
   return call({ op: "site" }).then(take);
 }).catch(() => {});
 /* 관리자 모드를 켜고 끌 때(같은 탭) 패널·메뉴를 다시 맞춘다. */
