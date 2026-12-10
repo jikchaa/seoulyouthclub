@@ -451,7 +451,11 @@ function renderMy() {
     return `<a class="bp bp-link" href="board#post-${encodeURIComponent(p.id)}"><span class="kd ${p.kind}">${p.kind}</span><div><span class="tt">${esc(p.title)}</span><div class="mt">${p.a === ME.id ? "내 글" : `${esc(p.n)}의 글에 ${p.kind === "OFFER" ? "신청" : "답변"}`} · ${ago(p.ts)}</div></div><span class="ct">${cnt} →</span></a>`;
   };
   $("app").innerHTML = `
-    <section class="my-top"><div><h2>${esc(ME.name)}${SEAL}${own[0] ? badgeHtml(own[0]) : ""}</h2><div class="sub">${esc(c.org || P.org || "")}</div></div>
+    <section class="my-top" aria-label="내 프로필"><div class="pf-av" aria-hidden="true">${esc(String(ME.name || "").trim().charAt(0))}</div>
+      <div class="pf-who"><h2>${esc(ME.name)}${SEAL}${own[0] ? badgeHtml(own[0]) : ""}</h2>
+        <div class="sub">${esc([c.org || P.org, [c.dept, c.title].filter(Boolean).join(" · ")].filter(Boolean).join(" · "))}</div>
+        ${c.nick || P.nick ? `<div class="pf-nk">카카오톡 <b>${esc(c.nick || P.nick)}</b></div>` : ""}
+        ${c.ind || c.job || c.work ? `<div class="pf-tags">${[c.ind, c.job, c.work].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join("")}</div>` : ""}</div>
       <div class="acts"><button type="button" class="ghost-btn" id="myVerify">회원 인증 화면</button><button type="button" class="red-btn" id="myEdit">내 정보 수정</button></div></section>
     <div class="my-flash" id="myFlash" role="status"${FLASH ? "" : " hidden"}>${esc(FLASH)}</div>
     <div class="my-grid">

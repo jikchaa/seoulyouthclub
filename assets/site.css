@@ -26,7 +26,7 @@ body {
   body { font-size: 16px; }      /* 15px → 16px: 본문 */
 
   /* 큰 글자는 키우지 않는다 — 원래 rem 값을 px 로 고정 */
-  .masthead h1, .past-title { font-size: clamp(54.4px, 7.6vw, 96px); }
+  .past-title { font-size: clamp(54.4px, 7.6vw, 96px); }
   .rd-n { font-size: 40px; }
   .rail-day { font-size: 41.6px; }
   .cover-title { font-size: 32px; }
@@ -66,6 +66,12 @@ body {
   .topbar .nav a { font-size: .84rem; white-space: nowrap; }
 }
 
-/* 페이지 제목: 위(메뉴 줄)와 아래 두 줄 사이에 둔다. 공지·이름·버튼 같은 내용은 모두 이 줄 아래에 온다. */
-.shell > .masthead { border-bottom: 2px solid var(--text); }
-.shell > .masthead + main { padding-top: 1.6rem; }
+/* 페이지 제목: 모든 페이지가 같은 크기·글꼴·줄 간격. 위(메뉴 줄)와 아래 두 줄 사이에 두고,
+   공지·이름·버튼 같은 내용은 모두 이 줄 아래에 온다. 제목 모양은 여기 한 곳에서만 정한다. */
+.masthead { padding: 28.8px 0; border-bottom: 2px solid var(--text); }
+.masthead h1 { margin: 0; font-weight: 700; line-height: 1; letter-spacing: -.03em; font-size: clamp(2.6rem, 11vw, 6rem); }
+@media (min-width: 48rem) {
+  .masthead { padding: 40.8px 0; }
+  .masthead h1 { font-size: clamp(54.4px, 7.6vw, 96px); }
+}
+.masthead + main, .masthead + .announce { padding-top: 1.6rem; }

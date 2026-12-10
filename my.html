@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="assets/icon-180.png" />
 <style>@view-transition{navigation:auto}@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}</style>
 <link rel="stylesheet" href="assets/pretendard/pretendardvariable-dynamic-subset.css" />
-<link rel="stylesheet" href="assets/base.css?v=20261210f" />
+<link rel="stylesheet" href="assets/base.css?v=20261210g" />
 <style>
   /* Board. 로그인·레이아웃은 YCLB Index와 같다. 기능 화면은 assets/club.css · club.js. */
   /* ---------- Index 카드 · 배지 · HOST 기록 · 표시 설정 (yclb-index.html과 같은 규칙) ---------- */
@@ -105,10 +105,23 @@
   @media (max-width: 40rem) { .kpi.k4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpi.k4 div:nth-child(3) { border-left: 0; padding-left: 0; } .kpi.k4 div:nth-child(n+3) { border-top: 1px solid var(--line); } .hp-top2 { grid-template-columns: 1fr; } }
   .hr .t small { display: block; font-weight: 400; font-size: .76rem; color: var(--text-2); margin-top: .1rem; }
   /* ---------- MY PAGE ---------- */
-  .my-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: end; border-bottom: 2px solid var(--text); padding-bottom: 1rem; }
-  .my-top h2 { margin: 0; font-size: 2rem; line-height: 1.2; letter-spacing: -.03em; overflow-wrap: anywhere; }
-  .my-top .sub { font-size: .86rem; color: var(--text-2); margin-top: .35rem; }
-  .my-top .acts { display: flex; gap: .5rem; flex-wrap: wrap; }
+  /* 프로필 카드: 제목 아래 첫 칸. 줄 대신 상자로 구분한다. */
+  .my-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1.1rem 1.3rem; align-items: center; border: 1px solid var(--line-strong); background: var(--surface); border-radius: 4px; padding: 1.4rem 1.5rem; }
+  .pf-av { width: 4.2rem; height: 4.2rem; display: grid; place-items: center; background: var(--accent-solid, #C62A2D); color: #fff; font-size: 1.7rem; font-weight: 800; border-radius: 4px; }
+  .my-top h2 { margin: 0; font-size: 1.9rem; line-height: 1.2; letter-spacing: -.03em; overflow-wrap: anywhere; }
+  .my-top .sub { font-size: .86rem; color: var(--text-2); margin-top: .3rem; }
+  .pf-nk { font-size: .78rem; color: var(--text-3); margin-top: .2rem; }
+  .pf-nk b { color: var(--text-2); font-weight: 700; }
+  .pf-tags { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .6rem; }
+  .pf-tags span { font-size: .72rem; font-weight: 700; color: var(--text-2); border: 1px solid var(--line-strong); border-radius: 99px; padding: .12rem .6rem; }
+  .my-top .acts { display: flex; gap: .5rem; flex-wrap: wrap; align-self: end; }
+  @media (max-width: 48rem) {
+    .my-top { grid-template-columns: auto minmax(0, 1fr); padding: 1.15rem 1.1rem; }
+    .pf-av { width: 3.2rem; height: 3.2rem; font-size: 1.3rem; align-self: start; }
+    .my-top h2 { font-size: 1.5rem; }
+    .my-top .acts { grid-column: 1 / -1; }
+    .my-top .acts button { flex: 1; }
+  }
   .my-flash { margin-top: .8rem; padding: .55rem .8rem; border: 1px solid rgba(140,176,143,.55); background: rgba(140,176,143,.12); color: #CFE3D0; font-size: .8rem; border-radius: 2px; }
   .my-flash[hidden] { display: none; }
   .my-sec { margin-top: 2rem; min-width: 0; }
@@ -144,16 +157,16 @@
   .wants label { display: inline-flex; align-items: center; gap: .3rem; font-size: .8rem; color: var(--text); font-weight: 400; cursor: pointer; }
   .wants input { width: auto; accent-color: var(--accent-solid); margin: 0; }
   .hint2 { font-size: .7rem; color: var(--text-3); margin-top: .25rem; }
-  @media (max-width: 48rem) { .my-grid, .my-set { grid-template-columns: 1fr; gap: 0; } .my-set { gap: 1rem; } .my-top { grid-template-columns: 1fr; } .my-dl div { grid-template-columns: 6.5rem minmax(0, 1fr); } }
+  @media (max-width: 48rem) { .my-grid, .my-set { grid-template-columns: 1fr; gap: 0; } .my-set { gap: 1rem; } .my-dl div { grid-template-columns: 6.5rem minmax(0, 1fr); } }
   @media (max-width: 40rem) { .my-h { grid-template-columns: 1fr; } }
 </style>
-<link rel="stylesheet" href="assets/club.css?v=20261210f" />
-<link rel="stylesheet" href="assets/site.css?v=20261210f" />
+<link rel="stylesheet" href="assets/club.css?v=20261210g" />
+<link rel="stylesheet" href="assets/site.css?v=20261210g" />
 </head>
 <body data-page="my">
 <div class="admin-bar" id="adminBar" hidden><b>관리자 모드</b><span>Index에서 켠 관리자 모드입니다.</span><span class="sp"></span><button type="button" id="adminExit">나가기</button></div>
 <div class="shell">
-  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261210f"></script>
+  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261210g"></script>
   <header class="masthead">
     <h1 data-edit="my.title">My Page</h1>
   </header>
@@ -186,12 +199,12 @@
   <div class="notice">
     <span data-edit="my.notice.1">내 정보는 본인과 운영진만 수정할 수 있습니다. 이름·휴대폰·이메일 변경, 탈퇴는 운영진에게 요청해 주세요.</span>
   </div>
-  <footer class="foot"></footer><script src="assets/shell.js?v=20261210f"></script>
+  <footer class="foot"></footer><script src="assets/shell.js?v=20261210g"></script>
   <dialog class="vf" id="verifyDlg" aria-label="회원 인증 화면"></dialog>
   <dialog class="pf" id="formDlg"></dialog>
 </div>
 <div class="dock" aria-hidden="true"><span>SEOUL YOUTH CLUB</span></div>
-<script src="assets/site.js?v=20261210f"></script>
-<script src="assets/club.js?v=20261210f"></script>
+<script src="assets/site.js?v=20261210g"></script>
+<script src="assets/club.js?v=20261210g"></script>
 </body>
 </html>
