@@ -1610,11 +1610,16 @@ function hostAttend_(hs, log) {
  *   이름 칸 색  초록 = 참석 확정 · 노랑 = 확인 중 · 주황/빨강 = 불참
  *   회비·이체확인·입금 칸에 O/○/V/완료 등 표시가 있으면 참석
  *   그 밖은 '신청'(참석으로 세지 않는다). 타임스탬프 없이 손으로 적은 줄은 '수기'(세지 않고 표시만).
- * 사람 연결: 휴대폰 번호가 같을 때만 자동(Index·가입 명단과 같은 사람 id). 이름만으론 연결하지 않는다.
+ * 사람 연결: 휴대폰 번호가 같을 때 자동(Index·가입 명단과 같은 사람 id). 번호 칸이 비었으면
+ *   인스타그램 아이디가 Index 회원 한 명과 정확히 같을 때만. 이름만으론 연결하지 않는다.
+ * 기록 인정: ATT_COUNT 형태(네트워킹·인사이트·유스미식회)만. 카톡 확인·소모임은 세지 않는다.
  * 번호는 이 비공개 시트 밖으로 나가지 않는다. attendance 탭에도 번호 대신 사람 id와 뒷자리만 쓴다.
  * ================================================================== */
 
 var ATT_KINDS = ['네트워킹', '인사이트', '유스미식회', '모임'];
+/* 참석 기록으로 인정하는 형태. 신청서(구글폼·사이트)로 받고 전화번호 등으로 본인이 확인되는 행사만.
+   소모임('모임')은 카톡 댓글로 이름만 받아 확인할 수 없으므로 기록하지 않는다(My Page에도 항목 없음). */
+var ATT_COUNT = ['네트워킹', '인사이트', '유스미식회'];
 var ATT_HEADERS = ['행사일', '행사명', '형태', '이름', '사람ID', '뒷자리', '상태', '근거', '출처 시트', '가져온 시각'];
 
 function attDb_() {
@@ -1667,6 +1672,10 @@ function buildAttendance() {
   if (last < 2) return { rows: 0 };
   var list = src.getRange(2, 1, last - 1, 7).getDisplayValues();
   var out = [], now = new Date(), report = [];
+  /* 인스타 아이디 → Index 회원(한 명만 쓰는 아이디만) */
+  var igOne = {}, igDup = {};
+  indexPeople_().forEach(function (p) { var k = String(p.ig || '').toLowerCase(); if (!k) return; if (igOne[k] && igOne[k] !== p.id) igDup[k] = 1; igOne[k] = p.id; });
+  Object.keys(igDup).forEach(function (k) { delete igOne[k]; });
   list.forEach(function (s, i) {
     var title = s[1], kind = s[2], inc = String(s[3]).trim().toUpperCase(), id = s[4];
     if (!id || inc === 'N') { report.push([s[5], inc === 'N' ? '제외' : '']); return; }
@@ -1679,6 +1688,7 @@ function buildAttendance() {
       var cName = colOf_(head, ['성함', '이름', 'fullname', 'name']);
       var cPhone = colOf_(head, ['전화번호', '연락처', '휴대폰', 'phone']);
       var cTs = colOf_(head, ['timestamp', '타임스탬프']);
+      var cIg = colOf_(head, ['인스타', 'instagram']);
       if (cName < 0) { report.push([s[5], '이름 칸을 못 찾음']); return; }
       var payCols = [];
       head.forEach(function (h, c) {
@@ -1701,8 +1711,9 @@ function buildAttendance() {
         else if (col === 'yellow') { st = '확인중'; why = '색(노랑)'; }
         else if (!ts) { st = '수기'; why = '타임스탬프 없음'; }
         else { st = '신청'; why = ''; }
-        var d = cPhone >= 0 ? phoneDigits_(vals[r][cPhone]) : '';
-        rows.push([name, d ? personId_(d) : '', d ? d.slice(-4) : '', st, why]);
+        var d = cPhone >= 0 ? phoneDigits_(vals[r][cPhone]) : '', pid = d ? personId_(d) : '';
+        if (!pid && cIg >= 0) { var ig = igId_(vals[r][cIg]).toLowerCase(); if (ig && igOne[ig]) { pid = igOne[ig]; why = (why ? why + ' · ' : '') + '인스타 일치'; } }
+        rows.push([name, pid, d ? d.slice(-4) : '', st, why]);
       }
       if (!date) date = guessDate_(title, s[0]) || maxTs || s[0];
       if (!s[5]) src.getRange(i + 2, 6).setValue(date);
@@ -1743,7 +1754,7 @@ function attRecords_() {
   var sh = db ? db.getSheetByName('attendance') : null;
   var recs = {}, seen = {}, names = {};
   var add = function (id, d, t, k, src, name) {
-    if (!id || !d) return;
+    if (!id || !d || ATT_COUNT.indexOf(k) < 0) return;
     var key = id + '|' + d;
     if (seen[key]) return; seen[key] = 1;
     (recs[id] = recs[id] || []).push({ d: d, t: t, k: k, s: src });
@@ -1754,7 +1765,6 @@ function attRecords_() {
       if (r[6] === '참석') add(r[4], String(r[0]).slice(0, 10), r[1], r[2], 'form', r[3]);
     });
   }
-  kakaoRows_().forEach(function (x) { if (x.id && x.id !== 'none') add(x.id, x.d, x.t, x.k, 'kakao', ''); });
   try { siteAttendance_(add); } catch (err) { /* 신청 시트를 못 읽어도 나머지 기록은 그대로 */ }
   Object.keys(recs).forEach(function (id) { recs[id].sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; }); });
   return { recs: recs, names: names };
@@ -1766,6 +1776,7 @@ function attRecords_() {
    사람 연결: 이름 + 휴대폰 뒷자리가 Index 회원 한 명과만 맞을 때(동명이인·같은 뒷자리가 겹치면 연결하지 않는다). */
 function siteKind_(ev) {
   if (/미식/.test(ev.title || '')) return '유스미식회';
+  if (/인사이트|insight/i.test(ev.title || '')) return '인사이트';
   if (ev.type === 'event') return '네트워킹';
   return '모임';
 }
@@ -1863,9 +1874,8 @@ function attAdmin_() {
   var A = attRecords_();
   var st = attStats_(), people = indexPeople_();
   var idx = {}; people.forEach(function (p) { idx[p.id] = p; });
-  var queue = kakaoRows_().filter(function (x) { return !x.id; }).map(function (x) {
-    return { row: x.row, d: x.d, t: x.t, name: x.name };
-  });
+  /* 카톡 확인은 기록으로 세지 않기로 해(2026-12) 연결 대기 목록도 내리지 않는다. */
+  var queue = [];
   var outside = Object.keys(A.recs).filter(function (id) { return !idx[id]; }).map(function (id) {
     var p = st.per[id] || {}; return { id: id, name: A.names[id] || '', total: p.total || 0, last: p.last || '' };
   }).filter(function (x) { return x.total >= 2; }).sort(function (a, b) { return b.total - a.total || (a.last < b.last ? 1 : -1); });

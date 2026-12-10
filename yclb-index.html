@@ -13,7 +13,7 @@
 <!-- Pretendard (SIL OFL 1.1). 한글·라틴을 한 글꼴로 그려 윈도우·맥·모바일에서 같은 모양으로 보인다. 필요한 글자 묶음만 받는다. -->
 <style>@view-transition{navigation:auto}@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}</style>
 <link rel="stylesheet" href="assets/pretendard/pretendardvariable-dynamic-subset.css" />
-<link rel="stylesheet" href="assets/base.css?v=20261210d" />
+<link rel="stylesheet" href="assets/base.css?v=20261210e" />
 <style>
   /* YCLB Index. 본인 확인 → 산업 분포 → 검색·필터 → 회원 카드. 데이터는 Apps Script가 확인한 사람에게만 내려준다. */
   .meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 1rem; margin-top: 1.1rem; font-size: .8rem; color: var(--text-3); font-variant-numeric: tabular-nums; }
@@ -253,13 +253,13 @@
   .my-link:hover { color: var(--accent); border-color: var(--accent); }
   .notice a { color: inherit; }
 </style>
-<link rel="stylesheet" href="assets/club.css?v=20261210d" />
-<link rel="stylesheet" href="assets/site.css?v=20261210d" />
+<link rel="stylesheet" href="assets/club.css?v=20261210e" />
+<link rel="stylesheet" href="assets/site.css?v=20261210e" />
 </head>
 <body>
 <div class="admin-bar" id="adminBar" hidden><b>관리자 모드</b><span id="adminMsg">카드의 체크 칸을 누르면 바로 저장됩니다.</span><span class="sp"></span><button type="button" id="adminSort" aria-pressed="false">참여 많은 순</button><button type="button" id="adminExit">나가기</button></div>
 <div class="shell">
-  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261210d"></script>
+  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261210e"></script>
   <header class="masthead">
     <h1 data-edit="index.title">YCLB Index</h1>
   </header>
@@ -322,12 +322,12 @@
     <span data-edit="index.notice.1">이 명부는 참여와 공개에 동의한 회원에게만 접근이 허용됩니다. 외부 공유는 자제 부탁드리겠습니다.</span>
     <span data-edit="index.notice.2">내 정보 수정은 <a href="my">My Page</a>에서 할 수 있습니다. 삭제는 운영진에게 요청해 주세요.</span>
   </div>
-  <footer class="foot" data-admin="button"></footer><script src="assets/shell.js?v=20261210d"></script>
+  <footer class="foot" data-admin="button"></footer><script src="assets/shell.js?v=20261210e"></script>
 <dialog class="pf" id="formDlg"></dialog>
 <dialog class="pw" id="pwDlg"><form method="dialog" id="pwForm"><h2>관리자 접속</h2><label for="pw" style="font-size:.74rem;color:var(--text-2)">비밀번호</label><input class="search" id="pw" type="password" autocomplete="off"><div class="err" id="pwErr" role="status"></div><div class="acts"><button type="button" class="btn ghost" id="pwCancel">취소</button><button type="submit" class="btn">접속</button></div></form></dialog>
 </div>
 <div class="dock" aria-hidden="true"><span>SEOUL YOUTH CLUB</span></div>
-<script src="assets/site.js?v=20261210d"></script>
+<script src="assets/site.js?v=20261210e"></script>
 <script>
 "use strict";
 /* ------------------------------------------------------------------ *
@@ -384,7 +384,7 @@ function admStats(id) {
 }
 function since12() { const d = new Date(); d.setFullYear(d.getFullYear() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
 function histRows(id) {
-  const a = ((ATT && ATT.recs && ATT.recs[id]) || []).map(r => ({ d: r.d, t: r.t, k: r.k + (r.s === "kakao" ? " · 카톡" : "") }));
+  const a = ((ATT && ATT.recs && ATT.recs[id]) || []).map(r => ({ d: r.d, t: r.t, k: r.k }));
   const h = ((HADMIN && HADMIN.recs && HADMIN.recs[id]) || []).map(r => ({ d: r.d, t: r.t, k: "HOST" }));
   const all = a.concat(h).sort((x, y) => x.d < y.d ? 1 : x.d > y.d ? -1 : 0);
   return all.length ? all.map(r => `<div><span class="d">${r.d.replace(/-/g, ".")}</span><span>${esc(r.t)}</span><span class="kk">${esc(r.k)}</span></div>`).join("") : "<div>기록 없음</div>";
@@ -728,23 +728,11 @@ function renderAttAdmin() {
   const at = ATT.builtAt ? new Date(ATT.builtAt) : null;
   const atTxt = at && !isNaN(at) ? `${at.getMonth() + 1}.${at.getDate()} ${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}` : "아직 없음";
   const people = Object.keys(ATT.per || {}).length, core = Object.values(ATT.per || {}).filter(p => p.core).length;
-  const roster = ATT.roster || [];
-  const sugg = name => {
-    const n = String(name).replace(/\(.*$/, "").replace(/\s+/g, "");
-    if (n.length < 2) return [];
-    return roster.filter(r => r.name.replace(/\s+/g, "") === n || (n.length >= 2 && r.name.replace(/\s+/g, "").endsWith(n))).slice(0, 4);
-  };
-  const q = ATT.queue || [];
-  const qRow = x => `<div class="q3" data-row="${x.row}"><div><b>${esc(x.name)}</b> <span class="w">${x.d.replace(/-/g, ".")} · ${esc(x.t)}</span></div>
-    <div class="ctl">${sugg(x.name).map(r => `<button type="button" class="sug" data-pick="${r.id}">${esc(r.name)}${r.org ? ` · ${esc(r.org)}` : ""}</button>`).join("")}
-      <input list="rosterList" placeholder="회원 이름으로 찾기" aria-label="Index 회원 찾기"><button type="button" data-save>연결</button><button type="button" data-pick="none">Index 회원 아님</button></div></div>`;
   const out = ATT.outside || [];
   box.innerHTML = `<h2>참석 DB</h2>
-    <div class="sum">기록된 사람 ${people}명 · CORE 조건 충족 ${core}명 · 카톡 확인 대기 ${q.length}건 · 마지막으로 시트를 읽은 시각 ${atTxt}</div>
-    <div class="rule">행사 신청 시트의 이름 칸 색(초록 = 참석, 주황·빨강 = 불참, 노랑 = 확인 중)과 회비 칸의 O 표시로 참석을 셉니다. 휴대폰 번호가 같을 때만 자동으로 같은 사람으로 봅니다. 카톡 공지의 이름은 아래에서 매번 직접 골라 주세요.</div>
+    <div class="sum">기록된 사람 ${people}명 · CORE 조건 충족 ${core}명 · 마지막으로 시트를 읽은 시각 ${atTxt}</div>
+    <div class="rule">네트워킹·인사이트·유스미식회 신청서(구글폼·사이트)만 셉니다. 소모임과 카톡 확인은 본인 확인이 안 돼 세지 않습니다. 신청 시트의 이름 칸 색(초록 = 참석, 주황·빨강 = 불참, 노랑 = 확인 중)과 회비 칸의 O 표시로 참석을 판정하고, 휴대폰 번호(없으면 인스타그램 아이디)가 일치할 때만 같은 사람으로 봅니다. 사이트 신청은 행사가 끝나면 참석으로 보고, 오지 않은 사람은 signups 탭 이름 칸을 빨강으로 칠합니다. 형태는 참석 DB sources 탭에서 고칩니다.</div>
     <button type="button" class="act" id="attRebuild" style="margin-top:.6rem">시트 다시 읽기</button>
-    <datalist id="rosterList">${roster.map(r => `<option value="${esc(r.name)}${r.org ? ` · ${esc(r.org)}` : ""}" data-id="${r.id}"></option>`).join("")}</datalist>
-    ${q.length ? `<div class="ha-list">${q.map(qRow).join("")}</div>` : `<div class="rule">확인할 카톡 참석 기록이 없습니다.</div>`}
     ${out.length ? `<button type="button" class="linkish hp-more" id="attOut">Index 밖 참석자 ${out.length}명 보기 (2회 이상)</button>
       <div class="ha-list" id="attOutList" hidden>${out.map(o => `<div class="q2"><span class="lb">${esc(o.name)}<span class="n">${o.total}회 · 최근 ${o.last.replace(/-/g, ".")}</span></span></div>`).join("")}</div>` : ""}
     ${REFS.length ? `<button type="button" class="linkish hp-more" id="attRef">추천인 집계 ${REFS.length}명 보기</button>
@@ -752,22 +740,6 @@ function renderAttAdmin() {
   const toggle = (btnId, listId) => { const b = document.getElementById(btnId); if (b) b.addEventListener("click", () => { const l = document.getElementById(listId); l.hidden = !l.hidden; }); };
   toggle("attOut", "attOutList"); toggle("attRef", "attRefList");
   const adminKey = store.get(sessionStorage, ADMIN_KEY);
-  const save = (rowEl, id) => {
-    rowEl.querySelectorAll("button").forEach(b => b.disabled = true);
-    call({ op: "kakaoMap", adminKey, row: Number(rowEl.dataset.row), id }).then(res => {
-      if (!res.ok) throw new Error(res.error || "저장하지 못했습니다.");
-      adminMsg("연결했습니다. 숫자는 새로 불러오면 반영됩니다."); rowEl.remove();
-    }).catch(err => { rowEl.querySelectorAll("button").forEach(b => b.disabled = false); adminMsg((err && err.message) || "저장하지 못했습니다."); });
-  };
-  box.querySelectorAll(".q3").forEach(rowEl => {
-    rowEl.querySelectorAll("[data-pick]").forEach(b => b.addEventListener("click", () => save(rowEl, b.dataset.pick)));
-    rowEl.querySelector("[data-save]").addEventListener("click", () => {
-      const v = rowEl.querySelector("input").value.trim();
-      const hit = roster.find(r => `${r.name}${r.org ? ` · ${r.org}` : ""}` === v) || (roster.filter(r => r.name === v).length === 1 ? roster.find(r => r.name === v) : null);
-      if (!hit) { adminMsg("목록에서 회원을 골라 주세요(동명이인은 소속까지)."); return; }
-      save(rowEl, hit.id);
-    });
-  });
   const rb = document.getElementById("attRebuild");
   rb.addEventListener("click", () => {
     rb.disabled = true; rb.textContent = "읽는 중… (1~2분)";

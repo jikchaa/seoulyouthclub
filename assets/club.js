@@ -343,22 +343,22 @@ function hostBlock() {
   const k = hostKpi(list), w = MY.host.with, more = list.length > HP_SHOW;
   return `<section class="my-sec" aria-label="나의 HOST 기록"><div class="my-h"><div><div class="sec-k">MY HOST RECORD</div><h2>${k.first.slice(0, 7).replace("-", ".")} 첫 HOST</h2></div>
       <button type="button" class="red-btn" id="hpPropose">새 모임 제안하기</button></div>
-    <div class="kpi k4"><div><b>${k.past}</b><span>HOST한 모임</span></div><div><b>${w ? w.total : "—"}</b><span>함께한 회원${w ? ` (중복 제외 ${w.uniq})` : ""}</span></div><div><b>${k.up}</b><span>예정된 모임</span></div><div><b>${k.months}개월</b><span>HOST 활동 기간</span></div></div>
+    <div class="kpi${w && w.total ? " k4" : ""}"><div><b>${k.past}</b><span>HOST한 모임</span></div>${w && w.total ? `<div><b>${w.total}</b><span>함께한 회원 (중복 제외 ${w.uniq})</span></div>` : ""}<div><b>${k.up}</b><span>예정된 모임</span></div><div><b>${k.months}개월</b><span>HOST 활동 기간</span></div></div>
     <div>${hostRows(more && !HP_ALL ? list.slice(0, HP_SHOW) : list)}</div>
     ${more ? `<button type="button" class="linkish hp-more" id="hpMore">${HP_ALL ? "접기" : `전체 ${list.length}개 보기`}</button>` : ""}
-    <div class="hp-note">HOST 기록은 Notion Host Tracker, 참석 인원은 참석 DB(신청 시트·카톡 확인) 기준입니다. 확인되지 않은 모임은 비워 둡니다. 본인과 운영진만 볼 수 있습니다.</div></section>`;
+    <div class="hp-note">HOST 기록은 Notion Host Tracker 기준입니다. 참석 인원은 신청서로 본인이 확인된 행사에만 표시되고, 소모임은 비워 둡니다. 본인과 운영진만 볼 수 있습니다.</div></section>`;
 }
 /* ---------- 내 참석 기록 (본인만) ---------- */
 const AT_SHOW = 8;
 let AT_ALL = false;
-const AT_SRC = { form: "신청서", kakao: "카톡 확인", site: "사이트 신청" };
+const AT_SRC = { form: "신청서", site: "사이트 신청" };
 const cleanTitle = t => String(t || "").replace(/^\s*(RSVP\s*-\s*)?(\d{8}\s*-\s*)?/i, "").replace(/\s*(참석\s*)?(신청\s*(서|페이지)|참석자\s*리스트|출석부)\s*$/, "").trim() || String(t || "");
 function attBlock() {
   const A = MY.att;
   if (!A) return "";
   const list = A.list || [], t = today(), y1 = (() => { const d = new Date(); d.setFullYear(d.getFullYear() - 1); return d.toISOString().slice(0, 10); })();
   const since = A.from ? `${A.from.slice(0, 4)}년 ${Number(A.from.slice(5, 7))}월` : "";
-  const note = `<div class="hp-note" data-edit="my.att.note">운영진이 참석을 확인한 행사만 기록됩니다${since ? `(${since} 행사부터)` : ""}. 앞으로 사이트에서 신청한 행사는 행사가 끝나면 자동으로 쌓입니다. 빠진 기록이 있으면 운영진에게 알려 주세요. 본인과 운영진만 볼 수 있습니다.</div>`;
+  const note = `<div class="hp-note" data-edit="my.att.note">신청서로 받은 네트워킹·인사이트·유스미식회 중 전화번호 등으로 본인이 확인된 참석만 기록됩니다${since ? `(${since} 행사부터)` : ""}. 소모임은 이름만으로 신청을 받아 확인할 수 없어 기록하지 않습니다. 빠진 기록이 있으면 운영진에게 알려 주세요. 본인과 운영진만 볼 수 있습니다.</div>`;
   if (!list.length) return `<section class="my-sec" aria-label="내 참석 기록"><div class="my-k" data-edit="my.k.att">내 참석 기록</div><div class="bd-empty">아직 확인된 참석 기록이 없습니다.</div>${note}</section>`;
   const n12 = list.filter(r => r.d >= y1 && r.d <= t).length, first = list[list.length - 1].d, more = list.length > AT_SHOW;
   const rows = (more && !AT_ALL ? list.slice(0, AT_SHOW) : list).map(r => {
