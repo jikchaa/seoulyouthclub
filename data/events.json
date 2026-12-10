@@ -549,7 +549,9 @@
       "fee": "1인 200,000원 (디너 코스와 음료 페어링 3잔 포함, 유스클럽 대상 30,000원 할인 적용)",
       "desc": "크리스마스 스페셜 디너 코스\n\n• 전채 3종 (단새우 타르트, 소흥주 아귀간, 아보카도 두부컵)\n• 동파육 만두\n• 제철 버무림\n• 발효콩 전복찜\n• 트리 부용\n• 삼계 스프\n• 갈비살 스테이크\n• 식사 (짬뽕, 짜장, X.O. 볶음밥 중 택 1)\n• 특별 디저트: 평안과 (황지오 파티시에)\n• 음료 페어링 3잔",
       "status": "auto",
-      "taken": 0
+      "taken": 0,
+      "formUrl": "https://docs.google.com/forms/d/e/1FAIpQLSfXX00EoTkrLC9XlSK-zidIVumVh_NT96kW5LVJdzSf5EaQ0w/viewform",
+      "note": "신청자 중 추첨으로 참석자를 선정합니다. 참가비는 선정 안내를 받은 뒤 납부해 주세요."
     },
     {
       "id": "adieu-pika-cheongdam-1227",
