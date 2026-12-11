@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex, nofollow" />
-<title>관리자 · YOUTH CLUB SEOUL</title>
+<title>관리자 · SEOUL YOUTH CLUB</title>
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png" />
 <link rel="icon" type="image/png" sizes="512x512" href="assets/icon.png" />
 <link rel="apple-touch-icon" href="assets/icon-180.png" />
@@ -288,13 +288,19 @@
   .hub-hr { display: flex; gap: .8rem; padding: .3rem 0; font-size: .8rem; border-top: 1px dashed var(--line); }
   .hub-hr .d { color: var(--text-3); font-variant-numeric: tabular-nums; min-width: 8.5rem; }
   .hub-hr.up .d { color: var(--brass); }
+  .hub-bars { display: grid; gap: .45rem; margin-top: .8rem; }
+  .hub-bar { display: grid; grid-template-columns: 11rem minmax(0, 1fr) 7.5rem; gap: .8rem; align-items: center; font-size: .82rem; }
+  .hub-bar i { display: block; height: 8px; background: var(--line, #ddd); border-radius: 99px; overflow: hidden; }
+  .hub-bar b { display: block; height: 100%; background: currentColor; opacity: .75; }
+  .hub-bar em { font-style: normal; font-variant-numeric: tabular-nums; text-align: right; }
+  @media (max-width: 40rem) { .hub-bar { grid-template-columns: 1fr 5.5rem; } .hub-bar i { grid-column: 1 / -1; grid-row: 2; } }
 </style>
-<link rel="stylesheet" href="assets/site.css?v=20261210g" />
+<link rel="stylesheet" href="assets/site.css?v=20261211a" />
 </head>
 <body>
 
 <div class="gate" id="gate">
-  <img src="assets/logo.png" alt="YOUTH CLUB SEOUL" />
+  <img src="assets/logo.png" alt="SEOUL YOUTH CLUB" />
   <h1>관리자 페이지</h1>
   <p>관리자 비밀번호 하나로 이벤트·공지, 페이지 켜기/끄기와 문구, 회원 기록을 모두 관리합니다. 이 주소는 오픈챗에 공유하지 마세요.</p>
   <form id="gateForm">
@@ -307,7 +313,7 @@
 <div class="shell" id="app" hidden>
   <header class="top">
     <div class="brand">
-      <img src="assets/logo.png" alt="YOUTH CLUB SEOUL" />
+      <img src="assets/logo.png" alt="SEOUL YOUTH CLUB" />
       <span class="sep"></span>
       <span class="role">Admin</span>
     </div>
@@ -1475,6 +1481,6 @@
   else document.getElementById("gateInput").focus();
 })();
 </script>
-<script src="assets/admin-hub.js?v=20261210g"></script>
+<script src="assets/admin-hub.js?v=20261211a"></script>
 </body>
 </html>

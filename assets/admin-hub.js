@@ -82,12 +82,34 @@ function recRows(list) {
 }
 function rec() {
   const box = $("hubRec");
-  box.innerHTML = `<div class="hub-sec" id="hrHost"><h2>HOST 이름 연결</h2><div class="hub-state">불러오는 중…</div></div><div class="hub-sec" id="hrAtt"><h2>참석 DB</h2><div class="hub-state">불러오는 중…</div></div>
+  box.innerHTML = `<div class="hub-sec" id="hrQ"><h2>명부 품질</h2><div class="hub-state">불러오는 중…</div></div><div class="hub-sec" id="hrHost"><h2>HOST 이름 연결</h2><div class="hub-state">불러오는 중…</div></div><div class="hub-sec" id="hrAtt"><h2>참석 DB</h2><div class="hub-state">불러오는 중…</div></div>
     <p class="hub-rule">카드마다 HOST·INSIGHT 표시와 참여 횟수는 <a href="yclb-index">Index를 관리자로 보기</a>에서 바로 체크합니다.</p>`;
   call({ op: "data" }).then(res => {
     if (!res || !res.ok) throw new Error((res && res.error) || "불러오지 못했습니다.");
+    quality((res.data && res.data.members) || [], res.att || null);
     host(res.hostAdmin || null); att(res.att || null, res.refs || []);
   }).catch(err => { box.querySelectorAll(".hub-state").forEach(x => { x.textContent = err.message; }); });
+}
+/* 명부 품질: Index 회원 카드의 항목별 채움 비율. 마이 페이지 '프로필 완성도'와 같은 8개 항목. */
+function quality(ms, ATT) {
+  const box = $("hrQ"), n = ms.length;
+  if (!n) { box.innerHTML = `<h2>명부 품질</h2><p class="hub-sum">명부 데이터가 없습니다.</p>`; return; }
+  const real = v => v && v !== "기타";   // 서버는 빈 산업·직무를 '기타'로 채운다
+  const F = [["소속", m => m.org], ["부서 · 직책", m => m.dept || m.title], ["산업 · 직무", m => real(m.ind) && real(m.job)], ["근무지", m => m.work],
+    ["인스타그램 또는 LinkedIn", m => m.ig || m.li], ["찾는 연결", m => (m.want || []).length], ["도움 줄 수 있는 영역", m => m.give], ["연락 가능 상태", m => (m.open || []).length]];
+  const pc = k => Math.round(k / n * 100), pct = k => k && pc(k) < 1 ? "<1" : pc(k);
+  const rows = F.map(([l, f]) => { const k = ms.filter(f).length; return [l, k, pc(k)]; });
+  const full = ms.filter(m => F.every(([, f]) => f(m))).length;
+  let ev = "";
+  if (ATT && ATT.on && ATT.recs) {
+    const t = new Date().toISOString().slice(0, 10), y = new Date(); y.setFullYear(y.getFullYear() - 1); const y1 = y.toISOString().slice(0, 10);
+    const k = ms.filter(m => (ATT.recs[m.id] || []).some(r => r.k === "네트워킹" && r.d >= y1 && r.d <= t)).length;
+    ev = `<div class="hub-bar"><span>최근 12개월 행사 참여</span><i><b style="width:${pc(k)}%"></b></i><em>${pct(k)}% · ${k}명</em></div>`;
+  }
+  box.innerHTML = `<h2>명부 품질</h2>
+    <p class="hub-sum">Index 회원 ${n}명 · 8개 항목 모두 채운 회원 ${full}명 (${pct(full)}%)</p>
+    <p class="hub-rule">마이 페이지 '프로필 완성도'와 같은 기준입니다. 낮은 항목부터 공지·모임에서 채워 달라고 안내하면 검색·필터 품질이 올라갑니다. 행사는 참석 DB 형태 '네트워킹'(게더링·신년회·송년회 포함) 기준입니다. 이 숫자는 관리자에게만 보입니다.</p>
+    <div class="hub-bars">${rows.sort((a, b) => a[2] - b[2]).map(([l, k, p]) => `<div class="hub-bar"><span>${esc(l)}</span><i><b style="width:${p}%"></b></i><em>${pct(k)}% · ${k}명</em></div>`).join("")}${ev}</div>`;
 }
 function host(A) {
   const box = $("hrHost");

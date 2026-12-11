@@ -350,25 +350,35 @@ function hostBlock() {
 }
 /* ---------- 내 참석 기록 (본인만) ---------- */
 const AT_SHOW = 8;
-let AT_ALL = false;
+let AT_ALL = false, AT_ALL2 = false;
 const AT_SRC = { form: "신청서", site: "사이트 신청" };
 const cleanTitle = t => String(t || "").replace(/^\s*(RSVP\s*-\s*)?(\d{8}\s*-\s*)?/i, "").replace(/\s*(참석\s*)?(신청\s*(서|페이지)|참석자\s*리스트|출석부)\s*$/, "").trim() || String(t || "");
+/* 참석 기록: 행사(게더링·네트워킹·신년회·송년회처럼 신청서로 받는 공식 행사, 데이터에서 형태 '네트워킹')와
+   모임(인사이트·유스미식회)을 나눠 보인다. 회원 자격 안내는 행사 기준이다. */
+const EV_KIND = "네트워킹";
+const kindLabel = k => k === EV_KIND ? "행사" : k;
 function attBlock() {
   const A = MY.att;
   if (!A) return "";
   const list = A.list || [], t = today(), y1 = (() => { const d = new Date(); d.setFullYear(d.getFullYear() - 1); return d.toISOString().slice(0, 10); })();
+  const evs = list.filter(r => r.k === EV_KIND), meets = list.filter(r => r.k !== EV_KIND);
+  const ev12 = evs.filter(r => r.d >= y1 && r.d <= t), last = evs[0];
   const since = A.from ? `${A.from.slice(0, 4)}년 ${Number(A.from.slice(5, 7))}월` : "";
-  const note = `<div class="hp-note" data-edit="my.att.note">신청서로 받은 네트워킹·인사이트·유스미식회 중 전화번호 등으로 본인이 확인된 참석만 기록됩니다${since ? `(${since} 행사부터)` : ""}. 소모임은 이름만으로 신청을 받아 확인할 수 없어 기록하지 않습니다. 빠진 기록이 있으면 운영진에게 알려 주세요. 본인과 운영진만 볼 수 있습니다.</div>`;
-  if (!list.length) return `<section class="my-sec" aria-label="내 참석 기록"><div class="my-k" data-edit="my.k.att">내 참석 기록</div><div class="bd-empty">아직 확인된 참석 기록이 없습니다.</div>${note}</section>`;
-  const n12 = list.filter(r => r.d >= y1 && r.d <= t).length, first = list[list.length - 1].d, more = list.length > AT_SHOW;
-  const rows = (more && !AT_ALL ? list.slice(0, AT_SHOW) : list).map(r => {
+  const guide = `<div class="att-guide${ev12.length ? " ok" : ""}">
+    <p data-edit="my.att.guide">서울 유스클럽은 회원 자격 유지를 위해 연 1회 이상 공식 행사(게더링·네트워킹·신년회·송년회 등) 참여를 권장하고 있습니다.</p>
+    <b>${ev12.length ? `최근 12개월 행사 참여 ${ev12.length}회 · 마지막 ${last.d.replace(/-/g, ".")}` : "최근 12개월 행사 참여 기록이 없습니다."}</b>
+    ${ev12.length ? "" : `<a href="./">다가오는 행사 보기 →</a>`}</div>`;
+  const note = `<div class="hp-note" data-edit="my.att.note">신청서로 받은 행사와 인사이트·유스미식회 모임 중 전화번호 등으로 본인이 확인된 참석만 기록됩니다${since ? `(${since}부터)` : ""}. 소모임은 이름만으로 신청을 받아 확인할 수 없어 기록하지 않습니다. 빠진 기록이 있으면 운영진에게 알려 주세요. 본인과 운영진만 볼 수 있습니다.</div>`;
+  const rowsOf = (arr, all) => (arr.length > AT_SHOW && !all ? arr.slice(0, AT_SHOW) : arr).map(r => {
     const wd = WD[new Date(r.d + "T00:00:00").getDay()] || "";
-    return `<div class="hr"><div class="d">${r.d.slice(5).replace("-", ".")}<small>${r.d.slice(0, 4)} · ${wd}</small></div><div class="t">${esc(cleanTitle(r.t))}${r.k ? `<small>${esc(r.k)}</small>` : ""}</div><div class="c">${esc(AT_SRC[r.s] || "")}</div></div>`;
+    return `<div class="hr"><div class="d">${r.d.slice(5).replace("-", ".")}<small>${r.d.slice(0, 4)} · ${wd}</small></div><div class="t">${esc(cleanTitle(r.t))}${r.k ? `<small>${esc(kindLabel(r.k))}</small>` : ""}</div><div class="c">${esc(AT_SRC[r.s] || "")}</div></div>`;
   }).join("");
+  const more = (arr, id, all) => arr.length > AT_SHOW ? `<button type="button" class="linkish hp-more" id="${id}">${all ? "접기" : `전체 ${arr.length}개 보기`}</button>` : "";
   return `<section class="my-sec" aria-label="내 참석 기록"><div class="my-k" data-edit="my.k.att">내 참석 기록</div>
-    <div class="kpi"><div><b>${list.length}</b><span>참석한 행사</span></div><div><b>${n12}</b><span>최근 12개월</span></div><div><b>${first.slice(0, 4)}</b><span>첫 참석 · ${Number(first.slice(5, 7))}월</span></div></div>
-    <div>${rows}</div>
-    ${more ? `<button type="button" class="linkish hp-more" id="atMore">${AT_ALL ? "접기" : `전체 ${list.length}개 보기`}</button>` : ""}
+    <div class="kpi"><div><b>${evs.length}</b><span>참석한 행사</span></div><div><b>${ev12.length}</b><span>최근 12개월 행사</span></div><div><b>${meets.length}</b><span>참여한 모임</span></div></div>
+    ${guide}
+    <div class="my-sub att-h">행사</div>${evs.length ? rowsOf(evs, AT_ALL) + more(evs, "atMore", AT_ALL) : `<div class="bd-empty">아직 확인된 행사 참석 기록이 없습니다.</div>`}
+    ${meets.length ? `<div class="my-sub att-h">모임 · 인사이트 · 유스미식회</div>${rowsOf(meets, AT_ALL2)}${more(meets, "atMore2", AT_ALL2)}` : ""}
     ${note}</section>`;
 }
 function proposeForm() {
@@ -392,7 +402,7 @@ function proposeForm() {
 }
 
 /* ---------- 내 정보 수정 ---------- */
-function profileForm() {
+function profileForm(focus) {
   const P = MY.profile || {}, O = MY.options || {};
   const dl = (id, arr) => `<datalist id="${id}">${(arr || []).map(x => `<option value="${esc(x)}">`).join("")}</datalist>`;
   const wantOpts = (O.want || []).slice(0, 24), cur = new Set(P.want || []);
@@ -413,6 +423,9 @@ function profileForm() {
     <div class="fld"><label for="pf-give">도움 줄 수 있는 영역</label><textarea id="pf-give" maxlength="500">${esc(P.give)}</textarea></div>
     <div class="pf-acts"><span class="msg2"></span><button type="button" class="ghost-btn" data-close>취소</button><button type="submit" class="red-btn">저장</button></div>`, f => {
     const val = id => f.querySelector("#pf-" + id).value.trim();
+    /* 프로필 완성도에서 항목을 눌러 열었으면 그 칸으로 바로 간다. */
+    const fe = focus && f.querySelector("#pf-" + focus);
+    if (fe) setTimeout(() => { fe.scrollIntoView({ block: "center" }); fe.focus(); }, 60);
     f.addEventListener("submit", e => {
       e.preventDefault();
       const want = [...f.querySelectorAll(".wants input:checked")].map(x => x.value)
@@ -427,16 +440,38 @@ function profileForm() {
         MY = Object.assign({}, MY, { profile: res.profile || MY.profile, card: res.card || MY.card, mine: res.mine || MY.mine });
         if (MY.me && res.card) MY.me = Object.assign({}, MY.me, { org: res.card.org || "" });
         ME = MY.me;
-        store.del(localStorage, INDEX_SNAP);   // Index는 다음에 열 때 새 명부로
+        patchIndexSnap(res.card);   // Index를 열면 고친 카드가 바로 보이게
         fdlg.close(); SHOWN = ""; renderMy(); persist(); myFlash("저장했습니다. Index 명부에 반영되었습니다.");
       }).catch(err => { fmsg(f, err.message); btn.disabled = false; });
     });
   });
 }
+/* Index가 먼저 그리는 저장본(명부) 안의 내 카드만 새 카드로 바꾼다. 못 바꾸면 저장본을 지워 Index가 새로 받게 한다. */
+function patchIndexSnap(card) {
+  try {
+    const sn = JSON.parse(localStorage.getItem(INDEX_SNAP) || "null"), ms = sn && sn.data && sn.data.members;
+    const i = card && ms ? ms.findIndex(m => m.id === card.id) : -1;
+    if (i < 0) { store.del(localStorage, INDEX_SNAP); return; }
+    ms[i] = card; localStorage.setItem(INDEX_SNAP, JSON.stringify(sn));
+  } catch (_) { store.del(localStorage, INDEX_SNAP); }
+}
 let FLASH = "";
 function myFlash(s) { FLASH = s; const el = $("myFlash"); if (el) { el.textContent = s; el.hidden = !s; } }
 
 /* ---------- 화면 ---------- */
+/* 프로필 완성도: 명부 검색·필터에 쓰이는 항목만 센다(로그인용 이름·휴대폰·이메일, 나만 보이는 거주지는 빼고). */
+function fillItems(P, c) {
+  return [["소속", "org", P.org], ["부서 · 직책", "dept", P.dept || P.title], ["산업 · 직무", "ind", P.ind && P.job], ["근무지", "work", P.work],
+    ["인스타그램 또는 LinkedIn", "ig", P.ig || P.li], ["찾는 연결", "want", (P.want || []).length], ["도움 줄 수 있는 영역", "give", P.give],
+    ["연락 가능 상태", "open", (c.open || []).length]];
+}
+function fillBox(P, c) {
+  const items = fillItems(P, c), miss = items.filter(x => !x[2]), done = items.length - miss.length, pct = Math.round(done / items.length * 100);
+  return `<div class="fill"><div class="fill-top"><b>${done}</b> / ${items.length} 항목<span>${pct}%</span></div><div class="fill-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+    ${miss.length ? `<div class="fill-miss">${miss.map(x => `<button type="button" data-fill="${x[1]}">+ ${esc(x[0])}</button>`).join("")}</div>
+      <div class="my-fine" data-edit="my.fill.hint">채운 정보는 Index 명부의 검색·필터에 그대로 쓰여, 나를 찾는 회원이 늘어납니다. 항목을 누르면 바로 채울 수 있습니다.</div>`
+    : `<div class="my-fine" data-edit="my.fill.done">모두 채웠습니다. 소속이나 직무가 바뀌면 [내 정보 수정]에서 고쳐 주세요.</div>`}</div>`;
+}
 function renderMy() {
   const R = MY || {}, c = R.card || {}, P = R.profile || {}, mine = R.mine || { loc: "work", hasHome: false };
   const own = ownBadges(Object.assign({}, R.badges || {}, { perk: !!R.perk }));
@@ -451,22 +486,19 @@ function renderMy() {
     return `<a class="bp bp-link" href="board#post-${encodeURIComponent(p.id)}"><span class="kd ${p.kind}">${p.kind}</span><div><span class="tt">${esc(p.title)}</span><div class="mt">${p.a === ME.id ? "내 글" : `${esc(p.n)}의 글에 ${p.kind === "OFFER" ? "신청" : "답변"}`} · ${ago(p.ts)}</div></div><span class="ct">${cnt} →</span></a>`;
   };
   $("app").innerHTML = `
-    <section class="my-top" aria-label="내 프로필"><div class="pf-av" aria-hidden="true">${esc(String(ME.name || "").trim().charAt(0))}</div>
-      <div class="pf-who"><h2>${esc(ME.name)}${SEAL}${own[0] ? badgeHtml(own[0]) : ""}</h2>
-        <div class="sub">${esc([c.org || P.org, [c.dept, c.title].filter(Boolean).join(" · ")].filter(Boolean).join(" · "))}</div>
-        ${c.nick || P.nick ? `<div class="pf-nk">카카오톡 <b>${esc(c.nick || P.nick)}</b></div>` : ""}
-        ${c.ind || c.job || c.work ? `<div class="pf-tags">${[c.ind, c.job, c.work].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join("")}</div>` : ""}</div>
-      <div class="acts"><button type="button" class="ghost-btn" id="myVerify">회원 인증 화면</button><button type="button" class="red-btn" id="myEdit">내 정보 수정</button></div></section>
     <div class="my-flash" id="myFlash" role="status"${FLASH ? "" : " hidden"}>${esc(FLASH)}</div>
-    <div class="my-grid">
+    <div class="my-grid my-head">
       <section class="my-sec"><div class="my-k" data-edit="my.k.card">명부에 보이는 내 카드</div>${myCard(c, own)}<a class="my-go" href="yclb-index">Index 명부에서 보기 →</a></section>
-      <section class="my-sec"><div class="my-k" data-edit="my.k.info">내 정보</div>
+      <section class="my-sec"><div class="my-k" data-edit="my.k.fill">프로필 완성도</div>${fillBox(P, c)}
+        <div class="acts"><button type="button" class="red-btn" id="myEdit">내 정보 수정</button><button type="button" class="ghost-btn" id="myVerify">회원 인증 화면</button></div>
+      </section>
+    </div>
+    <section class="my-sec"><div class="my-k" data-edit="my.k.info">내 정보</div>
         <dl class="my-dl">${row("이름", P.name)}${row("이메일", P.email)}${row("휴대폰", P.tail ? "···· " + P.tail : "")}
           ${row("소속", P.org)}${row("부서 · 직책", [P.dept, P.title].filter(Boolean).join(" · "))}${row("산업 · 직무", [P.ind, P.job].filter(Boolean).join(" · "))}
           ${row("근무지", P.work)}${row("거주지 (나만 보임)", P.home)}${row("인스타그램", P.ig ? "@" + P.ig : "")}${row("LinkedIn", P.li)}
           ${row("찾는 연결", (P.want || []).join(" · "))}${row("도움 줄 수 있는 영역", P.give)}</dl>
         <div class="my-fine" data-edit="my.info.fine">이름·휴대폰·이메일은 로그인 확인에 쓰여 직접 바꿀 수 없습니다. 바꾸려면 운영진에게 요청해 주세요.</div></section>
-    </div>
     <section class="my-sec"><div class="my-k" data-edit="my.k.set">명부 표시 설정</div><div class="my-set">
       <fieldset class="my-loc" id="myLoc"><legend>지도 표시</legend>
         ${[["work", "근무지 기준 <span class=\"def\">(기본값)</span>"], ["home", "거주지 기준"], ["both", "근무지와 거주지 둘 다"]].map(([v, l]) => {
@@ -492,10 +524,16 @@ function renderMy() {
       <div class="my-fine">흐리게 보이는 배지는 아직 없는 배지입니다. 명부 카드에는 위 순서로 가장 앞선 배지 하나만 크게 표시되고, 나머지는 이름 아래 작은 태그로 붙습니다.</div></section>`;
 
   $("myVerify").addEventListener("click", openVerify);
-  $("myEdit").addEventListener("click", profileForm);
+  $("myEdit").addEventListener("click", () => profileForm());
+  document.querySelectorAll("[data-fill]").forEach(b => b.addEventListener("click", () => {
+    const k = b.dataset.fill;
+    if (k === "open") { const o = $("myOpen"); if (o) { o.scrollIntoView({ behavior: "smooth", block: "center" }); const f = o.querySelector("button"); if (f) f.focus({ preventScroll: true }); } return; }
+    profileForm(k);
+  }));
   const hp = $("hpPropose"); if (hp) hp.addEventListener("click", proposeForm);
   const hm = $("hpMore"); if (hm) hm.addEventListener("click", () => { HP_ALL = !HP_ALL; renderMy(); });
   const am = $("atMore"); if (am) am.addEventListener("click", () => { AT_ALL = !AT_ALL; renderMy(); });
+  const am2 = $("atMore2"); if (am2) am2.addEventListener("click", () => { AT_ALL2 = !AT_ALL2; renderMy(); });
   /* 지도 표시: 고르고 [확인]을 눌러야 저장. */
   const locIn = [...document.querySelectorAll("#myLoc input")];
   locIn.forEach(r => r.addEventListener("change", () => { $("myLocOk").disabled = r.value === (mine.loc || "work"); $("myLocMsg").textContent = ""; }));
@@ -520,7 +558,7 @@ function renderMy() {
     ok.disabled = true; $("myOpenMsg").textContent = "저장 중입니다…";
     act({ op: "open", tags: tags.filter(t => sel.has(t)) }).then(res => {
       const card = Object.assign({}, MY.card); if (res.open.length) card.open = res.open; else delete card.open;
-      MY = Object.assign({}, MY, { card }); store.del(localStorage, INDEX_SNAP);
+      MY = Object.assign({}, MY, { card }); patchIndexSnap(card);
       SHOWN = ""; renderMy(); persist(); $("myOpenMsg").textContent = res.open.length ? "저장했습니다. 내 카드에 표시됩니다." : "모두 껐습니다. 카드에서 빠집니다.";
     }).catch(err => { $("myOpenMsg").textContent = err.message; ok.disabled = false; });
   });
