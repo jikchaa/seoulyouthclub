@@ -297,7 +297,7 @@
   .hub-q .hv { margin-left: .6rem; font-size: .76rem; color: var(--accent, #C62A2D); text-decoration: none; white-space: nowrap; }
   .hub-own { border: 1px solid var(--line, #333); padding: .6rem .7rem; margin: .6rem 0; }
 </style>
-<link rel="stylesheet" href="assets/site.css?v=20261211e" />
+<link rel="stylesheet" href="assets/site.css?v=20261211f" />
 </head>
 <body>
 
@@ -1477,6 +1477,7 @@
       });
   }
 
+  var lastEp = "";
   document.getElementById("gateForm").addEventListener("submit", function (e) {
     e.preventDefault();
     var input = document.getElementById("gateInput");
@@ -1489,6 +1490,7 @@
       .then(function (c) {
         var ep = c && c.signupEndpoint;
         if (!ep) throw new Error("서버 주소를 불러오지 못했습니다.");
+        lastEp = ep;
         return fetch(ep, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({ action: "index", op: "admin", adminKey: key }) }).then(function (r) { return r.json(); });
       })
@@ -1497,6 +1499,10 @@
         err.textContent = "";
         ssSet(S_ADMIN, key); ssSet(S_ADMIN_AT, String(Date.now()));
         input.value = "";
+        /* 이 기기에 Index 로그인이 있으면 그 계정을 대표로 연결한다(서버가 처음 한 번만 기록: HOST 배지·My Page HOST 기록). */
+        var tok = null; try { tok = localStorage.getItem("yclb-index-token"); } catch (e3) {}
+        if (tok) fetch(lastEp, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "index", op: "my", token: tok, adminKey: key }) }).catch(function () {});
         boot();
       })
       .catch(function (e2) { err.textContent = (e2 && e2.message) || "서버에 연결하지 못했습니다."; });
@@ -1511,6 +1517,6 @@
   else document.getElementById("gateInput").focus();
 })();
 </script>
-<script src="assets/admin-hub.js?v=20261211e"></script>
+<script src="assets/admin-hub.js?v=20261211f"></script>
 </body>
 </html>

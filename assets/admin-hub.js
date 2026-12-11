@@ -129,7 +129,7 @@ function host(A) {
     ${A.err ? `<p class="hub-err">최근 동기화 실패: ${esc(A.err)}</p>` : ""}
     <p class="hub-rule">Notion Host Tracker의 '호스트' 값을 명부 실명과 맞춰 5분마다 자동으로 연결합니다. 동명이인은 '김지훈 (오라클)'처럼 괄호에 소속을 적으면 갈립니다. 고칠 곳은 Notion뿐입니다.</p>
     <div class="hub-q hub-own"><div><span class="st ok">대표</span><b>${esc(A.owner || "")}</b><small>${own.length}회 · ${A.ownerId ? "내 명부 카드와 연결됨 · HOST 배지 표시" : "아직 내 명부 카드와 연결 전"}</small>${own.length ? view("_owner") : ""}</div>
-      <div class="al">${A.ownerId ? "대표도 다른 호스트와 똑같이 최근 12개월 기록이 있으면 Index 이름 옆에 HOST 배지가 붙고, My Page에 MY HOST RECORD가 보입니다(모든 기기)." : `이 탭에서 <a href="my">My Page</a>를 한 번 열면 그 계정이 대표로 연결됩니다. 이후 HOST 배지와 MY HOST RECORD가 모든 기기에서 보입니다.`} 'HOST 화면 보기'는 각 호스트가 My Page에서 보는 화면 그대로입니다(Notion을 고치면 5분 안에 바뀝니다). 연결을 바꾸려면 스크립트 속성 OWNER_ID를 지웁니다.</div></div>
+      <div class="al">${A.ownerId ? "대표도 다른 호스트와 똑같이 최근 12개월 기록이 있으면 Index 이름 옆에 HOST 배지가 붙고, My Page에 MY HOST RECORD가 보입니다(모든 기기)." : `Index에 로그인된 기기에서 관리자 페이지에 로그인하면 그 계정이 대표로 자동 연결됩니다(또는 이 탭에서 <a href="my">My Page</a>를 열어도 됩니다). 이후 HOST 배지와 MY HOST RECORD가 모든 기기에서 보입니다.`} 'HOST 화면 보기'는 각 호스트가 My Page에서 보는 화면 그대로입니다(Notion을 고치면 5분 안에 바뀝니다). 연결을 바꾸려면 스크립트 속성 OWNER_ID를 지웁니다.</div></div>
     ${bad.length ? `<div class="hub-list">${bad.map(badRow).join("")}</div>` : ""}
     <button type="button" class="btn btn-sm" id="hrOkBtn">연결된 HOST ${ok.length}명 보기</button>
     <div class="hub-list" id="hrOk" hidden>${ok.map(okRow).join("")}</div>`;
