@@ -36,7 +36,7 @@ var EVENTS_URL = 'https://raw.githubusercontent.com/jikchaa/seoulyouthclub/main/
 
 /* CORE 배지를 회원에게 보일지. false면 카드·범례·My Page에서 모두 빠진다(관리자 참석 DB 화면의 'CORE 조건 충족'은 그대로 보인다).
    켜려면 true로 바꾸고 새 버전으로 배포한 뒤 refreshIndexCache를 한 번 실행한다. */
-var SHOW_CORE = false;
+var SHOW_CORE = true;
 /* 대표(오너)가 Notion Host Tracker '호스트' 칸에 쓰는 이름. 대표의 호스팅은 Index에 HOST 배지로 달지 않고,
    My Page HOST 기록에만 보인다(관리자 모드로 연 My Page 또는 명부에서 그 이름과 연결된 본인). 스크립트 속성 OWNER_HOST로 바꿀 수 있다. */
 var OWNER_HOST = '직차';
@@ -741,12 +741,17 @@ function hostLog_() {
 function nkey_(s) { return String(s == null ? '' : s).replace(/\s+/g, '').toLowerCase(); }
 
 /* Notion '호스트' 표기 → 사람 id. 결과: { recs: {id: [기록]}, report: [표기별 연결 상태] } */
+/* 관리자가 정한 HOST 이름 연결(스크립트 속성 HOST_MAP, JSON {Notion 표기: 회원 id 또는 '-'}).
+   id = 그 회원으로 고정 연결. '-' = 아직 Index 미가입으로 알고 있음(오류로 보이지 않게, 가입하면 자동 연결).
+   실제 이름은 저장소에 두지 않으려고 코드가 아니라 스크립트 속성에 둔다. 관리자 페이지에서 고친다. */
+function hostRules_() { try { return JSON.parse(prop_('HOST_MAP') || '{}') || {}; } catch (err) { return {}; } }
+
 function hostMatch_(people, guests, log) {
   var cands = people.map(function (p) { return { id: p.id, name: p.name, nick: p.nick, org: p.org, idx: true }; })
     .concat(guests.map(function (g) { return { id: g.id, name: g._name, nick: '', org: g.org, idx: false }; }));
   var labels = {};
   log.forEach(function (r) { labels[r.h] = (labels[r.h] || 0) + 1; });
-  var who = {}, report = [];
+  var who = {}, report = [], rules = hostRules_();
   Object.keys(labels).forEach(function (L) {
     var m = L.match(/^(.*?)\s*[\(（]([^\)）]*)[\)）]\s*$/);
     var base = nkey_(m ? m[1] : L), q = m ? nkey_(m[2]) : '';
@@ -758,10 +763,21 @@ function hostMatch_(people, guests, log) {
       });
       if (f.length) hit = f;
     }
+    /* 같은 이름 후보가 모두 같은 소속이면 한 사람(Index 신청과 가입 명단에 따로 있는 경우)으로 본다. */
+    if (hit.length > 1) {
+      var o0 = nkey_(hit[0].org);
+      if (o0 && hit.every(function (c) { return nkey_(c.org) === o0; })) hit = [hit.filter(function (c) { return c.idx; })[0] || hit[0]];
+    }
+    var rule = rules[L], fixed = false, cand = hit;
+    if (rule && rule !== '-') {
+      var pin = cands.filter(function (c) { return c.id === rule; });
+      if (pin.length) { hit = pin; fixed = true; }
+    }
     var st = hit.length === 1 ? 'ok' : hit.length ? 'dup' : 'none';
+    if (st !== 'ok' && rule === '-') st = 'wait';
     if (st === 'ok') who[L] = hit[0].id;
-    report.push({ label: L, n: labels[L], st: st, id: st === 'ok' ? hit[0].id : '',
-      who: hit.map(function (c) { return { name: c.idx ? c.name : mask_(c.name), org: c.org || '', idx: c.idx }; }) });
+    report.push({ label: L, n: labels[L], st: st, id: st === 'ok' ? hit[0].id : '', fixed: fixed,
+      who: (fixed ? hit : cand).map(function (c) { return { id: c.id, name: c.idx ? c.name : mask_(c.name), org: c.org || '', idx: c.idx }; }) });
   });
   var recs = {};
   log.forEach(function (r) {
@@ -769,7 +785,8 @@ function hostMatch_(people, guests, log) {
     (recs[id] = recs[id] || []).push({ d: r.d, t: r.t, k: r.k });
   });
   Object.keys(recs).forEach(function (id) { recs[id].sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; }); });
-  report.sort(function (a, b) { return (a.st === 'ok') - (b.st === 'ok') || b.n - a.n || a.label.localeCompare(b.label); });
+  var rank = { dup: 0, none: 0, wait: 1, ok: 2 };
+  report.sort(function (a, b) { return rank[a.st] - rank[b.st] || b.n - a.n || a.label.localeCompare(b.label); });
   return { recs: recs, report: report };
 }
 
@@ -1016,6 +1033,21 @@ function indexPost_(body) {
   }
 
   /* 관리자: 호스트 한 명이 My Page에서 보는 HOST 기록을 그대로 미리 본다(대표 기록은 id '_owner'). */
+  /* 관리자: HOST 이름 연결 고정. {label, val}: val = 회원 id(그 사람으로 연결) · '-'(Index 미가입) · ''(규칙 지우기). */
+  if (op === 'hostMap') {
+    if (!adminOk_(body.adminKey)) return json_(ADMIN_FAIL);
+    var hmL = String(body.label || '').slice(0, 80), hmV = String(body.val || '').slice(0, 80);
+    if (!hmL) return json_({ ok: false, error: '표기가 비었습니다.' });
+    var hm = hostRules_();
+    if (hmV) hm[hmL] = hmV; else delete hm[hmL];
+    PropertiesService.getScriptProperties().setProperty('HOST_MAP', JSON.stringify(hm));
+    /* 대표 표기(직차)를 사람에게 고정하면 대표 연결(OWNER_ID)도 같이 맞춘다. */
+    var hmBase = nkey_(hmL.replace(/\s*[\(（].*$/, ''));
+    if (hmV && hmV !== '-' && hmBase === nkey_(prop_('OWNER_HOST') || OWNER_HOST)) PropertiesService.getScriptProperties().setProperty('OWNER_ID', hmV);
+    buildIndexPayload_();
+    return json_({ ok: true, hostAdmin: hostAdmin_() });
+  }
+
   if (op === 'hostView') {
     if (!adminOk_(body.adminKey)) return json_(ADMIN_FAIL);
     var hvId = String(body.id || ''), hvName = hvId === OWNER_REC ? OWNER_HOST : '';

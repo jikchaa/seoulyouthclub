@@ -13,7 +13,7 @@
 <!-- Pretendard (SIL OFL 1.1). 한글·라틴을 한 글꼴로 그려 윈도우·맥·모바일에서 같은 모양으로 보인다. 필요한 글자 묶음만 받는다. -->
 <style>@view-transition{navigation:auto}@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}</style>
 <link rel="stylesheet" href="assets/pretendard/pretendardvariable-dynamic-subset.css" />
-<link rel="stylesheet" href="assets/base.css?v=20261211h" />
+<link rel="stylesheet" href="assets/base.css?v=20261211i" />
 <style>
   /* YCLB Index. 본인 확인 → 산업 분포 → 검색·필터 → 회원 카드. 데이터는 Apps Script가 확인한 사람에게만 내려준다. */
   .meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 1rem; margin-top: 1.1rem; font-size: .8rem; color: var(--text-3); font-variant-numeric: tabular-nums; }
@@ -139,14 +139,13 @@
   .card-foot .off { color: var(--text-3); }
   /* HOST 배지: 글자가 상자 정중앙에 오도록 글자 상자를 대문자 높이로 잘라낸다(지원 브라우저).
      지원하지 않는 브라우저는 아래쪽 여백(글꼴의 내림 공간)을 덜어 같은 모양으로 맞춘다. 픽셀로 재서 맞춘 값. */
-  .host { display: inline-block; margin-left: .35rem; vertical-align: .14em; background: #fff; color: #0A0A0A; font-size: 11px; font-weight: 700; letter-spacing: .08em; line-height: 1; padding: 3px 6px 1.8px; border-radius: 2px; white-space: nowrap; }
+  .host { display: inline-block; margin-left: .35rem; vertical-align: .14em; background: var(--accent-solid, #C62A2D); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .08em; line-height: 1; padding: 3px 6px 1.8px; border-radius: 2px; white-space: nowrap; }
   @supports (text-box: trim-both cap alphabetic) { .host { text-box: trim-both cap alphabetic; padding: 4.25px 6px 3.75px; } }
-  /* INSIGHT 배지: HOST와 같은 크기, 테두리만 */
-  .host.ins { background: transparent; color: #fff; box-shadow: inset 0 0 0 1px #fff; }
-  /* CORE · 호스트 유경험자 · CONNECTOR */
-  .host.core { background: var(--accent-solid); color: #fff; }
-  .host.past { background: transparent; color: var(--text-2); box-shadow: inset 0 0 0 1px var(--line-strong); letter-spacing: 0; font-weight: 600; }
-  .host.conn { background: transparent; color: #E0B44A; box-shadow: inset 0 0 0 1px #E0B44A; }
+  /* 배지: 솔리드(채움) = HOST(붉은색) · MENTOR(금색), 아웃라인(테두리) = CORE(초록) · CONNECTOR(파랑) · EX-HOST(흰색) */
+  .host.mentor { background: #E0B44A; color: #0A0A0A; }
+  .host.core { background: transparent; color: var(--sage); box-shadow: inset 0 0 0 1px var(--sage); }
+  .host.past { background: transparent; color: #fff; box-shadow: inset 0 0 0 1px #fff; }
+  .host.conn { background: transparent; color: #6FA8F5; box-shadow: inset 0 0 0 1px #6FA8F5; }
   .badge-legend { margin: 1.4rem 0 0; border-top: 1px solid var(--line); padding-top: 1rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .55rem 1.4rem; font-size: .76rem; color: var(--text-2); }
   .badge-legend div { display: flex; gap: .5rem; align-items: baseline; }
   .badge-legend div[hidden] { display: none; }
@@ -206,7 +205,6 @@
   .my-open .my-loc-ok { align-self: flex-end; margin-left: 0; }
   .open-pills { display: flex; flex-wrap: wrap; gap: .3rem; }
   .open-pills span { font-size: .7rem; font-weight: 700; color: #CFE3D0; border: 1px solid rgba(140,176,143,.55); background: rgba(140,176,143,.12); border-radius: 99px; padding: .1rem .55rem; }
-  .host.perk { background: transparent; color: var(--sage); box-shadow: inset 0 0 0 1px var(--sage); }
   /* ---------- HOST 탭 ---------- */
   .hp-top2 { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: end; border-bottom: 2px solid var(--text); padding-bottom: 1rem; }
   .kpi.k4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -232,13 +230,13 @@
   .my-link:hover { color: var(--accent); border-color: var(--accent); }
   .notice a { color: inherit; }
 </style>
-<link rel="stylesheet" href="assets/club.css?v=20261211h" />
-<link rel="stylesheet" href="assets/site.css?v=20261211h" />
+<link rel="stylesheet" href="assets/club.css?v=20261211i" />
+<link rel="stylesheet" href="assets/site.css?v=20261211i" />
 </head>
 <body>
 <div class="admin-bar" id="adminBar" hidden><b>관리자 모드</b><span id="adminMsg">카드의 체크 칸을 누르면 바로 저장됩니다.</span><a href="admin#rec" style="color:inherit;font-weight:700">HOST·참석 기록은 관리자 페이지 →</a><span class="sp"></span><button type="button" id="adminSort" aria-pressed="false">참여 많은 순</button><button type="button" id="adminExit">나가기</button></div>
 <div class="shell">
-  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261211h"></script>
+  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261211i"></script>
   <header class="masthead">
     <h1 data-edit="index.title">YCLB Index</h1>
   </header>
@@ -286,12 +284,11 @@
       </div>
       <div class="cards" id="cards"></div>
       <div class="badge-legend" id="badgeLegend">
-        <div id="lgCore" hidden><span class="host core">CORE</span><span data-edit="legend.core">최근 1년 공식 이벤트(네트워킹·인사이트) 3회 이상, 또는 네트워킹 2회와 모임 4회 이상 참여한 회원</span></div>
         <div><span class="host">HOST</span><span data-edit="legend.host">최근 1년 안에 유스클럽에서 모임을 연 회원</span></div>
-        <div><span class="host past">호스트 유경험자</span><span data-edit="legend.pasthost">유스클럽에서 모임을 열어 본 적이 있는 회원</span></div>
+        <div><span class="host mentor">MENTOR</span><span data-edit="legend.insight">인사이트 세션 연사로 경험을 나눈 회원</span></div>
+        <div id="lgCore" hidden><span class="host core">CORE</span><span data-edit="legend.core">최근 1년 공식 이벤트(네트워킹·인사이트) 3회 이상, 또는 네트워킹 2회와 모임 4회 이상 참여한 회원</span></div>
         <div><span class="host conn">CONNECTOR</span><span data-edit="legend.connector">3명 이상을 유스클럽에 추천한 회원</span></div>
-        <div><span class="host ins">INSIGHT</span><span data-edit="legend.insight">인사이트 세션 연사</span></div>
-        <div><span class="host perk">PERK</span><span data-edit="legend.perk">Member Perks에 혜택을 제공하는 회원</span></div>
+        <div><span class="host past">EX-HOST</span><span data-edit="legend.pasthost">유스클럽에서 모임을 연 적이 있는 회원(최근 1년 밖)</span></div>
       </div>
       </div>
       <div class="who-bar"><button type="button" class="linkish" id="logout">이 기기에서 로그아웃</button></div>
@@ -301,11 +298,11 @@
     <span data-edit="index.notice.1">이 명부는 참여와 공개에 동의한 회원에게만 접근이 허용됩니다. 외부 공유는 자제 부탁드리겠습니다.</span>
     <span data-edit="index.notice.2">내 정보 수정은 <a href="my">My Page</a>에서 할 수 있습니다. 삭제는 운영진에게 요청해 주세요.</span>
   </div>
-  <footer class="foot"></footer><script src="assets/shell.js?v=20261211h"></script>
+  <footer class="foot"></footer><script src="assets/shell.js?v=20261211i"></script>
 <dialog class="pf" id="formDlg"></dialog>
 </div>
-<script src="assets/site.js?v=20261211h"></script>
-<script src="assets/loc.js?v=20261211h"></script>
+<script src="assets/site.js?v=20261211i"></script>
+<script src="assets/loc.js?v=20261211i"></script>
 <script>
 "use strict";
 /* ------------------------------------------------------------------ *
@@ -340,14 +337,14 @@ const IG_ICON = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x
 const LI_ICON = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="3" fill="currentColor"/><g fill="#0A0A0A"><rect x="5.6" y="9.6" width="2.9" height="8.6"/><circle cx="7.05" cy="6.6" r="1.7"/><path d="M10.6 9.6h2.8v1.2c.5-.8 1.5-1.4 2.9-1.4 2.3 0 3.2 1.4 3.2 3.9v4.9h-2.9v-4.4c0-1.2-.3-2-1.4-2-1.2 0-1.7.9-1.7 2.1v4.3h-2.9z"/></g></svg>';
 /* 카드에는 대표 배지 하나(이 순서로 가장 앞선 것)만 크게, 나머지는 이름 아래 작은 태그로. 뜻은 아래 범례에. */
 const BADGE_ORDER = [
-  [id => CORE.has(id), "CORE", "core"], [id => isHost(id), "HOST", ""], [id => isIns(id), "INSIGHT", "ins"],
-  [id => CONN.has(id), "CONNECTOR", "conn"], [id => PERKERS.has(id), "PERK", "perk"], [id => !isHost(id) && PASTHOST.has(id), "호스트 유경험자", "past"],
+  [id => isHost(id), "HOST", ""], [id => isIns(id), "MENTOR", "mentor"], [id => CORE.has(id), "CORE", "core"],
+  [id => CONN.has(id), "CONNECTOR", "conn"], [id => !isHost(id) && PASTHOST.has(id), "EX-HOST", "past"],
 ];
 const badgesOf = id => BADGE_ORDER.filter(b => b[0](id));
 const hostTag = id => { const b = badgesOf(id)[0]; return b ? `<span class="host${b[2] ? " " + b[2] : ""}">${b[1]}</span>` : ""; };
 const subTags = id => { const r = badgesOf(id).slice(1); return r.length ? `<div class="btags">${r.map(b => `<span>${b[1]}</span>`).join("")}</div>` : ""; };
-const badgeText = id => (CORE.has(id) ? "CORE 코어 " : "") + (isHost(id) ? "HOST 호스트 " : (PASTHOST.has(id) ? "호스트 유경험자 " : ""))
-  + (CONN.has(id) ? "CONNECTOR 커넥터 " : "") + (isIns(id) ? "INSIGHT 인사이트 " : "") + (PERKERS.has(id) ? "PERK 혜택 " : "");
+const badgeText = id => (CORE.has(id) ? "CORE 코어 " : "") + (isHost(id) ? "HOST 호스트 " : (PASTHOST.has(id) ? "EX-HOST 호스트 유경험자 " : ""))
+  + (CONN.has(id) ? "CONNECTOR 커넥터 " : "") + (isIns(id) ? "MENTOR 멘토 인사이트 " : "");
 /* 관리자 전용: 회원별 참석 숫자와 히스토리(서버가 관리자에게만 보낸다). */
 const KINDS = ["네트워킹", "인사이트", "유스미식회", "모임"];
 const actTotal = id => (ATT && ATT.per && ATT.per[id] ? ATT.per[id].total : 0) + (HADMIN && HADMIN.recs && HADMIN.recs[id] ? HADMIN.recs[id].length : 0);
@@ -369,7 +366,7 @@ function histRows(id) {
 }
 /* 관리자 체크: INSIGHT 는 늘, HOST 는 Notion 연결 전(수동 방식)에만. Notion이 붙으면 HOST는 기록으로 자동. */
 const hostCk = id => (HOST_SRC === "manual" ? `<label class="hostck"><input type="checkbox" data-mark="host" data-id="${id}"${isHost(id) ? " checked" : ""}>HOST</label> ` : "")
-  + `<label class="hostck"><input type="checkbox" data-mark="insight" data-id="${id}"${isIns(id) ? " checked" : ""}>INSIGHT</label>`;
+  + `<label class="hostck"><input type="checkbox" data-mark="insight" data-id="${id}"${isIns(id) ? " checked" : ""}>MENTOR</label>`;
 function card(m, i) {
   const pos = [m.dept, m.title].filter(Boolean).join(" · ");
   const links = [
@@ -774,7 +771,7 @@ function adminMsg(s) { document.getElementById("adminMsg").textContent = s; }
 function wireHostChecks() {
   document.querySelectorAll("input[data-mark]").forEach(cb => cb.addEventListener("change", () => {
     const id = cb.dataset.id, mark = cb.dataset.mark, on = cb.checked, adminKey = store.get(sessionStorage, ADMIN_KEY);
-    const set = mark === "insight" ? INSIGHT : HOSTS, label = mark === "insight" ? "INSIGHT" : "HOST";
+    const set = mark === "insight" ? INSIGHT : HOSTS, label = mark === "insight" ? "MENTOR" : "HOST";
     cb.disabled = true;
     call({ op: mark, adminKey, id, on }).then(res => {
       if (!res.ok) throw new Error(res.error);

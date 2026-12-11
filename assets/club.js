@@ -184,7 +184,7 @@ function renderPerks() {
     ${queue.length ? `<div class="pk-sec">검수할 혜택</div><div class="pk-grid">${queue.map(pkCard).join("")}</div><div class="pk-sec">공개 중</div>` : ""}
     ${mine.length ? `<div class="pk-sec">내가 등록한 혜택 · 검수 중</div><div class="pk-grid">${mine.map(pkCard).join("")}</div><div class="pk-sec">공개 중</div>` : ""}
     <div class="pk-grid">${pub.length ? pub.map(pkCard).join("") : `<div class="pk-empty">아직 공개된 혜택이 없습니다. 내 비즈니스의 혜택을 등록해 보세요. 운영진 검수 후 공개됩니다.</div>`}</div>
-    <div class="pk-note" data-edit="perks.note">혜택은 회원이 등록하고 운영진 검수 후 공개됩니다. 혜택을 제공하는 회원의 Index 카드에는 PERK 표시가 붙습니다.</div>`;
+    <div class="pk-note" data-edit="perks.note">혜택은 회원이 등록하고 운영진 검수 후 공개됩니다.</div>`;
   const v = $("pkVerify"); if (v) v.addEventListener("click", openVerify);
   $("pkNew").addEventListener("click", () => perkForm(null));
   pane.querySelectorAll("[data-pk-edit]").forEach(b => b.addEventListener("click", () => perkForm(PERKS.find(p => p.id === b.dataset.pkEdit))));
@@ -270,12 +270,11 @@ if (vdlg) vdlg.addEventListener("close", () => clearInterval(vTimer));
  * ================================================================== */
 /* 카드에는 대표 배지 하나만. 나머지는 작은 태그로. 순서가 곧 우선순위. */
 const BADGES = [
-  ["core", "CORE", "core", "최근 1년 공식 이벤트(네트워킹·인사이트) 3회 이상, 또는 네트워킹 2회와 모임 4회 이상 참여한 회원"],
   ["host", "HOST", "", "최근 1년 안에 유스클럽에서 모임을 연 회원"],
-  ["insight", "INSIGHT", "ins", "인사이트 세션 연사"],
+  ["insight", "MENTOR", "mentor", "인사이트 세션 연사로 경험을 나눈 회원"],
+  ["core", "CORE", "core", "최근 1년 공식 이벤트(네트워킹·인사이트) 3회 이상, 또는 네트워킹 2회와 모임 4회 이상 참여한 회원"],
   ["connector", "CONNECTOR", "conn", "3명 이상을 유스클럽에 추천한 회원"],
-  ["perk", "PERK", "perk", "Member Perks에 혜택을 제공하는 회원"],
-  ["pastHost", "호스트 유경험자", "past", "유스클럽에서 모임을 열어 본 적이 있는 회원"],
+  ["pastHost", "EX-HOST", "past", "유스클럽에서 모임을 연 적이 있는 회원(최근 1년 밖)"],
 ];
 const ownBadges = b => BADGES.filter(x => b[x[0]] && !(x[0] === "pastHost" && b.host));
 const badgeHtml = x => `<span class="host${x[2] ? " " + x[2] : ""}">${x[1]}</span>`;
@@ -553,7 +552,7 @@ function renderMy() {
     ${attBlock()}
     <section class="my-sec"><div class="my-k" data-edit="my.k.act">내 활동</div><div class="my-grid">
       <div class="bd"><div class="my-sub">BOARD · 내 글과 답변·신청</div>${myPosts.concat(myRe).length ? myPosts.concat(myRe).map(bRow).join("") : `<div class="bd-empty">아직 없습니다. <a href="board">Board</a>에서 ASK나 OFFER를 올려 보세요.</div>`}</div>
-      <div><div class="my-sub">MEMBER PERKS · 내가 등록한 혜택</div>${myPerks.length ? myPerks.map(p => `<a class="my-pk" href="perks"><span class="st ${p.st === "공개" ? "ok" : p.st === "반려" ? "no" : "wait"}">${esc(p.st)}</span><b>${esc(p.value)}</b><span>${esc(p.name)}</span></a>`).join("") : `<div class="bd-empty">등록한 혜택이 없습니다. 내 비즈니스의 혜택을 <a href="perks">Perks</a>에 등록하면 카드에 PERK가 붙습니다.</div>`}</div>
+      <div><div class="my-sub">MEMBER PERKS · 내가 등록한 혜택</div>${myPerks.length ? myPerks.map(p => `<a class="my-pk" href="perks"><span class="st ${p.st === "공개" ? "ok" : p.st === "반려" ? "no" : "wait"}">${esc(p.st)}</span><b>${esc(p.value)}</b><span>${esc(p.name)}</span></a>`).join("") : `<div class="bd-empty">등록한 혜택이 없습니다. 내 비즈니스의 혜택을 <a href="perks">Perks</a>에 등록해 회원들과 나눠 보세요.</div>`}</div>
     </div></section>
     <section class="my-sec"><div class="my-k" data-edit="my.k.badge">배지</div>
       <div class="badge-legend">${legend.map(x => `<div class="${own.includes(x) ? "have" : "dim"}">${badgeHtml(x)}<span data-edit="legend.${x[0].toLowerCase()}">${esc(x[3])}</span></div>`).join("")}</div>

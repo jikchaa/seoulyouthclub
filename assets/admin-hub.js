@@ -47,7 +47,7 @@ function site() {
 }
 const SUB = {
   events: "제목·라벨 문구. 이벤트·공지 내용은 [이벤트 · 공지] 탭",
-  index: "명부 화면 문구. 관리자로 보면 카드마다 HOST·INSIGHT 체크와 참여 횟수가 보입니다",
+  index: "명부 화면 문구. 관리자로 보면 카드마다 HOST·MENTOR 체크와 참여 횟수가 보입니다",
   board: "게시판 문구. 관리자로 보면 모든 글 수정·삭제",
   perks: "혜택 문구. 관리자로 보면 등록 요청 승인·수정",
   host: "Host 탭 문구 · HOST 가이드 자료(링크는 [이름](주소) 형식)",
@@ -86,10 +86,11 @@ function recRows(list) {
 function rec() {
   const box = $("hubRec");
   box.innerHTML = `<div class="hub-sec" id="hrQ"><h2>명부 품질</h2><div class="hub-state">불러오는 중…</div></div><div class="hub-sec" id="hrHost"><h2>HOST 이름 연결</h2><div class="hub-state">불러오는 중…</div></div><div class="hub-sec" id="hrAtt"><h2>참석 DB</h2><div class="hub-state">불러오는 중…</div></div>
-    <p class="hub-rule">카드마다 HOST·INSIGHT 표시와 참여 횟수는 <a href="yclb-index">Index를 관리자로 보기</a>에서 바로 체크합니다.</p>`;
+    <p class="hub-rule">카드마다 HOST·MENTOR 표시와 참여 횟수는 <a href="yclb-index">Index를 관리자로 보기</a>에서 바로 체크합니다.</p>`;
   call({ op: "data" }).then(res => {
     if (!res || !res.ok) throw new Error((res && res.error) || "불러오지 못했습니다.");
-    quality((res.data && res.data.members) || [], res.att || null);
+    MEMBERS = (res.data && res.data.members) || [];
+    quality(MEMBERS, res.att || null);
     host(res.hostAdmin || null); att(res.att || null, res.refs || []);
   }).catch(err => { box.querySelectorAll(".hub-state").forEach(x => { x.textContent = err.message; }); });
 }
@@ -114,33 +115,60 @@ function quality(ms, ATT) {
     <p class="hub-rule">마이 페이지 '프로필 완성도'와 같은 기준입니다. 낮은 항목부터 공지·모임에서 채워 달라고 안내하면 검색·필터 품질이 올라갑니다. 행사는 참석 DB 형태 '네트워킹'(게더링·신년회·송년회 포함) 기준입니다. 이 숫자는 관리자에게만 보입니다.</p>
     <div class="hub-bars">${rows.sort((a, b) => a[2] - b[2]).map(([l, k, p]) => `<div class="hub-bar"><span>${esc(l)}</span><i><b style="width:${p}%"></b></i><em>${pct(k)}% · ${k}명</em></div>`).join("")}${ev}</div>`;
 }
+let MEMBERS = [];
 function host(A) {
   const box = $("hrHost");
   if (!A || A.src !== "notion") {
     box.innerHTML = `<h2>HOST 이름 연결</h2><p class="hub-sum">Notion이 아직 연결되지 않았습니다.</p><p class="hub-rule">Notion에서 API 토큰 연결을 만들고 Host Tracker에 그 연결을 추가한 뒤, 토큰을 Apps Script 스크립트 속성 NOTION_TOKEN에 넣으면 5분 안에 자동으로 바뀝니다. 순서는 apps-script/DEPLOY.md.</p>`;
     return;
   }
-  const rep = A.report || [], bad = rep.filter(r => r.st !== "ok"), ok = rep.filter(r => r.st === "ok");
-  const who = r => (r.who || []).map(w => `${esc(w.name)}${w.org ? ` (${esc(w.org)})` : ""}${w.idx ? "" : " · 가입 명단"}`).join(" / ");
-  const badRow = r => `<div class="hub-q"><div><span class="st ${r.st}">${r.st === "dup" ? "동명이인" : "명부에 없음"}</span><b>${esc(r.label)}</b><small>${r.n}회</small></div>
-    <div class="al">${r.st === "dup" ? `후보 ${(r.who || []).length}명: ${who(r)}<br>Notion 호스트 값을 '${esc(r.label.replace(/\s*[(（].*$/, ""))} (소속)'처럼 바꾸면 자동 연결됩니다.` : "Index·가입 명단에 같은 실명·카톡 닉네임이 없습니다. Notion 호스트 값을 실명(또는 명부의 카톡 닉네임)으로 바꾸면 연결됩니다."}</div></div>`;
+  const rep = A.report || [], bad = rep.filter(r => r.st === "dup" || r.st === "none"), wait = rep.filter(r => r.st === "wait"), ok = rep.filter(r => r.st === "ok");
+  const one = w => `${esc(w.name)}${w.org ? ` (${esc(w.org)})` : ""}${w.idx ? "" : " · 가입 명단"}`;
+  const who = r => (r.who || []).map(one).join(" / ");
+  const L = r => esc(r.label);
+  /* 고칠 곳: 후보 중 한 명 고르기 · 다른 회원 찾아 연결 · 아직 Index 미가입으로 표시 */
+  const pick = r => `<div class="hub-fix">
+      ${r.st === "dup" ? (r.who || []).filter(w => w.id).map(w => `<button type="button" class="btn btn-sm" data-map="${L(r)}" data-val="${esc(w.id)}">${one(w)}로 연결</button>`).join("") : ""}
+      <span class="hub-find"><input type="search" list="hrMembers" placeholder="Index 회원 이름으로 찾아 연결" data-find="${L(r)}" aria-label="${L(r)} 연결할 회원"><button type="button" class="btn btn-sm" data-findgo="${L(r)}">연결</button></span>
+      <button type="button" class="btn btn-sm btn-quiet" data-map="${L(r)}" data-val="-">아직 Index 미가입</button></div>`;
+  const badRow = r => `<div class="hub-q"><div><span class="st ${r.st}">${r.st === "dup" ? "동명이인" : "명부에 없음"}</span><b>${L(r)}</b><small>${r.n}회</small></div>
+    <div class="al">${r.st === "dup" ? `후보 ${(r.who || []).length}명: ${who(r)}` : "Index·가입 명단에 같은 실명·카톡 닉네임이 없습니다."} 아래에서 고르면 바로 연결됩니다(Notion은 그대로 둬도 됩니다).</div>${pick(r)}</div>`;
+  const waitRow = r => `<div class="hub-q"><div><span class="st wait">미가입</span><b>${L(r)}</b><small>${r.n}회 · Index에 가입하면 자동 연결(동명이인이면 여기서 고르기)</small><button type="button" class="linkish" data-map="${L(r)}" data-val="">표시 지우기</button></div>${pick(r)}</div>`;
   const view = id => `<a class="hv" href="host?hostview=${encodeURIComponent(id)}" target="_blank" rel="noopener">HOST 화면 보기 →</a>`;
-  const okRow = r => `<div class="hub-q"><div><span class="st ok">연결</span><button type="button" class="lb" data-rec="${esc(r.id)}"><b>${esc(r.label)}</b><small>${r.n}회 · ${who(r)}</small></button>${view(r.id)}</div><div class="rec" data-recbox="${esc(r.id)}" hidden></div></div>`;
+  const okRow = r => `<div class="hub-q"><div><span class="st ok">${r.fixed ? "고정" : "연결"}</span><button type="button" class="lb" data-rec="${esc(r.id)}"><b>${L(r)}</b><small>${r.n}회 · ${who(r)}</small></button>${view(r.id)}${r.fixed ? `<button type="button" class="linkish" data-map="${L(r)}" data-val="">고정 풀기</button>` : ""}</div><div class="rec" data-recbox="${esc(r.id)}" hidden></div></div>`;
   const own = (A.recs || {})._owner || [];
   box.innerHTML = `<h2>HOST 이름 연결</h2>
-    <p class="hub-sum">자동 연결 ${ok.length}명 · 확인 필요 ${bad.length}건 · 마지막 동기화 ${stamp(A.syncedAt)}</p>
+    <p class="hub-sum">자동 연결 ${ok.length}명 · 확인 필요 ${bad.length}건 · 미가입 ${wait.length}건 · 마지막 동기화 ${stamp(A.syncedAt)}</p>
     ${A.err ? `<p class="hub-err">최근 동기화 실패: ${esc(A.err)}</p>` : ""}
-    <p class="hub-rule">Notion Host Tracker의 '호스트' 값을 명부 실명과 맞춰 5분마다 자동으로 연결합니다. 동명이인은 '김지훈 (오라클)'처럼 괄호에 소속을 적으면 갈립니다. 고칠 곳은 Notion뿐입니다.</p>
+    <p class="hub-rule">Notion Host Tracker의 '호스트' 값을 명부 실명·카톡 닉네임과 맞춰 5분마다 자동으로 연결합니다. 같은 이름이 여럿이거나 명부에 없으면 아래에서 한 번 골라 두면 계속 그 사람으로 연결됩니다(연결 규칙은 서버 스크립트 속성 HOST_MAP에 저장).</p>
     <div class="hub-q hub-own"><div><span class="st ok">대표</span><b>${esc(A.owner || "")}</b><small>${own.length}회 · ${A.ownerId ? "내 명부 카드와 연결됨 · HOST 배지 표시" : "아직 내 명부 카드와 연결 전"}</small>${own.length ? view("_owner") : ""}</div>
-      <div class="al">${A.ownerId ? "대표도 다른 호스트와 똑같이 최근 12개월 기록이 있으면 Index 이름 옆에 HOST 배지가 붙고, Host 탭에 나의 HOST 대시보드가 보입니다(모든 기기)." : `Index에 로그인된 기기에서 관리자 페이지에 로그인하면 그 계정이 대표로 자동 연결됩니다(또는 이 탭에서 <a href="my">My Page</a>를 열어도 됩니다). 이후 HOST 배지와 Host 탭 대시보드가 모든 기기에서 보입니다.`} 'HOST 화면 보기'는 각 호스트가 Host 탭에서 보는 화면 그대로입니다(Notion을 고치면 5분 안에 바뀝니다). 연결을 바꾸려면 스크립트 속성 OWNER_ID를 지웁니다.</div></div>
+      <div class="al">Notion의 '${esc(A.owner || "")}'는 모두 대표 한 사람입니다. ${A.ownerId ? "다른 호스트와 똑같이 HOST 배지가 붙고 Host 탭에 대시보드가 보입니다." : "아래 칸에서 대표 본인 카드를 찾아 연결하세요(또는 Index에 로그인된 기기에서 관리자 로그인)."}</div>
+      ${A.ownerId ? "" : `<div class="hub-fix"><span class="hub-find"><input type="search" list="hrMembers" placeholder="Index 회원 이름으로 찾기" data-find="${esc(A.owner || "")}" aria-label="대표 카드 찾기"><button type="button" class="btn btn-sm" data-findgo="${esc(A.owner || "")}">연결</button></span></div>`}</div>
     ${bad.length ? `<div class="hub-list">${bad.map(badRow).join("")}</div>` : ""}
+    ${wait.length ? `<div class="hub-list">${wait.map(waitRow).join("")}</div>` : ""}
     <button type="button" class="btn btn-sm" id="hrOkBtn">연결된 HOST ${ok.length}명 보기</button>
-    <div class="hub-list" id="hrOk" hidden>${ok.map(okRow).join("")}</div>`;
+    <div class="hub-list" id="hrOk" hidden>${ok.map(okRow).join("")}</div>
+    <datalist id="hrMembers">${MEMBERS.map(m => `<option value="${esc(m.name)}${m.org ? " · " + esc(m.org) : ""}"></option>`).join("")}</datalist>
+    <p class="hub-msg" id="hrMapMsg" role="status"></p>`;
   $("hrOkBtn").addEventListener("click", e => { const l = $("hrOk"); l.hidden = !l.hidden; e.target.textContent = l.hidden ? `연결된 HOST ${ok.length}명 보기` : "접기"; });
   box.querySelectorAll("[data-rec]").forEach(b => b.addEventListener("click", () => {
     const el = box.querySelector(`[data-recbox="${CSS.escape(b.dataset.rec)}"]`);
     if (!el.innerHTML) el.innerHTML = recRows((A.recs || {})[b.dataset.rec] || []) || "<small>기록 없음</small>";
     el.hidden = !el.hidden;
+  }));
+  const save = (label, val, btn) => {
+    if (btn) btn.disabled = true; $("hrMapMsg").textContent = "저장하고 명부를 다시 만드는 중… (몇 초)";
+    call({ op: "hostMap", label, val }).then(res => {
+      if (!res.ok) throw new Error(res.error || "저장하지 못했습니다.");
+      host(res.hostAdmin); $("hrMapMsg").textContent = `'${label}' 저장했습니다. Index·Host 탭에 바로 반영됩니다.`;
+    }).catch(err => { if (btn) btn.disabled = false; $("hrMapMsg").textContent = err.message; });
+  };
+  box.querySelectorAll("[data-map]").forEach(b => b.addEventListener("click", () => save(b.dataset.map, b.dataset.val, b)));
+  box.querySelectorAll("[data-findgo]").forEach(b => b.addEventListener("click", () => {
+    const inp = box.querySelector(`[data-find="${CSS.escape(b.dataset.findgo)}"]`), v = inp.value.trim();
+    const m = MEMBERS.find(x => `${x.name}${x.org ? " · " + x.org : ""}` === v) || (MEMBERS.filter(x => x.name === v).length === 1 ? MEMBERS.find(x => x.name === v) : null);
+    if (!m) { $("hrMapMsg").textContent = "목록에서 회원을 골라 주세요(이름 · 소속)."; inp.focus(); return; }
+    save(b.dataset.findgo, m.id, b);
   }));
 }
 function att(ATT, REFS) {

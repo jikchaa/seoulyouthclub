@@ -5,7 +5,7 @@
 - 바꿨다면 업데이트 안내에 반드시: Code.gs 첨부, 배포 방법(자동 배포 설정 여부에 따라 `apps-script/DEPLOY.md` A 또는 B),
   새 권한 필요 여부, 직접 확인할 항목 목록.
 - 비밀값은 스크립트 속성에만 둔다. 코드·저장소에 넣지 않는다. 관리자 비밀번호는 스크립트 속성 `INDEX_ADMIN_KEY`에만.
-- CORE 배지는 운영진이 켤 때까지 숨긴다(`Code.gs`의 `SHOW_CORE`).
+- CORE 배지는 `Code.gs`의 `SHOW_CORE`로 켜고 끈다(2026-12 운영진 요청으로 켬).
 
 ## 사이트 구조 (가볍게 유지)
 - 상단 메뉴·하단 줄·화면 아래 고정 띠(SEOUL YOUTH CLUB)의 내용은 `assets/shell.js` 한 곳에만 있다. 페이지 HTML에 다시 쓰지 않는다.

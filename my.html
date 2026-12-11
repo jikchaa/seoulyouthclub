@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="assets/icon-180.png" />
 <style>@view-transition{navigation:auto}@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}</style>
 <link rel="stylesheet" href="assets/pretendard/pretendardvariable-dynamic-subset.css" />
-<link rel="stylesheet" href="assets/base.css?v=20261211h" />
+<link rel="stylesheet" href="assets/base.css?v=20261211i" />
 <style>
   /* Board. 로그인·레이아웃은 YCLB Index와 같다. 기능 화면은 assets/club.css · club.js. */
   /* ---------- Index 카드 · 배지 · HOST 기록 · 표시 설정 (yclb-index.html과 같은 규칙) ---------- */
@@ -55,14 +55,13 @@
   .sns .ico { width: 1rem; height: 1rem; flex: none; color: #fff; }
   .card-foot a:hover { color: var(--accent); }
   .card-foot .off { color: var(--text-3); }
-  .host { display: inline-block; margin-left: .35rem; vertical-align: .14em; background: #fff; color: #0A0A0A; font-size: 11px; font-weight: 700; letter-spacing: .08em; line-height: 1; padding: 3px 6px 1.8px; border-radius: 2px; white-space: nowrap; }
+  .host { display: inline-block; margin-left: .35rem; vertical-align: .14em; background: var(--accent-solid, #C62A2D); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .08em; line-height: 1; padding: 3px 6px 1.8px; border-radius: 2px; white-space: nowrap; }
   @supports (text-box: trim-both cap alphabetic) { .host { text-box: trim-both cap alphabetic; padding: 4.25px 6px 3.75px; } }
-  /* INSIGHT 배지: HOST와 같은 크기, 테두리만 */
-  .host.ins { background: transparent; color: #fff; box-shadow: inset 0 0 0 1px #fff; }
-  /* CORE · 호스트 유경험자 · CONNECTOR */
-  .host.core { background: var(--accent-solid); color: #fff; }
-  .host.past { background: transparent; color: var(--text-2); box-shadow: inset 0 0 0 1px var(--line-strong); letter-spacing: 0; font-weight: 600; }
-  .host.conn { background: transparent; color: #E0B44A; box-shadow: inset 0 0 0 1px #E0B44A; }
+  /* 배지: 솔리드(채움) = HOST(붉은색) · MENTOR(금색), 아웃라인(테두리) = CORE(초록) · CONNECTOR(파랑) · EX-HOST(흰색) */
+  .host.mentor { background: #E0B44A; color: #0A0A0A; }
+  .host.core { background: transparent; color: var(--sage); box-shadow: inset 0 0 0 1px var(--sage); }
+  .host.past { background: transparent; color: #fff; box-shadow: inset 0 0 0 1px #fff; }
+  .host.conn { background: transparent; color: #6FA8F5; box-shadow: inset 0 0 0 1px #6FA8F5; }
   .badge-legend { margin: 1.4rem 0 0; border-top: 1px solid var(--line); padding-top: 1rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .55rem 1.4rem; font-size: .76rem; color: var(--text-2); }
   .badge-legend div { display: flex; gap: .5rem; align-items: baseline; }
   .badge-legend .host { margin-left: 0; flex: none; }
@@ -84,7 +83,6 @@
   .my-open .my-loc-ok { align-self: flex-end; margin-left: 0; }
   .open-pills { display: flex; flex-wrap: wrap; gap: .3rem; }
   .open-pills span { font-size: .7rem; font-weight: 700; color: #CFE3D0; border: 1px solid rgba(140,176,143,.55); background: rgba(140,176,143,.12); border-radius: 99px; padding: .1rem .55rem; }
-  .host.perk { background: transparent; color: var(--sage); box-shadow: inset 0 0 0 1px var(--sage); }
   /* ---------- MY PAGE ---------- */
   /* 첫 줄: 명부에 보이는 내 카드 + 프로필 완성도 */
   .my-head .acts { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; }
@@ -134,13 +132,13 @@
   .hint2 { font-size: .7rem; color: var(--text-3); margin-top: .25rem; }
   @media (max-width: 48rem) { .my-grid, .my-set { grid-template-columns: 1fr; gap: 0; } .my-set { gap: 1rem; } .my-dl div { grid-template-columns: 6.5rem minmax(0, 1fr); } }
 </style>
-<link rel="stylesheet" href="assets/club.css?v=20261211h" />
-<link rel="stylesheet" href="assets/site.css?v=20261211h" />
+<link rel="stylesheet" href="assets/club.css?v=20261211i" />
+<link rel="stylesheet" href="assets/site.css?v=20261211i" />
 </head>
 <body data-page="my">
 <div class="admin-bar" id="adminBar" hidden><b>관리자 모드</b><span>Index에서 켠 관리자 모드입니다.</span><span class="sp"></span><button type="button" id="adminExit">나가기</button></div>
 <div class="shell">
-  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261211h"></script>
+  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261211i"></script>
   <header class="masthead">
     <h1 data-edit="my.title">My Page</h1>
   </header>
@@ -173,12 +171,12 @@
   <div class="notice">
     <span data-edit="my.notice.1">내 정보는 본인과 운영진만 수정할 수 있습니다. 이름·휴대폰·이메일 변경, 탈퇴는 운영진에게 요청해 주세요.</span>
   </div>
-  <footer class="foot"></footer><script src="assets/shell.js?v=20261211h"></script>
+  <footer class="foot"></footer><script src="assets/shell.js?v=20261211i"></script>
   <dialog class="vf" id="verifyDlg" aria-label="회원 인증 화면"></dialog>
   <dialog class="pf" id="formDlg"></dialog>
 </div>
-<script src="assets/site.js?v=20261211h"></script>
-<script src="assets/loc.js?v=20261211h"></script>
-<script src="assets/club.js?v=20261211h"></script>
+<script src="assets/site.js?v=20261211i"></script>
+<script src="assets/loc.js?v=20261211i"></script>
+<script src="assets/club.js?v=20261211i"></script>
 </body>
 </html>
