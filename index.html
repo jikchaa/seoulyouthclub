@@ -557,6 +557,8 @@
   }
 
   function effectiveStatus(ev) {
+    /* 날짜가 지난 모임은 무엇으로 저장돼 있든 마감이다. */
+    if (ev.date && ev.date < toISO(todayStart())) return "closed";
     if (ev.status && ev.status !== "auto") return ev.status;
     /* 대형 이벤트는 명단으로 마감을 판단하지 않는다 — 정원 개념이 다르다. */
     if (isBigEvent(ev)) return "open";

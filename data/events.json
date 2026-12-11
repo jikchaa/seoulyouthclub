@@ -12,7 +12,7 @@
       "address": "서울 강남구 테헤란로25길 36 2층",
       "fee": "12만원 (식사 6만 + 와인 6만)",
       "note": "날 좋으면 테라스, 꿉꿉하면 실내",
-      "status": "auto",
+      "status": "closed",
       "taken": 4
     },
     {
@@ -25,7 +25,7 @@
       "place": "토즈모임센터 강남역 회의실컨퍼런스점",
       "note": "간단한 다과와 함께 음료가 준비됩니다.",
       "formUrl": "https://forms.gle/8hShm5yQEYNDXkRB7",
-      "status": "auto",
+      "status": "closed",
       "kind": "event"
     },
     {
@@ -56,7 +56,7 @@
       "place": "F45 트레이닝 성수점 & 뚝섬한강공원",
       "note": "Option 1. F45 트레이닝 프라이빗 트라이얼 클래스\nOption 2. 뚝섬한강공원 수영장\nOption 3. 뚝섬한강공원 피크닉\n참여 희망하시는 이벤트 각각 선택 가능",
       "formUrl": "https://forms.gle/LKbvEUCJ5kH3smwT9",
-      "status": "auto",
+      "status": "closed",
       "taken": 0
     },
     {
@@ -67,7 +67,7 @@
       "date": "2026-08-15",
       "time": "7pm",
       "formUrl": "https://forms.gle/gF9FBPpG8ggUmfRm8",
-      "status": "auto",
+      "status": "closed",
       "host": "직차",
       "taken": 0
     },
@@ -79,7 +79,7 @@
       "date": "2026-06-27",
       "time": "9pm",
       "place": "조선팰리스 1914 라운지",
-      "status": "auto",
+      "status": "closed",
       "taken": 8
     },
     {
@@ -95,7 +95,7 @@
           "url": "https://invite.kakao.com/tc/7Y2158XTkH"
         }
       ],
-      "status": "auto",
+      "status": "closed",
       "taken": 4
     },
     {
@@ -112,7 +112,7 @@
           "url": "https://invite.kakao.com/tc/ykCTbRWQ7R"
         }
       ],
-      "status": "auto",
+      "status": "closed",
       "taken": 4
     },
     {
@@ -132,7 +132,7 @@
           "url": "https://invite.kakao.com/tc/8SQSk5hnDD"
         }
       ],
-      "status": "waitlist",
+      "status": "closed",
       "host": "직차",
       "taken": 0
     },
@@ -145,7 +145,7 @@
       "time": "7pm",
       "place": "PAVLO GRILL & BAR (광화문 일대)",
       "formUrl": "https://forms.gle/QT3MjrQjWapMxtqX6",
-      "status": "auto",
+      "status": "closed",
       "taken": 0
     },
     {
@@ -163,7 +163,7 @@
           "url": "https://invite.kakao.com/tc/R5S0sk7pZR"
         }
       ],
-      "status": "auto",
+      "status": "closed",
       "host": "직차",
       "taken": 5
     },
@@ -177,7 +177,7 @@
       "place": "피카 청담 (프라이빗 공간)",
       "fee": "110,000원 (식대 + 와인)",
       "note": "식사 구성: 웨스턴 코스 + 페어링 와인",
-      "status": "auto",
+      "status": "closed",
       "taken": 3
     },
     {
@@ -188,7 +188,7 @@
       "place": "강남역 앙트레블 (CGV 뒷편)",
       "note": "유스클럽의 구성원들과 건강하고 깊이있는 커피 네트워킹을 즐길 수 있는 기회입니다.",
       "formUrl": "https://forms.gle/US4D5WT1WuukrtqR7",
-      "status": "auto",
+      "status": "closed",
       "host": "직차",
       "taken": 0
     },
@@ -208,7 +208,7 @@
           "url": "https://invite.kakao.com/tc/n8OxUHGhuh"
         }
       ],
-      "status": "auto",
+      "status": "closed",
       "taken": 4
     },
     {
@@ -219,7 +219,7 @@
       "time": "6:30pm",
       "place": "이목 스모크다이닝(가로수길)",
       "formUrl": "https://forms.gle/xH9Yc13rJMjB9Zpw6",
-      "status": "auto",
+      "status": "closed",
       "taken": 0
     },
     {
@@ -229,7 +229,7 @@
       "time": "7pm",
       "place": "강남역 일대(TBD)",
       "note": "곧 상세 정보가 업데이트됩니다.",
-      "status": "auto",
+      "status": "closed",
       "kind": "event"
     },
     {
@@ -239,7 +239,7 @@
       "time": "5pm",
       "place": "Andaz Seoul Gangnam",
       "formUrl": "https://forms.gle/n2RFgB9f8EizMuQd7",
-      "status": "auto",
+      "status": "closed",
       "image": "posters/networking-andaz-mtl7lvu3.jpg",
       "kind": "event"
     },
@@ -250,7 +250,7 @@
       "date": "2026-08-25",
       "time": "7pm",
       "place": "노량진 손선장",
-      "status": "auto",
+      "status": "closed",
       "taken": 4
     },
     {
@@ -260,7 +260,7 @@
       "date": "2026-08-29",
       "time": "3pm",
       "place": "바베큐팩토리 백운호수점",
-      "status": "auto",
+      "status": "closed",
       "taken": 4
     },
     {
@@ -273,7 +273,7 @@
       "place": "그랜드 하얏트 1F 더 테라스 키친",
       "fee": "205,000원",
       "note": "모엣샹동 한 잔이 제공됩니다",
-      "status": "auto",
+      "status": "closed",
       "host": "직차",
       "taken": 2
     },
@@ -286,7 +286,7 @@
       "time": "12pm",
       "place": "수락산역 + 송산",
       "fee": "실비정산",
-      "status": "auto",
+      "status": "closed",
       "taken": 2
     },
     {
@@ -308,7 +308,7 @@
       "time": "1pm 즈음",
       "place": "가락시장",
       "fee": "10만원 내외 와인 1병 + 실비정산 (콜키지 병당 1만원)",
-      "status": "auto",
+      "status": "closed",
       "note": "은별 (이어주세요)",
       "taken": 4
     },
@@ -334,7 +334,7 @@
       "time": "6pm",
       "place": "파크 하얏트 서울 더 팀버 하우스",
       "fee": "152,100원 (169,000원에서 10% 할인혜택 적용)",
-      "status": "auto",
+      "status": "closed",
       "desc": "가을을 맞아 하얏트의 익스클루시브한 분위기에서 제철 식재료를 즐기는 네트워킹 자리를 마련합니다.\n\n대게, 송이버섯, 트러플, 한우 등 귀한 식재료를 사용해 특별한 코스메뉴를 함께 즐깁니다. 단순 식사에서 그치지 않고 참석자들의 공통분모를 사전에 파악해 소수정예의 깊이있는 네트워킹이 이루어지도록 만들 계획입니다.",
       "taken": 3
     },
@@ -370,7 +370,7 @@
       "time": "3pm",
       "place": "강남역 일대 (추후 공지)",
       "note": "대상: 2025년과 2026년 중 호스팅 유경험자 (소모임, 벙, 세션, 동아리, 클래스 등 모든 자리)\n호스트 여러분을 위한 커피챗 네트워킹입니다. 다과는 직차가 지원합니다.",
-      "status": "auto",
+      "status": "closed",
       "taken": 3
     },
     {
@@ -395,7 +395,7 @@
       "date": "2026-11-15",
       "time": "1PM - 3PM",
       "place": "성수 고우넷 트레이닝센터 (서울 성동구 아차산로5길 10 2층)",
-      "status": "auto",
+      "status": "closed",
       "kind": "event",
       "image": "posters/yclb-insight-economy-1115-mv97ynsx.jpg",
       "desc": "하나증권에서 근무하시는 원종윤님을 모시고 '2027년 전망과 시나리오 대응법'을 주제로 인사이트를 얻고 참석자간 교류하는 자리입니다.",
@@ -409,7 +409,7 @@
       "date": "2026-12-06",
       "time": "5pm",
       "place": "안다즈 서울 강남",
-      "status": "auto",
+      "status": "closed",
       "kind": "event",
       "image": "posters/yclb-networking-year-end-1206-mv97vgd9.jpg",
       "desc": "연말을 맞아 하얏트를 대표하는 럭셔리 라이프 스타일 호텔인 안다즈 서울 강남에서 유스클럽 송년 네트워킹 이벤트를 진행합니다.\n\n2026년을 함께 돌아보고 마무리하는 자리입니다. 많은 관심과 참여 부탁드립니다.",
@@ -465,7 +465,7 @@
       "date": "2026-11-22",
       "time": "5pm",
       "note": "각자 마실 와인을 한 병씩 지참해주세요(BYOB)",
-      "status": "auto",
+      "status": "closed",
       "host": "직차",
       "capacity": 6,
       "place": "피자사만다 강남구청점",
@@ -512,7 +512,7 @@
       "time": "1:30pm",
       "place": "합정역 (서울 마포구 월드컵로1길 14 마포한강 푸르지오 1차(딜라이트스퀘어) 2층)",
       "note": "샘킴 스타 셰프의 업장을 방문합니다",
-      "status": "auto",
+      "status": "closed",
       "taken": 3
     },
     {

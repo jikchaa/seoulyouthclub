@@ -209,8 +209,9 @@ function doGet(e) {
   var index = indexKeys_();
 
   if (action === 'phones') {
-    var k = adminKey_();
-    if (!k || params.key !== k) {
+    /* 예전 신청자 조회 키(ADMIN_KEY) 또는 관리자 비밀번호(INDEX_ADMIN_KEY) 둘 다 받는다. */
+    var k = adminKey_(), k2 = prop_('INDEX_ADMIN_KEY'), pk = String(params.key || '');
+    if (!pk || !((k && pk === k) || (k2 && pk === k2))) {
       return json_({ ok: false, error: 'not authorized' });
     }
     var full = {};
@@ -972,6 +973,33 @@ function indexPost_(body) {
       mine: myLoc_(uidM), host: myHost_(uidM) || (body.adminKey && adminOk_(body.adminKey) ? myHost_(OWNER_REC) : null), att: myAtt_(uidM) }, uidM, false, T0);
     outM.perk = (outM.perkIds || []).indexOf(uidM) >= 0;
     return json_(outM);
+  }
+
+  /* 관리자 페이지 [게시]: 이벤트 데이터(data/events.json)와 새 포스터(posters/…)를 저장소에 쓴다.
+     GitHub 토큰은 스크립트 속성 GITHUB_TOKEN에만 둔다. 그래서 어느 기기에서든 관리자 비밀번호 하나로 게시된다. */
+  if (op === 'publish') {
+    if (!adminOk_(body.adminKey)) return json_(ADMIN_FAIL);
+    var ghTok = prop_('GITHUB_TOKEN');
+    if (!ghTok) return json_({ ok: false, noToken: true, error: '서버에 GitHub 토큰이 없습니다. Apps Script 스크립트 속성 GITHUB_TOKEN에 넣어 주세요(apps-script/DEPLOY.md).' });
+    var files = Array.isArray(body.files) ? body.files : [], shaOut = '';
+    for (var fi = 0; fi < files.length; fi++) {
+      var f = files[fi] || {}, fp = String(f.path || '');
+      if (!(fp === 'data/events.json' || /^posters\/[A-Za-z0-9._-]+\.(jpe?g|png|webp)$/.test(fp))) return json_({ ok: false, error: '쓸 수 없는 경로입니다: ' + fp });
+      var put = { message: String(f.message || 'Update ' + fp).slice(0, 120), content: String(f.content || ''), branch: 'main' };
+      if (f.sha) put.sha = String(f.sha);
+      var gr = UrlFetchApp.fetch('https://api.github.com/repos/jikchaa/seoulyouthclub/contents/' + fp, {
+        method: 'put', contentType: 'application/json', payload: JSON.stringify(put), muteHttpExceptions: true,
+        headers: { Authorization: 'Bearer ' + ghTok, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }
+      });
+      var gc = gr.getResponseCode(), gj = {};
+      try { gj = JSON.parse(gr.getContentText()); } catch (err) { /* 본문 없음 */ }
+      if (gc === 401) return json_({ ok: false, error: 'GITHUB_TOKEN이 올바르지 않거나 만료됐습니다. 새 토큰을 스크립트 속성에 넣어 주세요.' });
+      if (gc === 403) return json_({ ok: false, error: 'GITHUB_TOKEN에 쓰기 권한(Contents: Read and write)이 없습니다.' });
+      if (gc === 409 || gc === 422) return json_({ ok: false, conflict: true, error: '다른 곳에서 먼저 게시됐습니다. 새로고침 후 다시 시도해 주세요.' });
+      if (gc >= 300) return json_({ ok: false, error: 'GitHub 오류 ' + gc + (gj.message ? ': ' + gj.message : '') });
+      if (fp === 'data/events.json') shaOut = gj.content && gj.content.sha || '';
+    }
+    return json_({ ok: true, sha: shaOut });
   }
 
   /* 관리자: 호스트 한 명이 My Page에서 보는 HOST 기록을 그대로 미리 본다(대표 기록은 id '_owner'). */

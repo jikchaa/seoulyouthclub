@@ -530,7 +530,7 @@
 <dialog class="sheet" id="tokenSheet">
   <div class="sheet-body">
     <h2>GitHub 토큰</h2>
-    <p>이 토큰으로 [게시]가 저장소에 직접 씁니다. <strong>이 브라우저에만 저장되고</strong> 저장소나 페이지에는 절대 들어가지 않습니다.</p>
+    <p><strong>보통은 넣지 않아도 됩니다.</strong> [게시]는 서버(Apps Script 스크립트 속성 <code>GITHUB_TOKEN</code>)가 대신 합니다. 서버를 거치지 않고 이 브라우저에서 바로 쓰고 싶을 때만 넣으세요. 넣으면 이 브라우저에만 저장됩니다.</p>
     <ol>
       <li>GitHub에 로그인 → 오른쪽 위 프로필 사진 → <b>Settings</b></li>
       <li>맨 아래 <b>Developer settings</b> → <b>Personal access tokens</b> → <b>Fine-grained tokens</b> → <b>Generate new token</b></li>
@@ -543,9 +543,8 @@
     <input type="password" id="tokenInput" placeholder="github_pat_..." autocomplete="off" />
 
     <h2 style="margin-top:.6rem">신청자 조회 키</h2>
-    <p>신청자의 휴대폰 뒷자리와 카카오톡 닉네임을 이 화면에서 보려면 필요합니다.
-      Apps Script ⚙️ 프로젝트 설정 → 스크립트 속성의 <code>ADMIN_KEY</code> 값과 같아야 합니다.
-      이것도 이 브라우저에만 저장됩니다.</p>
+    <p>보통은 비워 두세요. 관리자 비밀번호로 신청자 뒷자리·카카오톡 닉네임을 불러옵니다.
+      예전 <code>ADMIN_KEY</code>를 따로 쓰고 있을 때만 넣으세요. 이 브라우저에만 저장됩니다.</p>
     <input type="password" id="keyInput" placeholder="Apps Script 의 ADMIN_KEY" autocomplete="off" />
   </div>
   <div class="sheet-foot">
@@ -648,6 +647,8 @@
     return { going: all.slice(0, ev.capacity), waiting: all.slice(ev.capacity) };
   }
   function effectiveStatus(ev) {
+    /* 날짜가 지난 모임은 무엇으로 저장돼 있든 마감이다. */
+    if (ev.date && ev.date < toISO(todayStart())) return "closed";
     if (ev.status && ev.status !== "auto") return ev.status;
     if (ev.kind !== "open" && ev.capacity && roster(ev).going.length >= ev.capacity) return "waitlist";
     return "open";
@@ -1130,8 +1131,36 @@
     return gh("/contents/" + path, { method: "PUT", body: JSON.stringify(body) });
   }
 
+  /* 이 브라우저에 GitHub 토큰이 없으면 서버(Apps Script)가 대신 게시한다. 서버 토큰은 스크립트 속성 GITHUB_TOKEN. */
+  function saveViaServer() {
+    var btn = document.getElementById("btnSave");
+    if (!state.endpoint) { banner("서버 주소를 불러오지 못했습니다. 새로고침해 주세요.", true); return; }
+    btn.disabled = true;
+    var posters = Object.keys(state.newPosters);
+    var files = posters.map(function (path) {
+      var data = state.newPosters[path];
+      return { path: path, content: data.slice(data.indexOf(",") + 1), message: "Add poster " + path };
+    });
+    files.push({ path: DATA_PATH, content: b64encode(payload()), sha: state.sha, message: "Update events" });
+    banner("게시하는 중… " + (posters.length ? "포스터 " + posters.length + "장 포함" : ""), false);
+    fetch(state.endpoint, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "index", op: "publish", adminKey: siteKey(), files: files }) })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (!res.ok) throw new Error(res.error || "게시하지 못했습니다.");
+        posters.forEach(function (p) { delete state.newPosters[p]; });
+        state.sha = res.sha || state.sha;
+        state.published = payload();
+        renderList(); renderState();
+        banner("게시했습니다. 1분쯤 뒤 공개 페이지에 반영됩니다.", false);
+        toast("게시 완료");
+      })
+      .catch(function (err) { banner(err.message, true); toast(err.message); })
+      .then(function () { btn.disabled = !isDirty(); });
+  }
+
   function save() {
-    if (!token()) { openToken(); toast("먼저 GitHub 토큰을 넣어 주세요."); return; }
+    if (!token()) { saveViaServer(); return; }
     var btn = document.getElementById("btnSave");
     btn.disabled = true;
     var posters = Object.keys(state.newPosters);
@@ -1442,7 +1471,6 @@
         state.updated = d.updated || "";
         state.published = payload();
         renderList(); renderKakao(); renderState();
-        if (!token()) banner("GitHub 토큰이 없습니다. 고칠 수는 있지만 [게시]는 안 됩니다. 우측 [토큰]에서 넣어 주세요.", false);
       })
       .catch(function (err) {
         banner("이벤트를 불러오지 못했습니다 — " + err.message, true);

@@ -68,7 +68,15 @@
 
 ## 참고: 스크립트 속성(비밀값)
 편집기 왼쪽 **프로젝트 설정(톱니)** → **스크립트 속성**. 코드에 넣지 않는다.
-ADMIN_KEY · INDEX_ADMIN_KEY · INDEX_SECRET · INDEX_SHEET_ID · MEMBERS_SHEET_ID · ATTEND_DB_ID · NOTION_TOKEN · NOTION_DB_ID/NOTION_DS_ID.
+ADMIN_KEY · INDEX_ADMIN_KEY · INDEX_SECRET · INDEX_SHEET_ID · MEMBERS_SHEET_ID · ATTEND_DB_ID · NOTION_TOKEN · NOTION_DB_ID/NOTION_DS_ID · GITHUB_TOKEN · (선택) OWNER_HOST.
+
+### GITHUB_TOKEN (관리자 페이지 [게시]용, 처음 한 번)
+관리자 페이지 [게시]는 서버가 이 토큰으로 `data/events.json`과 `posters/`를 저장소에 쓴다. 기기마다 토큰을 넣을 필요가 없다.
+1. GitHub → 프로필 사진 → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → Generate new token
+2. Token name `yclub-admin-server`, Expiration 1 year(만료 전에 새로 만들어 바꿔 끼운다)
+3. Repository access → Only select repositories → `seoulyouthclub`
+4. Repository permissions → **Contents: Read and write** (다른 권한은 주지 않는다)
+5. Generate token → 나온 `github_pat_…` 값을 스크립트 속성 `GITHUB_TOKEN`에 붙여넣고 저장. 채팅·메모·저장소에는 붙여넣지 않는다.
 PERK_FOLDER_ID · NOTION_SYNCED_AT · NOTION_LAST_ERROR · ATTEND_BUILT_AT 는 스크립트가 스스로 적는 값이라 건드리지 않는다.
 
 ## C. 기록 연결 (처음 한 번)
