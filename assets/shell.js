@@ -16,7 +16,7 @@
   if (!el) return;
 
   /* [사이트 설정 키, 주소, 이름] — 메뉴 순서 */
-  var NAV = [["events", "./", "Events"], ["index", "yclb-index", "Index"], ["board", "board", "Board"], ["perks", "perks", "Perks"], ["my", "my", "My Page"]];
+  var NAV = [["events", "./", "Events"], ["index", "yclb-index", "Index"], ["board", "board", "Board"], ["perks", "perks", "Perks"], ["host", "host", "Host"], ["my", "my", "My Page"]];
   var seg = location.pathname.replace(/\/+$/, "").split("/").pop().replace(/\.html$/, "");
   var here = seg === "" || seg === "index" ? "events" : seg === "yclb-index" ? "index" : seg;
 
@@ -39,7 +39,7 @@
         var sr = document.createElement("script");
         sr.type = "speculationrules";
         sr.textContent = JSON.stringify({ prefetch: [{ source: "list", eagerness: "moderate",
-          urls: ["./", "yclb-index", "board", "perks", "my", "about"].filter(function (u) { return u !== (here === "events" ? "./" : here === "index" ? "yclb-index" : here); }) }] });
+          urls: ["./", "yclb-index", "board", "perks", "host", "my", "about"].filter(function (u) { return u !== (here === "events" ? "./" : here === "index" ? "yclb-index" : here); }) }] });
         document.head.appendChild(sr);
       }
     } catch (_) {}

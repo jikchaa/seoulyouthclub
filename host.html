@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<!-- 회원 전용. 검색에 걸리지 않게 한다. 데이터는 이 파일에 없다(assets/club.js 가 로그인한 회원에게만 받아 온다). -->
+<meta name="robots" content="noindex, nofollow" />
+<meta name="color-scheme" content="dark" />
+<title>Host · SEOUL YOUTH CLUB</title>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="assets/icon.png" />
+<link rel="apple-touch-icon" href="assets/icon-180.png" />
+<style>@view-transition{navigation:auto}@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}</style>
+<link rel="stylesheet" href="assets/pretendard/pretendardvariable-dynamic-subset.css" />
+<link rel="stylesheet" href="assets/base.css?v=20261211g" />
+<style>
+  /* Host 탭에만 있는 것. 기록 화면 공통 모양은 assets/club.css. */
+  .hs-empty h2 { margin: .3rem 0 .5rem; font-size: 1.3rem; letter-spacing: -.02em; }
+  .hs-empty p { margin: 0 0 1rem; font-size: .88rem; color: var(--text-2); }
+  .hs-guide .hs-body { font-size: .88rem; line-height: 1.7; color: var(--text); }
+  .hs-guide .hs-body a { color: var(--accent); }
+</style>
+<link rel="stylesheet" href="assets/club.css?v=20261211g" />
+<link rel="stylesheet" href="assets/site.css?v=20261211g" />
+</head>
+<body data-page="host">
+<div class="admin-bar" id="adminBar" hidden><b>관리자 모드</b><span>Index에서 켠 관리자 모드입니다.</span><span class="sp"></span><button type="button" id="adminExit">나가기</button></div>
+<div class="shell">
+  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261211g"></script>
+  <header class="masthead">
+    <h1 data-edit="host.title">Host</h1>
+  </header>
+  <main>
+    <section id="view-gate" hidden>
+      <div class="gate">
+        <div class="gate-copy">
+          <p data-edit="host.gate.1">나의 HOST 기록과 모임 준비 가이드를 봅니다.</p>
+          <p data-edit="host.gate.2">YCLB Index 회원만 이용할 수 있습니다. 한 번 로그인하면 Index·Board·Perks·Host·My Page 모두 열립니다. 로그인시 입력한 데이터는 저장되지 않습니다.</p>
+        </div>
+        <form class="gate-form" id="gateForm" novalidate>
+          <h2 data-edit="host.gate.h">본인 확인</h2>
+          <div class="row2">
+            <div><label for="g-name" data-edit="host.gate.l1">이름</label><input class="search" id="g-name" autocomplete="off" placeholder="홍길동" data-edit-ph="host.gate.p1"></div>
+            <div><label for="g-tail" data-edit="host.gate.l2">휴대폰 뒷자리</label><input class="search" id="g-tail" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="1234" data-edit-ph="host.gate.p2"></div>
+          </div>
+          <div><label for="g-email" data-edit="host.gate.l3">이메일</label><input class="search" id="g-email" type="email" autocomplete="off" placeholder="name@example.com" data-edit-ph="host.gate.p3"><div class="hint" data-edit="host.gate.hint">Index 신청서에 적은 개인 이메일과 같아야 합니다.</div></div>
+          <button class="btn" type="submit" id="gateBtn" data-edit="host.gate.btn">로그인</button>
+          <div class="msg" id="gateMsg" role="status"></div>
+          <div class="apply-note" data-edit="host.gate.apply">아직 Index에 참여하지 않았다면 <a href="https://forms.gle/X382yeoP3pL44kKF9" target="_blank" rel="noopener noreferrer">Index 참여 신청</a></div>
+        </form>
+      </div>
+    </section>
+    <p class="state" id="view-state" hidden></p>
+    <section id="view-app" hidden>
+      <div id="app"></div>
+      <div class="who-bar"><button type="button" class="linkish" id="logout">이 기기에서 로그아웃</button></div>
+    </section>
+  </main>
+  <div class="notice">
+    <span data-edit="host.notice.1">HOST 기록은 본인과 운영진만 볼 수 있습니다. 기록이 빠졌거나 틀리면 운영진에게 알려 주세요.</span>
+  </div>
+  <footer class="foot"></footer><script src="assets/shell.js?v=20261211g"></script>
+  <dialog class="pf" id="formDlg"></dialog>
+</div>
+<script src="assets/site.js?v=20261211g"></script>
+<script src="assets/club.js?v=20261211g"></script>
+</body>
+</html>

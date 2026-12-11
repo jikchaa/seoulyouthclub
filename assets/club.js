@@ -6,9 +6,11 @@
  * 관리자 모드는 Index에서 켠 것(sessionStorage)을 그대로 이어받는다.
  * ------------------------------------------------------------------ */
 (() => {
-const PAGE = document.body.dataset.page;   // "board" | "perks" | "my"
+const PAGE = document.body.dataset.page;   // "board" | "perks" | "my" | "host"
+/* Host 탭은 My Page와 같은 데이터(op:'my')·같은 저장본을 쓴다. 그리는 것만 다르다. */
+const MYLIKE = PAGE === "my" || PAGE === "host";
 const TOKEN_KEY = "yclb-index-token", ADMIN_KEY = "yclb-index-admin";
-const SNAP_KEY = PAGE === "my" ? "yclb-my-snap" : "yclb-club-snap", INDEX_SNAP = "yclb-index-snap";
+const SNAP_KEY = MYLIKE ? "yclb-my-snap" : "yclb-club-snap", INDEX_SNAP = "yclb-index-snap";
 const ALL_SNAPS = ["yclb-club-snap", "yclb-my-snap", INDEX_SNAP];
 const store = {
   get(s, k) { try { return s.getItem(k); } catch (_) { return null; } },
@@ -259,7 +261,7 @@ function openVerify() {
   vdlg.querySelector("#vfClose").addEventListener("click", () => vdlg.close());
   if (vdlg.showModal) vdlg.showModal(); else vdlg.setAttribute("open", "");
 }
-vdlg.addEventListener("close", () => clearInterval(vTimer));
+if (vdlg) vdlg.addEventListener("close", () => clearInterval(vTimer));
 
 /* ================================================================== *
  * My Page: 내 카드 · 내 정보 수정 · 명부 표시 설정 · HOST 기록 · 내 활동 · 배지
@@ -306,7 +308,7 @@ function loadEvents() {
   if (EVENTS) return;
   EVENTS = [];
   fetch("data/events.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).then(j => {
-    EVENTS = (j && (j.events || j)) || []; if (PAGE === "my" && MY) renderMy();
+    EVENTS = (j && (j.events || j)) || []; if (MYLIKE && MY) renderMyLike();
   }).catch(() => {});
 }
 const toks = s => String(s || "").toLowerCase().replace(/[^0-9a-z가-힣]+/g, " ").split(" ").filter(w => w.length >= 2);
@@ -349,17 +351,32 @@ function hostBlock(H = MY.host, pv = false) {
     ${more ? `<button type="button" class="linkish hp-more" id="hpMore">${HP_ALL ? "접기" : `전체 ${list.length}개 보기`}</button>` : ""}
     <div class="hp-note">HOST 기록은 Notion Host Tracker 기준입니다. 참석 인원은 신청서로 본인이 확인된 행사에만 표시되고, 소모임은 비워 둡니다. 본인과 운영진만 볼 수 있습니다.</div></section>`;
 }
-/* 관리자 미리보기: 관리자 페이지에서 'HOST 화면 보기'를 누르면 my?hostview=<id> 로 온다. 그 호스트가 보는 HOST 기록을 그대로 그린다. */
+/* 관리자 미리보기: 관리자 페이지에서 'HOST 화면 보기'를 누르면 host?hostview=<id> 로 온다. 그 호스트가 보는 HOST 기록을 그대로 그린다. */
 let PREVIEW = null;
 function previewBlock() {
   if (!PREVIEW) return "";
-  return `<div class="pv-bar" role="status"><b>관리자 미리보기</b><span>${esc(PREVIEW.name || "이 호스트")}님이 My Page에서 보는 HOST 기록입니다. 기록은 Notion Host Tracker를 고치면 5분 안에 바뀝니다.</span><a href="my">닫기</a></div>
+  return `<div class="pv-bar" role="status"><b>관리자 미리보기</b><span>${esc(PREVIEW.name || "이 호스트")}님이 Host 탭에서 보는 HOST 기록입니다. 기록은 Notion Host Tracker를 고치면 5분 안에 바뀝니다.</span><a href="host">닫기</a></div>
     ${hostBlock(PREVIEW.host, true) || `<div class="bd-empty">이 호스트의 HOST 기록이 없습니다.</div>`}`;
 }
 function loadPreview() {
   const id = new URLSearchParams(location.search).get("hostview"), ak = store.get(sessionStorage, ADMIN_KEY);
   if (!id || !ak) return;
-  call({ op: "hostView", adminKey: ak, id }).then(res => { if (res.ok) { PREVIEW = res; if (MY) renderMy(); window.scrollTo(0, 0); } });
+  call({ op: "hostView", adminKey: ak, id }).then(res => { if (res.ok) { PREVIEW = res; if (MY) renderMyLike(); window.scrollTo(0, 0); } });
+}
+/* ---------- Host 탭 ----------
+   HOST 기록이 있으면(최근 12개월이든 그 전이든) 나의 HOST 대시보드, 없으면 첫 모임 안내.
+   가이드 자료는 모두에게 보인다. 문구·링크는 관리자 모드에서 이 자리에서 고친다(host.guide.*). */
+function renderHost() {
+  if (PREVIEW) { $("app").innerHTML = previewBlock(); return; }
+  const dash = hostBlock();
+  $("app").innerHTML = `${dash || `<section class="my-sec hs-empty" aria-label="HOST 시작하기"><div class="sec-k">MY HOST RECORD</div>
+      <h2 data-edit="host.empty.h">아직 HOST 기록이 없습니다</h2>
+      <p data-edit="host.empty.p">나의 첫 모임을 만들어 보세요. 주제·날짜·장소를 적어 제안하면 운영진이 함께 준비를 돕습니다.</p>
+      <button type="button" class="red-btn" id="hpPropose">첫 모임 제안하기</button></section>`}
+    <section class="my-sec hs-guide" aria-label="HOST 가이드"><div class="my-k" data-edit="host.k.guide">HOST 가이드</div>
+      <div class="hs-body" data-edit="host.guide.body">HOST 가이드북과 모임 준비 자료가 곧 이곳에 올라옵니다.</div></section>`;
+  const hp = $("hpPropose"); if (hp) hp.addEventListener("click", proposeForm);
+  const hm = $("hpMore"); if (hm) hm.addEventListener("click", () => { HP_ALL = !HP_ALL; renderHost(); });
 }
 /* ---------- 내 참석 기록 (본인만) ---------- */
 const AT_SHOW = 8;
@@ -501,7 +518,6 @@ function renderMy() {
     return `<a class="bp bp-link" href="board#post-${encodeURIComponent(p.id)}"><span class="kd ${p.kind}">${p.kind}</span><div><span class="tt">${esc(p.title)}</span><div class="mt">${p.a === ME.id ? "내 글" : `${esc(p.n)}의 글에 ${p.kind === "OFFER" ? "신청" : "답변"}`} · ${ago(p.ts)}</div></div><span class="ct">${cnt} →</span></a>`;
   };
   $("app").innerHTML = `
-    ${previewBlock()}
     <div class="my-flash" id="myFlash" role="status"${FLASH ? "" : " hidden"}>${esc(FLASH)}</div>
     <div class="my-grid my-head">
       <section class="my-sec"><div class="my-k" data-edit="my.k.card">명부에 보이는 내 카드</div>${myCard(c, own)}<a class="my-go" href="yclb-index">Index 명부에서 보기 →</a></section>
@@ -529,7 +545,6 @@ function renderMy() {
         <div class="op-how">${way ? `연락 방법 · <b>${way}</b> (카드에 공개된 채널로만)` : "카드에 공개된 SNS가 없어, 연락은 모임에서 이어집니다."}</div>
         <button type="button" class="my-loc-ok" id="myOpenOk" disabled>확인</button><div class="my-loc-msg" id="myOpenMsg" role="status"></div></fieldset>` : ""}
     </div></section>
-    ${hostBlock()}
     ${attBlock()}
     <section class="my-sec"><div class="my-k" data-edit="my.k.act">내 활동</div><div class="my-grid">
       <div class="bd"><div class="my-sub">BOARD · 내 글과 답변·신청</div>${myPosts.concat(myRe).length ? myPosts.concat(myRe).map(bRow).join("") : `<div class="bd-empty">아직 없습니다. <a href="board">Board</a>에서 ASK나 OFFER를 올려 보세요.</div>`}</div>
@@ -546,8 +561,6 @@ function renderMy() {
     if (k === "open") { const o = $("myOpen"); if (o) { o.scrollIntoView({ behavior: "smooth", block: "center" }); const f = o.querySelector("button"); if (f) f.focus({ preventScroll: true }); } return; }
     profileForm(k);
   }));
-  const hp = $("hpPropose"); if (hp) hp.addEventListener("click", proposeForm);
-  const hm = $("hpMore"); if (hm) hm.addEventListener("click", () => { HP_ALL = !HP_ALL; renderMy(); });
   const am = $("atMore"); if (am) am.addEventListener("click", () => { AT_ALL = !AT_ALL; renderMy(); });
   const am2 = $("atMore2"); if (am2) am2.addEventListener("click", () => { AT_ALL2 = !AT_ALL2; renderMy(); });
   /* 지도 표시: 고르고 [확인]을 눌러야 저장. */
@@ -583,15 +596,16 @@ function renderMy() {
 /* ================================================================== *
  * 불러오기 · 로그인
  * ================================================================== */
-const SNAP_FIELDS = PAGE === "my" ? ["me", "card", "badges", "coreOn", "perk", "profile", "options", "mine", "host", "att", "board", "perks", "openTags"] : ["me", "board", "perks", "hostIds"];
+const SNAP_FIELDS = MYLIKE ? ["me", "card", "badges", "coreOn", "perk", "profile", "options", "mine", "host", "att", "board", "perks", "openTags"] : ["me", "board", "perks", "hostIds"];
 const keyOf = r => JSON.stringify(SNAP_FIELDS.map(k => r[k] == null ? null : r[k]));
 let SHOWN = "";
-function render() { view("app"); if (PAGE === "board") renderBoard(); else if (PAGE === "my") renderMy(); else renderPerks(); }
+function renderMyLike() { if (PAGE === "host") renderHost(); else renderMy(); }
+function render() { view("app"); if (PAGE === "board") renderBoard(); else if (MYLIKE) renderMyLike(); else renderPerks(); }
 function apply(res) {
   const k = keyOf(res); if (k === SHOWN) return;
   SHOWN = k;
   ME = res.me || null; BOARD = res.board || []; PERKS = res.perks || []; HOSTIDS = new Set(res.hostIds || []);
-  if (PAGE === "my") MY = res;
+  if (MYLIKE) MY = res;
   /* 게시글 링크(#post-...)로 들어오면 그 글을 펼친다. */
   const h = (location.hash || "").replace(/^#post-/, "");
   if (PAGE === "board" && h && BOARD.some(p => p.id === h)) BOPEN.add(h);
@@ -600,7 +614,7 @@ function apply(res) {
 }
 function persist() {
   if (ADMIN || !ME) return;
-  const o = PAGE === "my" ? (() => { const x = {}; SNAP_FIELDS.forEach(k => { x[k] = MY[k] == null ? null : MY[k]; }); x.board = BOARD; x.perks = PERKS; return x; })()
+  const o = MYLIKE ? (() => { const x = {}; SNAP_FIELDS.forEach(k => { x[k] = MY[k] == null ? null : MY[k]; }); x.board = BOARD; x.perks = PERKS; return x; })()
     : { me: ME, board: BOARD, perks: PERKS, hostIds: [...HOSTIDS] };
   try { localStorage.setItem(SNAP_KEY, JSON.stringify(o)); } catch (_) {}
   SHOWN = keyOf(o);
@@ -623,15 +637,15 @@ function signOut(msg) {
 }
 function load() {
   /* My Page는 회원 본인 화면이라 관리자 모드를 쓰지 않는다. */
-  const adminKey = PAGE === "my" ? null : store.get(sessionStorage, ADMIN_KEY), token = store.get(localStorage, TOKEN_KEY);
+  const adminKey = MYLIKE ? null : store.get(sessionStorage, ADMIN_KEY), token = store.get(localStorage, TOKEN_KEY);
   ADMIN = !!adminKey; $("adminBar").hidden = !ADMIN;
   if (!adminKey && !token) {
     view("gate"); call({ op: "warm" }).catch(() => {});
     /* 관리자 모드는 회원 로그인이 아니다. My Page는 회원 본인 화면이라 따로 로그인해야 한다. */
-    if (PAGE === "my" && store.get(sessionStorage, ADMIN_KEY)) gateMsg("관리자 모드는 회원 로그인과 별개입니다. 내 회원 정보로 한 번 로그인하면 모든 페이지가 열립니다.", false);
+    if (MYLIKE && store.get(sessionStorage, ADMIN_KEY)) gateMsg("관리자 모드는 회원 로그인과 별개입니다. 내 회원 정보로 한 번 로그인하면 모든 페이지가 열립니다.", false);
     return;
   }
-  if (PAGE === "my") { loadMy(token); loadPreview(); return; }
+  if (MYLIKE) { loadMy(token); if (PAGE === "host") loadPreview(); return; }
   const snap = adminKey ? null : readSnap();
   if (snap) apply(snap); else view("state", "불러오는 중입니다…");
   const cred = adminKey ? { adminKey } : { token };
@@ -678,7 +692,7 @@ $("gateForm").addEventListener("submit", e => {
     /* Events에서 '로그인하고 신청하기'로 왔으면 그 페이지로 돌려보낸다. */
     let back = null; try { back = sessionStorage.getItem("yclb-back"); sessionStorage.removeItem("yclb-back"); } catch (_) {}
     if (back && (back === "/" || /^\/[^/]/.test(back))) { location.href = back; return; }
-    if (PAGE === "my") { load(); return; }
+    if (MYLIKE) { load(); return; }
     apply(fromData(res, res.me, name));
     persist();
   }).catch(() => gateMsg("서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.", true))
@@ -689,7 +703,7 @@ $("adminExit").addEventListener("click", () => { store.del(sessionStorage, ADMIN
 
 /* 서버 주소는 다른 페이지와 같은 data/config.json 에서 온다. 로그인해 둔 기기는 지난 화면부터 바로 보여 준다. */
 view("state", "불러오는 중입니다…");
-if (PAGE === "my" || !store.get(sessionStorage, ADMIN_KEY)) { const s0 = readSnap(); if (s0) apply(s0); }
+if (MYLIKE || !store.get(sessionStorage, ADMIN_KEY)) { const s0 = readSnap(); if (s0) apply(s0); }
 fetch("data/config.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).then(c => {
   ENDPOINT = (c && typeof c.signupEndpoint === "string") ? c.signupEndpoint.trim() : "";
   if (!ENDPOINT) { view("state", "서버가 아직 연결되지 않았습니다."); return; }

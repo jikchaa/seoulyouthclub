@@ -111,3 +111,35 @@ dialog.vf { border: 0; padding: 0; background: var(--ink); color: var(--text); w
 .bp-link { text-decoration: none; color: inherit; }
 .bp-link:hover .tt { color: var(--accent); }
 .bd-head a.ghost-btn { text-decoration: none; display: inline-block; }
+/* ---------- 기록 화면 공통(My Page 참석 기록 · Host 탭 HOST 기록) ---------- */
+  .kpi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
+  .kpi div { padding: .9rem 1rem .9rem 0; min-width: 0; }
+  .kpi div + div { border-left: 1px solid var(--line); padding-left: 1rem; }
+  .kpi b { display: block; font-size: 1.8rem; font-weight: 800; letter-spacing: -.04em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .kpi span { font-size: .72rem; color: var(--text-2); letter-spacing: .02em; }
+  .hr { display: grid; grid-template-columns: 6rem minmax(0, 1fr) auto; gap: 1rem; align-items: center; padding: .75rem 0; border-bottom: 1px solid var(--line); }
+  .hr .d { font-weight: 800; font-size: 1.02rem; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.25; }
+  .hr .d small { display: block; font-size: .64rem; color: var(--text-3); letter-spacing: .08em; font-weight: 700; margin-top: .1rem; }
+  .hr .t { font-weight: 700; font-size: .9rem; min-width: 0; }
+  .hr .c { font-size: .74rem; color: var(--text-2); text-align: right; white-space: nowrap; }
+  .hr.up { background: rgba(198,42,45,.08); padding-inline: .6rem; margin-inline: -.6rem; }
+  .hr.up .d { color: var(--accent); }
+  @media (max-width: 34rem) { .hr { grid-template-columns: 5.2rem minmax(0, 1fr); gap: .15rem .8rem; } .hr .d { grid-row: span 2; } .hr .c { grid-column: 2; text-align: left; } }
+  .hp-more { margin-top: .7rem; }
+  .hp-note { margin-top: .7rem; font-size: .72rem; color: var(--text-3); }
+  .hp-top2 { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: end; border-bottom: 2px solid var(--text); padding-bottom: 1rem; }
+  .kpi.k4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (max-width: 40rem) { .kpi.k4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpi.k4 div:nth-child(3) { border-left: 0; padding-left: 0; } .kpi.k4 div:nth-child(n+3) { border-top: 1px solid var(--line); } .hp-top2 { grid-template-columns: 1fr; } }
+  .hr .t small { display: block; font-weight: 400; font-size: .76rem; color: var(--text-2); margin-top: .1rem; }
+  .pv-bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .8rem; padding: .7rem .9rem; border: 1px dashed var(--accent); border-radius: 2px; font-size: .8rem; color: var(--text-2); }
+  .pv-bar b { color: var(--accent); }
+  .pv-bar a { margin-left: auto; color: var(--text); }
+  .my-sec { margin-top: 2rem; min-width: 0; }
+  .my-k { font-size: .72rem; letter-spacing: .16em; font-weight: 800; color: var(--text-2); text-transform: uppercase; border-bottom: 1px solid var(--line); padding-bottom: .5rem; margin-bottom: .9rem; }
+  .my-sub { font-size: .72rem; font-weight: 700; color: var(--text-2); margin-bottom: .4rem; letter-spacing: .04em; }
+  .my-sec .hp-more { margin-top: .7rem; }
+  .my-sec .kpi { border-top: 0; }
+  .my-h { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: end; border-bottom: 2px solid var(--text); padding-bottom: .9rem; }
+  .my-h h2 { margin: .3rem 0 0; font-size: 1.3rem; letter-spacing: -.02em; }
+  @media (max-width: 40rem) { .my-h { grid-template-columns: 1fr; } }
+  @media (max-width: 34rem) { .kpi b { font-size: 1.35rem; } .kpi div + div { padding-left: .7rem; } .kpi div { padding-right: .7rem; } }

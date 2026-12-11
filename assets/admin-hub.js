@@ -33,11 +33,13 @@ function show(t) {
 
 /* ---------- 사이트 · 문구 ---------- */
 const PAGES = [["events", "Events", "./"], ["index", "Index", "yclb-index"], ["board", "Board", "board"], ["perks", "Perks", "perks"], ["my", "My Page", "my"], ["about", "About", "about"]];
+/* 문구 편집 목록에는 Host 탭도 넣는다(켜기·끄기는 서버 설정 목록에 없어 늘 켜짐). */
+const TEXT_PAGES = PAGES.slice(0, 4).concat([["host", "Host", "host"]], PAGES.slice(4));
 function site() {
   const box = $("hubSite");
   box.innerHTML = `<div class="hub-sec"><h2>페이지 켜기 · 끄기</h2><p class="hub-rule">끈 페이지는 회원 메뉴에서 숨겨지고, 주소로 들어오면 안내문만 보입니다. 관리자에게는 그대로 보입니다.</p><div id="hsPages" class="hub-state">불러오는 중…</div></div>
     <div class="hub-sec"><h2>문구 · 화면 관리</h2><p class="hub-rule">문구는 실제 화면에서 바로 고칩니다. [문구 편집]을 누르면 그 페이지가 편집 상태로 열립니다(점선 안을 눌러 고치고 아래 노란 줄에서 저장). 저장하면 회원 화면에 바로 반영됩니다.</p>
-      <div class="hub-list">${PAGES.map(([p, n, u]) => `<div class="hub-row"><b>${n}</b><span class="hub-sub">${esc(SUB[p] || "")}</span><span class="sp"></span><a class="btn btn-sm" href="${u}${u.includes("?") ? "&" : "?"}edit=1">문구 편집</a><a class="btn btn-sm btn-quiet" href="${u}">관리자로 보기</a></div>`).join("")}</div></div>`;
+      <div class="hub-list">${TEXT_PAGES.map(([p, n, u]) => `<div class="hub-row"><b>${n}</b><span class="hub-sub">${esc(SUB[p] || "")}</span><span class="sp"></span><a class="btn btn-sm" href="${u}${u.includes("?") ? "&" : "?"}edit=1">문구 편집</a><a class="btn btn-sm btn-quiet" href="${u}">관리자로 보기</a></div>`).join("")}</div></div>`;
   call({ op: "site" }).then(res => {
     if (!res || !res.ok) throw new Error((res && res.error) || "설정을 불러오지 못했습니다.");
     pages(res.pages || {});
@@ -48,6 +50,7 @@ const SUB = {
   index: "명부 화면 문구. 관리자로 보면 카드마다 HOST·INSIGHT 체크와 참여 횟수가 보입니다",
   board: "게시판 문구. 관리자로 보면 모든 글 수정·삭제",
   perks: "혜택 문구. 관리자로 보면 등록 요청 승인·수정",
+  host: "Host 탭 문구 · HOST 가이드 자료(링크는 [이름](주소) 형식)",
   my: "My Page 문구",
   about: "About 본문(문단 추가·삭제 가능)",
 };
@@ -121,7 +124,7 @@ function host(A) {
   const who = r => (r.who || []).map(w => `${esc(w.name)}${w.org ? ` (${esc(w.org)})` : ""}${w.idx ? "" : " · 가입 명단"}`).join(" / ");
   const badRow = r => `<div class="hub-q"><div><span class="st ${r.st}">${r.st === "dup" ? "동명이인" : "명부에 없음"}</span><b>${esc(r.label)}</b><small>${r.n}회</small></div>
     <div class="al">${r.st === "dup" ? `후보 ${(r.who || []).length}명: ${who(r)}<br>Notion 호스트 값을 '${esc(r.label.replace(/\s*[(（].*$/, ""))} (소속)'처럼 바꾸면 자동 연결됩니다.` : "Index·가입 명단에 같은 실명·카톡 닉네임이 없습니다. Notion 호스트 값을 실명(또는 명부의 카톡 닉네임)으로 바꾸면 연결됩니다."}</div></div>`;
-  const view = id => `<a class="hv" href="my?hostview=${encodeURIComponent(id)}" target="_blank" rel="noopener">HOST 화면 보기 →</a>`;
+  const view = id => `<a class="hv" href="host?hostview=${encodeURIComponent(id)}" target="_blank" rel="noopener">HOST 화면 보기 →</a>`;
   const okRow = r => `<div class="hub-q"><div><span class="st ok">연결</span><button type="button" class="lb" data-rec="${esc(r.id)}"><b>${esc(r.label)}</b><small>${r.n}회 · ${who(r)}</small></button>${view(r.id)}</div><div class="rec" data-recbox="${esc(r.id)}" hidden></div></div>`;
   const own = (A.recs || {})._owner || [];
   box.innerHTML = `<h2>HOST 이름 연결</h2>
@@ -129,7 +132,7 @@ function host(A) {
     ${A.err ? `<p class="hub-err">최근 동기화 실패: ${esc(A.err)}</p>` : ""}
     <p class="hub-rule">Notion Host Tracker의 '호스트' 값을 명부 실명과 맞춰 5분마다 자동으로 연결합니다. 동명이인은 '김지훈 (오라클)'처럼 괄호에 소속을 적으면 갈립니다. 고칠 곳은 Notion뿐입니다.</p>
     <div class="hub-q hub-own"><div><span class="st ok">대표</span><b>${esc(A.owner || "")}</b><small>${own.length}회 · ${A.ownerId ? "내 명부 카드와 연결됨 · HOST 배지 표시" : "아직 내 명부 카드와 연결 전"}</small>${own.length ? view("_owner") : ""}</div>
-      <div class="al">${A.ownerId ? "대표도 다른 호스트와 똑같이 최근 12개월 기록이 있으면 Index 이름 옆에 HOST 배지가 붙고, My Page에 MY HOST RECORD가 보입니다(모든 기기)." : `Index에 로그인된 기기에서 관리자 페이지에 로그인하면 그 계정이 대표로 자동 연결됩니다(또는 이 탭에서 <a href="my">My Page</a>를 열어도 됩니다). 이후 HOST 배지와 MY HOST RECORD가 모든 기기에서 보입니다.`} 'HOST 화면 보기'는 각 호스트가 My Page에서 보는 화면 그대로입니다(Notion을 고치면 5분 안에 바뀝니다). 연결을 바꾸려면 스크립트 속성 OWNER_ID를 지웁니다.</div></div>
+      <div class="al">${A.ownerId ? "대표도 다른 호스트와 똑같이 최근 12개월 기록이 있으면 Index 이름 옆에 HOST 배지가 붙고, Host 탭에 나의 HOST 대시보드가 보입니다(모든 기기)." : `Index에 로그인된 기기에서 관리자 페이지에 로그인하면 그 계정이 대표로 자동 연결됩니다(또는 이 탭에서 <a href="my">My Page</a>를 열어도 됩니다). 이후 HOST 배지와 Host 탭 대시보드가 모든 기기에서 보입니다.`} 'HOST 화면 보기'는 각 호스트가 Host 탭에서 보는 화면 그대로입니다(Notion을 고치면 5분 안에 바뀝니다). 연결을 바꾸려면 스크립트 속성 OWNER_ID를 지웁니다.</div></div>
     ${bad.length ? `<div class="hub-list">${bad.map(badRow).join("")}</div>` : ""}
     <button type="button" class="btn btn-sm" id="hrOkBtn">연결된 HOST ${ok.length}명 보기</button>
     <div class="hub-list" id="hrOk" hidden>${ok.map(okRow).join("")}</div>`;

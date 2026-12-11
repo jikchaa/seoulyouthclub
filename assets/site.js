@@ -52,7 +52,7 @@ function fromEl(el) {
 }
 
 const PAGES = [["events", "Events"], ["index", "Index"], ["board", "Board"], ["perks", "Perks"], ["my", "My Page"], ["about", "About"]];
-const HREF = { "./": "events", "": "events", "index": "events", "yclb-index": "index", "board": "board", "perks": "perks", "my": "my", "about": "about" };
+const HREF = { "./": "events", "": "events", "index": "events", "yclb-index": "index", "board": "board", "perks": "perks", "host": "host", "my": "my", "about": "about" };
 const pageOfHref = h => { const k = String(h || "").split(/[?#]/)[0].replace(/^\.?\//, "").replace(/\.html$/, ""); return k === "" ? "events" : (HREF[k] || null); };
 const HERE = (() => { const p = location.pathname.replace(/\/+$/, "").split("/").pop().replace(/\.html$/, ""); return p === "" ? "events" : HREF[p] || null; })();
 
