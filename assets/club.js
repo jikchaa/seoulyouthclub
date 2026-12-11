@@ -374,7 +374,12 @@ function renderHost() {
       <p data-edit="host.empty.p">나의 첫 모임을 만들어 보세요. 주제·날짜·장소를 적어 제안하면 운영진이 함께 준비를 돕습니다.</p>
       <button type="button" class="red-btn" id="hpPropose">첫 모임 제안하기</button></section>`}
     <section class="my-sec hs-guide" aria-label="HOST 가이드"><div class="my-k" data-edit="host.k.guide">HOST 가이드</div>
-      <div class="hs-body" data-edit="host.guide.body">HOST 가이드북과 모임 준비 자료가 곧 이곳에 올라옵니다.</div></section>`;
+      <div class="hs-doc"><a class="hs-cover" href="guides/host-guide.pdf" target="_blank" rel="noopener"><img src="guides/host-guide-cover.jpg" width="480" height="680" alt="서울유스클럽 호스트 가이드 표지" loading="lazy"></a>
+        <div class="hs-info"><div class="sec-k">HOST GUIDE</div><h3>서울유스클럽 호스트 가이드</h3>
+          <p data-edit="host.guide.sub">첫 모임을 여는 날부터 마지막 정산까지. 처음 여는 분도, 여러 번 열어 본 분도 모임 전에 한 번씩 읽어 주세요.</p>
+          <ol class="hs-toc">${["첫 모임 준비하기", "카톡 공지와 전날 안내", "회비 · 환불 · 정산", "모임 당일 진행", "마무리와 체크리스트", "유스클럽 호스트 혜택"].map(t => `<li>${t}</li>`).join("")}</ol>
+          <div class="hs-acts"><a class="red-btn" href="guides/host-guide.pdf" target="_blank" rel="noopener">가이드 열기</a><a class="ghost-btn" href="guides/host-guide.pdf" download="서울유스클럽_호스트가이드.pdf">내려받기</a></div>
+          <div class="hs-body" data-edit="host.guide.body">PDF · 7쪽 · 2026년 11월판</div></div></div></section>`;
   const hp = $("hpPropose"); if (hp) hp.addEventListener("click", proposeForm);
   const hm = $("hpMore"); if (hm) hm.addEventListener("click", () => { HP_ALL = !HP_ALL; renderHost(); });
 }
