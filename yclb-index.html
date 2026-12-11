@@ -267,7 +267,7 @@
       <div class="pane" id="pane-dir">
       <div class="geo" id="geo" aria-label="근무지·거주지 지도">
         <div class="geo-map" id="geoMap"></div>
-        <div class="geo-hint" id="geoHint" hidden>색이 진할수록 회원이 많은 곳입니다. 구를 누르면 그곳 회원을 볼 수 있어요.</div>
+        <div class="geo-hint" id="geoHint" hidden>붉게 칠한 구를 누르면 그곳 회원을 볼 수 있어요.</div>
         <div class="geo-out" id="geoOut" hidden></div>
         <div class="geo-pick" id="geoPick" role="region" aria-live="polite" hidden></div>
         <a class="my-link" id="myLink" href="my" hidden>내 위치·연락 가능 상태·정보 수정은 My Page에서 →</a>
@@ -525,22 +525,22 @@ function setupGeo() {
   geoW = host.clientWidth || 1000;
   PLACES = placesOf();
   const ns = MAP.gu.map(g => (PLACES[g.name] || []).length), max = Math.max(1, ...ns);
-  const lv = n => !n ? 0 : n / max > .66 ? 4 : n / max > .4 ? 3 : n / max > .18 ? 2 : 1;
-  const small = geoW < 480, FS = Math.max(16, (small ? 12.5 : 14.5) * MAP.w / geoW);   // 숫자는 화면에서 최소 12.5px(휴대폰)·14.5px
+  const lv = n => !n ? 0 : n / max > .6 ? 4 : n / max > .3 ? 3 : 2;   // 한 명만 있어도 또렷하게(가장 옅은 단계는 쓰지 않는다)
+  const small = geoW < 480, FS = Math.max(16, (small ? 16 : 14.5) * MAP.w / geoW);   // 구 이름은 화면에서 약 10px(휴대폰)·11px 이상
   let svg = `<svg viewBox="0 0 ${MAP.w} ${MAP.h}" role="group" aria-label="구별 회원 분포">`;
   svg += MAP.gu.map((g, i) => { const n = ns[i];
-    return `<path class="gu${g.seoul ? "" : " gg"} l${lv(n)}" d="${g.d}" data-gu="${esc(g.name)}"${n ? ` tabindex="0" role="button" aria-label="${esc(g.name)} ${n}명"` : ""}><title>${esc(g.name)}${n ? ` ${n}명` : ""}</title></path>`; }).join("");
-  MAP.gu.forEach((g, i) => { const n = ns[i]; if (!n) return;
-    const [x, y] = g.c, sw = (FS * .28).toFixed(1);
-    svg += small ? `<text class="lb n" data-lb="${esc(g.name)}" x="${x}" y="${(y + FS * .35).toFixed(0)}" style="font-size:${FS.toFixed(0)}px;stroke-width:${sw}px">${n}</text>`
-      : `<text class="lb nm" data-lb="${esc(g.name)}" x="${x}" y="${(y - FS * .15).toFixed(0)}" style="font-size:${(FS * .78).toFixed(0)}px;stroke-width:${sw}px">${esc(g.name.replace(/^(성남|용인) /, ""))}</text><text class="lb n" data-lb="${esc(g.name)}" x="${x}" y="${(y + FS * .95).toFixed(0)}" style="font-size:${FS.toFixed(0)}px;stroke-width:${sw}px">${n}</text>`;
+    return `<path class="gu${g.seoul ? "" : " gg"} l${lv(n)}" d="${g.d}" data-gu="${esc(g.name)}"${n ? ` tabindex="0" role="button" aria-label="${esc(g.name)} 회원 보기"` : ""}><title>${esc(g.name)}</title></path>`; }).join("");
+  /* 숫자는 보이지 않는다(인원 규모를 드러내지 않게). 회원이 있는 구에만 이름을 단다. */
+  MAP.gu.forEach((g, i) => { if (!ns[i]) return;
+    const [x, y] = g.c, f = FS * (small ? .62 : .78);
+    svg += `<text class="lb nm" data-lb="${esc(g.name)}" x="${x}" y="${(y + f * .35).toFixed(0)}" style="font-size:${f.toFixed(0)}px;stroke-width:${(FS * .28).toFixed(1)}px">${esc(g.name.replace(/^(성남|용인) /, ""))}</text>`;
   });
   host.innerHTML = svg + `</svg>`;
   /* 지도에 없는 곳(경기·인천 기타, 지방, 해외, 알 수 없는 값)은 지도 아래 버튼으로 */
   const inMap = new Set(MAP.gu.map(g => g.name));
   const out = Object.keys(PLACES).filter(k => !inMap.has(k)).sort((a, b) => LOC.ALL.indexOf(a) - LOC.ALL.indexOf(b));
   const ob = document.getElementById("geoOut");
-  ob.innerHTML = out.map(k => `<button type="button" data-gu="${esc(k)}" aria-pressed="false">${esc(k)}<b>${PLACES[k].length}</b></button>`).join("");
+  ob.innerHTML = out.map(k => `<button type="button" data-gu="${esc(k)}" aria-pressed="false">${esc(k)}</button>`).join("");
   ob.hidden = !out.length;
   document.getElementById("geoHint").hidden = !M.length;
   document.querySelectorAll("#geo [data-gu]").forEach(el => {
@@ -559,7 +559,7 @@ function pickArea(area, keep) {
   if (!area || !list.length) { box.hidden = true; box.innerHTML = ""; return; }
   const ok = new Set(M.filter(hit).map(m => m.id));
   const rows = list.slice().sort((a, b) => (ok.has(b.m.id) - ok.has(a.m.id)) || byName(a.m.name, b.m.name, false));
-  box.innerHTML = `<div class="hd"><b>${esc(area)}</b><span>${list.length}명</span><button type="button" aria-label="닫기" data-x>×</button></div>
+  box.innerHTML = `<div class="hd"><b>${esc(area)}</b><button type="button" aria-label="닫기" data-x>×</button></div>
     <ul>${rows.map(e => `<li${ok.has(e.m.id) ? "" : ' class="dim"'}><button type="button" data-go="${e.m.id}"><b>${esc(e.m.name)}</b><span>${esc(e.m.org || "")}</span><em>${e.kind === "home" ? "거주지" : "근무지"}</em></button></li>`).join("")}</ul>
     <button type="button" class="go" data-flt>이 지역 회원만 명단에서 보기 →</button>`;
   box.hidden = false;
