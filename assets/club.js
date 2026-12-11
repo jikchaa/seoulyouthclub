@@ -75,7 +75,7 @@ function bpRow(p) {
   const n = p.re.length, mine = !!ME && p.a === ME.id;
   const cnt = p.kind === "OFFER" ? `신청 ${n}${p.cap ? "/" + p.cap : ""}` : `답변 ${n}`;
   const full = p.kind === "OFFER" && p.cap && n >= p.cap, applied = !!ME && p.re.some(r => r.a === ME.id);
-  /* ASK 답변은 회원 모두에게, OFFER 신청자는 글쓴이·운영진·본인에게만 보인다. */
+  /* ASK 답변은 회원 모두에게, OFFER 신청자는 글쓴이·관리자·본인에게만 보인다. */
   const seeAll = p.kind === "ASK" || mine || ADMIN;
   const re = p.re.filter(r => seeAll || (ME && r.a === ME.id)).map(r => `<div class="re"><div class="who2"><b>${esc(r.n)}</b>${r.org ? ` · ${esc(r.org)}` : ""} · ${ago(r.ts)}${((ME && r.a === ME.id) || ADMIN) ? `<button type="button" class="del" data-edre="${esc(r.id)}">수정</button><button type="button" class="del" data-del="${esc(r.id)}">삭제</button>` : ""}</div><p>${esc(r.body)}</p></div>`).join("");
   let form = "";
@@ -97,7 +97,7 @@ function renderBoard() {
     <div class="acts">${ME ? `<button type="button" class="red-btn" id="bdWrite"><span data-edit="board.write">글쓰기</span></button>` : ""}</div></div>
     <div class="bd-tabs">${tabs.map(([k, l]) => `<button type="button" data-bt="${k}" aria-pressed="${BTAB === k}">${l}</button>`).join("")}</div>
     ${list.length ? list.map(bpRow).join("") : `<div class="bd-empty">${BOARD.length ? "해당하는 글이 없습니다." : "아직 글이 없습니다. 첫 ASK나 OFFER를 올려 보세요."}</div>`}
-    <div class="pk-note" data-edit="board.note">ASK 답변은 회원 모두에게, OFFER 신청자는 글쓴이와 운영진에게만 보입니다. 최근 120일 글이 보입니다. 연락처는 적지 말아 주세요.</div></section>`;
+    <div class="pk-note" data-edit="board.note">ASK 답변은 회원 모두에게, OFFER 신청자는 글쓴이와 관리자에게만 보입니다. 최근 120일 글이 보입니다. 연락처는 적지 말아 주세요.</div></section>`;
   const w = $("bdWrite"); if (w) w.addEventListener("click", writePost);
   box.querySelectorAll("[data-bt]").forEach(b => b.addEventListener("click", () => { BTAB = b.dataset.bt; renderBoard(); }));
   box.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => {
@@ -119,11 +119,11 @@ function renderBoard() {
     act({ op: "boardDel", id: b.dataset.del }).then(res => { BOARD = res.board; renderBoard(); persist(); }).catch(err => alert(err.message));
   }));
 }
-/* 새 글 쓰기, 또는 old(기존 글)를 고치기(글쓴이·운영진). 고칠 때 ASK/OFFER 종류는 바꾸지 않는다. */
+/* 새 글 쓰기, 또는 old(기존 글)를 고치기(글쓴이·관리자). 고칠 때 ASK/OFFER 종류는 바꾸지 않는다. */
 function writePost(old) {
   let kind = old ? old.kind : "ASK";
   const v = k => esc((old && old[k] != null) ? old[k] : "");
-  openForm(`<h2>${old ? "글 수정" : "BOARD 글쓰기"}</h2><div class="sub">${old && ADMIN && old.a !== (ME && ME.id) ? "운영진 수정입니다. 글쓴이 이름은 그대로 남습니다." : "회원 모두가 봅니다. 연락처는 적지 말고, 답변·신청으로 이어가 주세요."}</div>
+  openForm(`<h2>${old ? "글 수정" : "BOARD 글쓰기"}</h2><div class="sub">${old && ADMIN && old.a !== (ME && ME.id) ? "관리자 수정입니다. 글쓴이 이름은 그대로 남습니다." : "회원 모두가 봅니다. 연락처는 적지 말고, 답변·신청으로 이어가 주세요."}</div>
     ${old ? "" : `<div class="seg" role="group"><button type="button" data-k="ASK" aria-pressed="true">ASK 질문</button><button type="button" data-k="OFFER" aria-pressed="false">OFFER 제안</button></div>`}
     <div class="fld"><label for="bp-t">제목</label><input id="bp-t" maxlength="80" value="${v("title")}" placeholder="예: 성수 근처 30명 규모 행사 공간 추천 부탁드려요"></div>
     <div class="fld"><label for="bp-b">내용</label><textarea id="bp-b" maxlength="1000">${v("body")}</textarea></div>
@@ -183,8 +183,8 @@ function renderPerks() {
       <div class="acts">${ME ? `<button type="button" class="ghost-btn" id="pkVerify"><span data-edit="perks.verify">회원 인증 화면</span></button>` : ""}<button type="button" class="red-btn" id="pkNew">${ADMIN ? "혜택 직접 등록" : `<span data-edit="perks.new">혜택 등록하기</span>`}</button></div></div>
     ${queue.length ? `<div class="pk-sec">검수할 혜택</div><div class="pk-grid">${queue.map(pkCard).join("")}</div><div class="pk-sec">공개 중</div>` : ""}
     ${mine.length ? `<div class="pk-sec">내가 등록한 혜택 · 검수 중</div><div class="pk-grid">${mine.map(pkCard).join("")}</div><div class="pk-sec">공개 중</div>` : ""}
-    <div class="pk-grid">${pub.length ? pub.map(pkCard).join("") : `<div class="pk-empty">아직 공개된 혜택이 없습니다. 내 비즈니스의 혜택을 등록해 보세요. 운영진 검수 후 공개됩니다.</div>`}</div>
-    <div class="pk-note" data-edit="perks.note">혜택은 회원이 등록하고 운영진 검수 후 공개됩니다.</div>`;
+    <div class="pk-grid">${pub.length ? pub.map(pkCard).join("") : `<div class="pk-empty">아직 공개된 혜택이 없습니다. 내 비즈니스의 혜택을 등록해 보세요. 관리자 검수 후 공개됩니다.</div>`}</div>
+    <div class="pk-note" data-edit="perks.note">혜택은 회원이 등록하고 관리자 검수 후 공개됩니다.</div>`;
   const v = $("pkVerify"); if (v) v.addEventListener("click", openVerify);
   $("pkNew").addEventListener("click", () => perkForm(null));
   pane.querySelectorAll("[data-pk-edit]").forEach(b => b.addEventListener("click", () => perkForm(PERKS.find(p => p.id === b.dataset.pkEdit))));
@@ -214,7 +214,7 @@ function shrink(file) {
 function perkForm(p) {
   const v = k => esc((p && p[k]) || "");
   let image = "", removeImage = false;
-  openForm(`<h2>${p ? "혜택 수정" : "혜택 등록하기"}</h2><div class="sub">${ADMIN ? "운영진 수정은 바로 반영됩니다." : "저장하면 운영진 검수 후 공개됩니다. 공개된 혜택을 고치면 다시 검수를 거칩니다."}</div>
+  openForm(`<h2>${p ? "혜택 수정" : "혜택 등록하기"}</h2><div class="sub">${ADMIN ? "관리자 수정은 바로 반영됩니다." : "저장하면 관리자 검수 후 공개됩니다. 공개된 혜택을 고치면 다시 검수를 거칩니다."}</div>
     <div class="grid2"><div class="fld"><label for="pk-v">혜택 *</label><input id="pk-v" maxlength="20" value="${v("value")}" placeholder="예: 15%, 무료 1회, 우선 초대"></div>
       <div class="fld"><label for="pk-n">업체·브랜드 이름 *</label><input id="pk-n" maxlength="40" value="${v("name")}"></div></div>
     <div class="fld"><label for="pk-d">설명 *</label><textarea id="pk-d" maxlength="300" placeholder="예: 원두·클래스 15% 할인, 평일 공간 대관 우선 예약">${v("desc")}</textarea></div>
@@ -348,7 +348,7 @@ function hostBlock(H = MY.host, pv = false) {
     <div class="kpi${w && w.total ? " k4" : ""}"><div><b>${k.past}</b><span>HOST한 모임</span></div>${w && w.total ? `<div><b>${w.total}</b><span>함께한 회원 (중복 제외 ${w.uniq})</span></div>` : ""}<div><b>${k.up}</b><span>예정된 모임</span></div><div><b>${k.months}개월</b><span>HOST 활동 기간</span></div></div>
     <div>${hostRows(more && !HP_ALL ? list.slice(0, HP_SHOW) : list)}</div>
     ${more ? `<button type="button" class="linkish hp-more" id="hpMore">${HP_ALL ? "접기" : `전체 ${list.length}개 보기`}</button>` : ""}
-    <div class="hp-note">HOST 기록은 Notion Host Tracker 기준입니다. 참석 인원은 신청서로 본인이 확인된 행사에만 표시되고, 소모임은 비워 둡니다. 본인과 운영진만 볼 수 있습니다.</div></section>`;
+    <div class="hp-note">HOST 기록은 Notion Host Tracker 기준입니다. 참석 인원은 신청서로 본인이 확인된 행사에만 표시되고, 소모임은 비워 둡니다. 본인과 관리자만 볼 수 있습니다.</div></section>`;
 }
 /* 관리자 미리보기: 관리자 페이지에서 'HOST 화면 보기'를 누르면 host?hostview=<id> 로 온다. 그 호스트가 보는 HOST 기록을 그대로 그린다. */
 let PREVIEW = null;
@@ -370,7 +370,7 @@ function renderHost() {
   const dash = hostBlock();
   $("app").innerHTML = `${dash || `<section class="my-sec hs-empty" aria-label="HOST 시작하기"><div class="sec-k">MY HOST RECORD</div>
       <h2 data-edit="host.empty.h">아직 HOST 기록이 없습니다</h2>
-      <p data-edit="host.empty.p">나의 첫 모임을 만들어 보세요. 주제·날짜·장소를 적어 제안하면 운영진이 함께 준비를 돕습니다.</p>
+      <p data-edit="host.empty.p">나의 첫 모임을 만들어 보세요. 주제·날짜·장소를 적어 제안하면 관리자가 함께 준비를 돕습니다.</p>
       <button type="button" class="red-btn" id="hpPropose">첫 모임 제안하기</button></section>`}
     <section class="my-sec hs-guide" aria-label="HOST 가이드"><div class="my-k" data-edit="host.k.guide">HOST 가이드</div>
       <div class="hs-doc"><a class="hs-cover" href="guides/host-guide.pdf" target="_blank" rel="noopener"><img src="guides/host-guide-cover.jpg" width="480" height="680" alt="서울유스클럽 호스트 가이드 표지" loading="lazy"></a>
@@ -402,7 +402,7 @@ function attBlock() {
     <p data-edit="my.att.guide">서울 유스클럽은 회원 자격 유지를 위해 연 1회 이상 공식 행사(게더링·네트워킹·신년회·송년회 등) 참여를 권장하고 있습니다.</p>
     <b>${ev12.length ? `최근 12개월 행사 참여 ${ev12.length}회 · 마지막 ${last.d.replace(/-/g, ".")}` : "최근 12개월 행사 참여 기록이 없습니다."}</b>
     ${ev12.length ? "" : `<a href="./">다가오는 행사 보기 →</a>`}</div>`;
-  const note = `<div class="hp-note" data-edit="my.att.note">신청서로 받은 행사와 인사이트·유스미식회 모임 중 전화번호 등으로 본인이 확인된 참석만 기록됩니다${since ? `(${since}부터)` : ""}. 소모임은 이름만으로 신청을 받아 확인할 수 없어 기록하지 않습니다. 빠진 기록이 있으면 운영진에게 알려 주세요. 본인과 운영진만 볼 수 있습니다.</div>`;
+  const note = `<div class="hp-note" data-edit="my.att.note">신청서로 받은 행사와 인사이트·유스미식회 모임 중 전화번호 등으로 본인이 확인된 참석만 기록됩니다${since ? `(${since}부터)` : ""}. 소모임은 이름만으로 신청을 받아 확인할 수 없어 기록하지 않습니다. 빠진 기록이 있으면 관리자에게 알려 주세요. 본인과 관리자만 볼 수 있습니다.</div>`;
   const rowsOf = (arr, all) => (arr.length > AT_SHOW && !all ? arr.slice(0, AT_SHOW) : arr).map(r => {
     const wd = WD[new Date(r.d + "T00:00:00").getDay()] || "";
     return `<div class="hr"><div class="d">${r.d.slice(5).replace("-", ".")}<small>${r.d.slice(0, 4)} · ${wd}</small></div><div class="t">${esc(cleanTitle(r.t))}${r.k ? `<small>${esc(kindLabel(r.k))}</small>` : ""}</div><div class="c">${esc(AT_SRC[r.s] || "")}</div></div>`;
@@ -416,7 +416,7 @@ function attBlock() {
     ${note}</section>`;
 }
 function proposeForm() {
-  openForm(`<h2>새 모임 제안하기</h2><div class="sub">보내면 seoulyouthclub@gmail.com으로 전달되고, 사본이 내 메일로 갑니다. 운영진이 메일로 답드립니다.</div>
+  openForm(`<h2>새 모임 제안하기</h2><div class="sub">보내면 seoulyouthclub@gmail.com으로 전달되고, 사본이 내 메일로 갑니다. 관리자가 메일로 답드립니다.</div>
     <div class="fld"><label for="pr-t">모임 이름</label><input id="pr-t" maxlength="80" placeholder="예: 연말 와인 테이스팅"></div>
     <div class="grid2"><div class="fld"><label for="pr-d">희망 날짜</label><input id="pr-d" maxlength="30" placeholder="예: 1월 둘째 주 토요일 저녁"></div>
       <div class="fld"><label for="pr-p">장소</label><input id="pr-p" maxlength="60" placeholder="예: 한남"></div></div>
@@ -428,7 +428,7 @@ function proposeForm() {
       const btn = f.querySelector("[type=submit]"); btn.disabled = true; fmsg(f, "보내는 중…");
       act({ op: "propose", title: f.querySelector("#pr-t").value, date: f.querySelector("#pr-d").value, place: f.querySelector("#pr-p").value, cap: f.querySelector("#pr-c").value, desc: f.querySelector("#pr-x").value })
         .then(res => {
-          f.innerHTML = `<h2>제안을 보냈습니다</h2><div class="sub" style="margin:0">${res.mailed ? "seoulyouthclub@gmail.com으로 전달했고, 사본을 내 메일로 보냈습니다." : "제안은 저장했지만 메일 발송에 실패했습니다. 운영진이 시트에서 확인합니다."}</div><div class="pf-acts"><button type="button" class="red-btn" data-close>닫기</button></div>`;
+          f.innerHTML = `<h2>제안을 보냈습니다</h2><div class="sub" style="margin:0">${res.mailed ? "seoulyouthclub@gmail.com으로 전달했고, 사본을 내 메일로 보냈습니다." : "제안은 저장했지만 메일 발송에 실패했습니다. 관리자가 시트에서 확인합니다."}</div><div class="pf-acts"><button type="button" class="red-btn" data-close>닫기</button></div>`;
           f.querySelector("[data-close]").addEventListener("click", () => fdlg.close());
         }).catch(err => { fmsg(f, err.message); btn.disabled = false; });
     });
@@ -442,7 +442,7 @@ function profileForm(focus) {
   const dl = (id, arr) => `<datalist id="${id}">${(arr || []).map(x => `<option value="${esc(x)}">`).join("")}</datalist>`;
   const wantOpts = (O.want || []).slice(0, 24), cur = new Set(P.want || []);
   const extra = (P.want || []).filter(x => !wantOpts.includes(x));
-  openForm(`<h2>내 정보 수정</h2><div class="sub">저장하면 Index 명부에 바로 반영됩니다. 이름·휴대폰·이메일은 로그인 확인에 쓰여 여기서 바꿀 수 없습니다(운영진에게 요청).</div>
+  openForm(`<h2>내 정보 수정</h2><div class="sub">저장하면 Index 명부에 바로 반영됩니다. 이름·휴대폰·이메일은 로그인 확인에 쓰여 여기서 바꿀 수 없습니다(관리자에게 요청).</div>
     <div class="grid2"><div class="fld"><label for="pf-org">소속 *</label><input id="pf-org" maxlength="60" value="${esc(P.org)}"></div>
       <div class="fld"><label for="pf-nick">카카오톡 닉네임</label><input id="pf-nick" maxlength="30" value="${esc(P.nick)}"></div></div>
     <div class="grid2"><div class="fld"><label for="pf-dept">부서</label><input id="pf-dept" maxlength="40" value="${esc(P.dept)}"></div>
@@ -511,7 +511,7 @@ function fillBox(P, c) {
 function renderMy() {
   const R = MY || {}, c = R.card || {}, P = R.profile || {}, mine = R.mine || { loc: "work", hasHome: false };
   const own = ownBadges(Object.assign({}, R.badges || {}, { perk: !!R.perk }));
-  const legend = BADGES.filter(x => x[0] !== "core" || R.coreOn);   // CORE는 운영진이 켤 때까지 숨긴다
+  const legend = BADGES.filter(x => x[0] !== "core" || R.coreOn);   // CORE는 관리자가 켤 때까지 숨긴다
   const tags = R.openTags || [], openSel = new Set(c.open || []);
   const myPosts = BOARD.filter(p => p.a === ME.id), myRe = BOARD.filter(p => p.a !== ME.id && p.re.some(r => r.a === ME.id));
   const myPerks = PERKS.filter(p => p.a === ME.id);
@@ -534,7 +534,7 @@ function renderMy() {
           ${row("소속", P.org)}${row("부서 · 직책", [P.dept, P.title].filter(Boolean).join(" · "))}${row("산업 · 직무", [P.ind, P.job].filter(Boolean).join(" · "))}
           ${row("근무지", P.work)}${row("거주지 (나만 보임)", P.home)}${row("인스타그램", P.ig ? "@" + P.ig : "")}${row("LinkedIn", P.li)}
           ${row("찾는 연결", (P.want || []).join(" · "))}${row("도움 줄 수 있는 영역", P.give)}</dl>
-        <div class="my-fine" data-edit="my.info.fine">이름·휴대폰·이메일은 로그인 확인에 쓰여 직접 바꿀 수 없습니다. 바꾸려면 운영진에게 요청해 주세요.</div></section>
+        <div class="my-fine" data-edit="my.info.fine">이름·휴대폰·이메일은 로그인 확인에 쓰여 직접 바꿀 수 없습니다. 바꾸려면 관리자에게 요청해 주세요.</div></section>
     <section class="my-sec"><div class="my-k" data-edit="my.k.set">명부 표시 설정</div><div class="my-set">
       <fieldset class="my-loc" id="myLoc"><legend>지도 표시</legend>
         ${[["work", "근무지 기준 <span class=\"def\">(기본값)</span>"], ["home", "거주지 기준"], ["both", "근무지와 거주지 둘 다"]].map(([v, l]) => {

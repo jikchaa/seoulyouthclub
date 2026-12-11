@@ -1089,7 +1089,7 @@ function indexPost_(body) {
         var t = new Date(r[CS.ts]).getTime() || 0;
         if (same && t >= bestTs) { best = i; bestTs = t; }
       });
-      if (best < 0) return json_({ ok: false, error: '내 Index 응답을 찾지 못했습니다. 운영진에게 알려 주세요.' });
+      if (best < 0) return json_({ ok: false, error: '내 Index 응답을 찾지 못했습니다. 관리자에게 알려 주세요.' });
       var row = rows[best].map(function (x) { return (typeof x === 'string' && /^0\d/.test(x)) ? "'" + x : x; });
       Object.keys(v).forEach(function (k) { if (CS[k] >= 0) row[CS[k]] = v[k]; });
       row[CS.ts] = new Date();
@@ -1563,7 +1563,7 @@ function clubPost_(op, body) {
     return json_({ ok: true, board: boardBuild_() });
   }
 
-  /* 글·답변 고치기: 글쓴이 본인 또는 운영진. */
+  /* 글·답변 고치기: 글쓴이 본인 또는 관리자. */
   if (op === 'postEdit') {
     var eid = String(body.id || ''), eb = board_(), ePost = null, eRe = null;
     eb.forEach(function (p) { if (p.id === eid) ePost = p; p.re.forEach(function (r) { if (r.id === eid) eRe = r; }); });

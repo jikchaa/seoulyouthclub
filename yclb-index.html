@@ -13,7 +13,7 @@
 <!-- Pretendard (SIL OFL 1.1). 한글·라틴을 한 글꼴로 그려 윈도우·맥·모바일에서 같은 모양으로 보인다. 필요한 글자 묶음만 받는다. -->
 <style>@view-transition{navigation:auto}@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}</style>
 <link rel="stylesheet" href="assets/pretendard/pretendardvariable-dynamic-subset.css" />
-<link rel="stylesheet" href="assets/base.css?v=20261211i" />
+<link rel="stylesheet" href="assets/base.css?v=20261211j" />
 <style>
   /* YCLB Index. 본인 확인 → 산업 분포 → 검색·필터 → 회원 카드. 데이터는 Apps Script가 확인한 사람에게만 내려준다. */
   .meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 1rem; margin-top: 1.1rem; font-size: .8rem; color: var(--text-3); font-variant-numeric: tabular-nums; }
@@ -230,13 +230,13 @@
   .my-link:hover { color: var(--accent); border-color: var(--accent); }
   .notice a { color: inherit; }
 </style>
-<link rel="stylesheet" href="assets/club.css?v=20261211i" />
-<link rel="stylesheet" href="assets/site.css?v=20261211i" />
+<link rel="stylesheet" href="assets/club.css?v=20261211j" />
+<link rel="stylesheet" href="assets/site.css?v=20261211j" />
 </head>
 <body>
 <div class="admin-bar" id="adminBar" hidden><b>관리자 모드</b><span id="adminMsg">카드의 체크 칸을 누르면 바로 저장됩니다.</span><a href="admin#rec" style="color:inherit;font-weight:700">HOST·참석 기록은 관리자 페이지 →</a><span class="sp"></span><button type="button" id="adminSort" aria-pressed="false">참여 많은 순</button><button type="button" id="adminExit">나가기</button></div>
 <div class="shell">
-  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261211i"></script>
+  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261211j"></script>
   <header class="masthead">
     <h1 data-edit="index.title">YCLB Index</h1>
   </header>
@@ -296,13 +296,13 @@
   </main>
   <div class="notice">
     <span data-edit="index.notice.1">이 명부는 참여와 공개에 동의한 회원에게만 접근이 허용됩니다. 외부 공유는 자제 부탁드리겠습니다.</span>
-    <span data-edit="index.notice.2">내 정보 수정은 <a href="my">My Page</a>에서 할 수 있습니다. 삭제는 운영진에게 요청해 주세요.</span>
+    <span data-edit="index.notice.2">내 정보 수정은 <a href="my">My Page</a>에서 할 수 있습니다. 삭제는 관리자에게 요청해 주세요.</span>
   </div>
-  <footer class="foot"></footer><script src="assets/shell.js?v=20261211i"></script>
+  <footer class="foot"></footer><script src="assets/shell.js?v=20261211j"></script>
 <dialog class="pf" id="formDlg"></dialog>
 </div>
-<script src="assets/site.js?v=20261211i"></script>
-<script src="assets/loc.js?v=20261211i"></script>
+<script src="assets/site.js?v=20261211j"></script>
+<script src="assets/loc.js?v=20261211j"></script>
 <script>
 "use strict";
 /* ------------------------------------------------------------------ *
@@ -592,7 +592,7 @@ function show(data, res) {
   HOSTS.clear(); (data.hosts || []).forEach(id => HOSTS.add(id));
   INSIGHT.clear(); (data.insight || []).forEach(id => INSIGHT.add(id));
   CORE.clear(); if (data.coreOn) (data.core || []).forEach(id => CORE.add(id));
-  document.getElementById("lgCore").hidden = !data.coreOn;   // CORE는 운영진이 켤 때까지 숨긴다
+  document.getElementById("lgCore").hidden = !data.coreOn;   // CORE는 관리자가 켤 때까지 숨긴다
   PASTHOST.clear(); (data.pastHosts || []).forEach(id => PASTHOST.add(id));
   CONN.clear(); (data.connector || []).forEach(id => CONN.add(id));
   ATT = (res && res.att) || null; REFS = (res && res.refs) || [];
