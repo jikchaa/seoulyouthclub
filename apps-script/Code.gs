@@ -798,7 +798,7 @@ function myHost_(id) {
 
 function hostAdmin_() {
   var st = hostState_();
-  return { src: prop_('NOTION_TOKEN') ? 'notion' : 'manual', report: st.report, recs: st.recs, owner: OWNER_HOST,
+  return { src: prop_('NOTION_TOKEN') ? 'notion' : 'manual', report: st.report, recs: st.recs, owner: prop_('OWNER_HOST') || OWNER_HOST, ownerId: st.ownerId || '',
     syncedAt: prop_('NOTION_SYNCED_AT'), err: prop_('NOTION_LAST_ERROR') };
 }
 
@@ -817,14 +817,22 @@ function buildIndexPayload_() {
     hs = hostMatch_(people, guests, log);
     /* HOST: 오늘 기준 최근 12개월 안에 모임을 연 사람(매일 다시 계산). 호스트 유경험자: 한 번이라도 연 사람. */
     var t0 = ymd_(new Date()), from = since12_();
-    var own = ownerHost_(hs, log);
+    /* 대표도 다른 호스트와 똑같이 HOST 배지를 받는다. Notion 표기가 명부와 바로 이어지지 않으면
+       스크립트 속성 OWNER_ID(관리자 로그인 뒤 My Page를 한 번 열면 자동 기록)로 잇는다. */
+    var own = ownerHost_(hs, log), oid = prop_('OWNER_ID') || own.ids[0] || '';
+    if (oid && own.list.length && own.ids.indexOf(oid) < 0) {
+      var seen = {}, merged = (hs.recs[oid] || []).concat(own.list).filter(function (r) {
+        var k = r.d + '|' + r.t; if (seen[k]) return false; seen[k] = 1; return true; });
+      merged.sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; });
+      hs.recs[oid] = merged;
+    }
     Object.keys(hs.recs).forEach(function (id) {
-      if (own.ids.indexOf(id) >= 0) return;   // 대표는 배지 없이 기록만
       var done = hs.recs[id].filter(function (r) { return r.d <= t0; });
       if (done.some(function (r) { return r.d >= from; })) hostIds.push(id);
       else if (done.length) pastHostIds.push(id);
     });
     if (own.list.length) hs.recs[OWNER_REC] = own.list;
+    hs.ownerId = oid;
   } else {
     var hosts = hostPhones_();
     people.forEach(function (p) { if (p._phone && hosts[p._phone]) hostIds.push(p.id); });
@@ -963,6 +971,11 @@ function indexPost_(body) {
   if (op === 'my') {
     var uidM = checkToken_(body.token);
     if (!uidM) return json_({ ok: false, expired: true, error: '다시 본인 확인을 해 주세요.' });
+    /* 대표 연결: 관리자 비밀번호로 연 My Page의 주인을 대표로 한 번만 기록하고 명부를 다시 만든다. */
+    if (body.adminKey && adminOk_(body.adminKey) && !prop_('OWNER_ID') && !hostState_().ownerId) {
+      PropertiesService.getScriptProperties().setProperty('OWNER_ID', uidM);
+      buildIndexPayload_();
+    }
     var PM = indexPayload_(), cardM = null, pM = personOf_(uidM);
     (PM.members || []).forEach(function (m) { if (m.id === uidM) cardM = m; });
     if (!cardM || !pM) return json_({ ok: false, error: '명부를 새로 만드는 중입니다. 잠시 뒤 새로 고쳐 주세요.' });
@@ -970,7 +983,7 @@ function indexPost_(body) {
     var outM = withClub_({ ok: true, me: { id: uidM, name: cardM.name, org: cardM.org || '' }, card: cardM,
       coreOn: SHOW_CORE, badges: { core: SHOW_CORE && badgeOf(PM.core), host: badgeOf(PM.hosts), pastHost: badgeOf(PM.pastHosts), connector: badgeOf(PM.connector), insight: badgeOf(PM.insight) },
       profile: profileOf_(pM), options: profileOptions_(PM.members || []),
-      mine: myLoc_(uidM), host: myHost_(uidM) || (body.adminKey && adminOk_(body.adminKey) ? myHost_(OWNER_REC) : null), att: myAtt_(uidM) }, uidM, false, T0);
+      mine: myLoc_(uidM), host: myHost_(uidM), att: myAtt_(uidM) }, uidM, false, T0);
     outM.perk = (outM.perkIds || []).indexOf(uidM) >= 0;
     return json_(outM);
   }
