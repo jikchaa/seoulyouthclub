@@ -37,6 +37,9 @@ var EVENTS_URL = 'https://raw.githubusercontent.com/jikchaa/seoulyouthclub/main/
 /* CORE 배지를 회원에게 보일지. false면 카드·범례·My Page에서 모두 빠진다(관리자 참석 DB 화면의 'CORE 조건 충족'은 그대로 보인다).
    켜려면 true로 바꾸고 새 버전으로 배포한 뒤 refreshIndexCache를 한 번 실행한다. */
 var SHOW_CORE = false;
+/* 대표(오너)가 Notion Host Tracker '호스트' 칸에 쓰는 이름. 대표의 호스팅은 Index에 HOST 배지로 달지 않고,
+   My Page HOST 기록에만 보인다(관리자 모드로 연 My Page 또는 명부에서 그 이름과 연결된 본인). 스크립트 속성 OWNER_HOST로 바꿀 수 있다. */
+var OWNER_HOST = '직차';
 var SHEET_NAME = 'signups';
 /* 열 순서를 바꾸지 말 것 — 이미 쌓인 행이 이 순서로 들어 있다. 새 열은 끝에만 붙인다. */
 var HEADERS = ['접수시각', '이벤트ID', '이벤트명', '이름', '휴대폰 뒷자리', '취소', '카카오톡 닉네임'];
@@ -770,6 +773,16 @@ function hostMatch_(people, guests, log) {
 }
 
 /* HOST 기록(본인·관리자용). 명부를 만들 때 함께 만들어 캐시한다. 화면용 명부에는 들어가지 않는다. */
+/* 대표의 호스팅 기록. Notion 표기 '직차'(또는 '직차 (소속)')인 줄을 모은다. ids: 명부에서 그 표기와 연결된 사람. */
+var OWNER_REC = '_owner';
+function ownerHost_(hs, log) {
+  var key = nkey_(prop_('OWNER_HOST') || OWNER_HOST), base = function (L) { return nkey_(String(L).replace(/\s*[\(（].*$/, '')); };
+  var list = log.filter(function (r) { return base(r.h) === key; }).map(function (r) { return { d: r.d, t: r.t, k: r.k }; });
+  list.sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; });
+  var ids = hs.report.filter(function (r) { return r.st === 'ok' && base(r.label) === key; }).map(function (r) { return r.id; });
+  return { list: list, ids: ids };
+}
+
 function hostState_() {
   var hit = bigGet_('hostState');
   if (hit) return hit;
@@ -784,7 +797,7 @@ function myHost_(id) {
 
 function hostAdmin_() {
   var st = hostState_();
-  return { src: prop_('NOTION_TOKEN') ? 'notion' : 'manual', report: st.report, recs: st.recs,
+  return { src: prop_('NOTION_TOKEN') ? 'notion' : 'manual', report: st.report, recs: st.recs, owner: OWNER_HOST,
     syncedAt: prop_('NOTION_SYNCED_AT'), err: prop_('NOTION_LAST_ERROR') };
 }
 
@@ -803,11 +816,14 @@ function buildIndexPayload_() {
     hs = hostMatch_(people, guests, log);
     /* HOST: 오늘 기준 최근 12개월 안에 모임을 연 사람(매일 다시 계산). 호스트 유경험자: 한 번이라도 연 사람. */
     var t0 = ymd_(new Date()), from = since12_();
+    var own = ownerHost_(hs, log);
     Object.keys(hs.recs).forEach(function (id) {
+      if (own.ids.indexOf(id) >= 0) return;   // 대표는 배지 없이 기록만
       var done = hs.recs[id].filter(function (r) { return r.d <= t0; });
       if (done.some(function (r) { return r.d >= from; })) hostIds.push(id);
       else if (done.length) pastHostIds.push(id);
     });
+    if (own.list.length) hs.recs[OWNER_REC] = own.list;
   } else {
     var hosts = hostPhones_();
     people.forEach(function (p) { if (p._phone && hosts[p._phone]) hostIds.push(p.id); });
@@ -953,9 +969,18 @@ function indexPost_(body) {
     var outM = withClub_({ ok: true, me: { id: uidM, name: cardM.name, org: cardM.org || '' }, card: cardM,
       coreOn: SHOW_CORE, badges: { core: SHOW_CORE && badgeOf(PM.core), host: badgeOf(PM.hosts), pastHost: badgeOf(PM.pastHosts), connector: badgeOf(PM.connector), insight: badgeOf(PM.insight) },
       profile: profileOf_(pM), options: profileOptions_(PM.members || []),
-      mine: myLoc_(uidM), host: myHost_(uidM), att: myAtt_(uidM) }, uidM, false, T0);
+      mine: myLoc_(uidM), host: myHost_(uidM) || (body.adminKey && adminOk_(body.adminKey) ? myHost_(OWNER_REC) : null), att: myAtt_(uidM) }, uidM, false, T0);
     outM.perk = (outM.perkIds || []).indexOf(uidM) >= 0;
     return json_(outM);
+  }
+
+  /* 관리자: 호스트 한 명이 My Page에서 보는 HOST 기록을 그대로 미리 본다(대표 기록은 id '_owner'). */
+  if (op === 'hostView') {
+    if (!adminOk_(body.adminKey)) return json_(ADMIN_FAIL);
+    var hvId = String(body.id || ''), hvName = hvId === OWNER_REC ? OWNER_HOST : '';
+    if (!hvName) (indexPayload_().members || []).forEach(function (m) { if (m.id === hvId) hvName = m.name; });
+    if (!hvName) hostState_().report.forEach(function (r) { if (r.id === hvId) hvName = r.label; });
+    return json_({ ok: true, name: hvName, host: myHost_(hvId) });
   }
 
   /* My Page: 내 정보 수정. Index 신청서 응답 시트에 '수정본' 줄을 새로 붙인다(같은 번호는 최신 줄을 쓰는 기존 규칙).

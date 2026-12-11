@@ -336,17 +336,30 @@ function hostKpi(list) {
 }
 const HP_SHOW = 6;
 let HP_ALL = false;
-function hostBlock() {
-  const list = (MY.host && MY.host.list) || [];
+/* H: HOST 기록. pv(관리자 미리보기)면 다른 사람 기록이라 제안 버튼·접기 없이 전부 보인다. */
+function hostBlock(H = MY.host, pv = false) {
+  const list = (H && H.list) || [];
   if (!list.length) return "";
   loadEvents();
-  const k = hostKpi(list), w = MY.host.with, more = list.length > HP_SHOW;
-  return `<section class="my-sec" aria-label="나의 HOST 기록"><div class="my-h"><div><div class="sec-k">MY HOST RECORD</div><h2>${k.first.slice(0, 7).replace("-", ".")} 첫 HOST</h2></div>
-      <button type="button" class="red-btn" id="hpPropose">새 모임 제안하기</button></div>
+  const k = hostKpi(list), w = H.with, more = !pv && list.length > HP_SHOW;
+  return `<section class="my-sec" aria-label="${pv ? "HOST 기록 미리보기" : "나의 HOST 기록"}"><div class="my-h"><div><div class="sec-k">MY HOST RECORD</div><h2>${k.first.slice(0, 7).replace("-", ".")} 첫 HOST</h2></div>
+      <button type="button" class="red-btn"${pv ? " disabled" : ' id="hpPropose"'}>새 모임 제안하기</button></div>
     <div class="kpi${w && w.total ? " k4" : ""}"><div><b>${k.past}</b><span>HOST한 모임</span></div>${w && w.total ? `<div><b>${w.total}</b><span>함께한 회원 (중복 제외 ${w.uniq})</span></div>` : ""}<div><b>${k.up}</b><span>예정된 모임</span></div><div><b>${k.months}개월</b><span>HOST 활동 기간</span></div></div>
     <div>${hostRows(more && !HP_ALL ? list.slice(0, HP_SHOW) : list)}</div>
     ${more ? `<button type="button" class="linkish hp-more" id="hpMore">${HP_ALL ? "접기" : `전체 ${list.length}개 보기`}</button>` : ""}
     <div class="hp-note">HOST 기록은 Notion Host Tracker 기준입니다. 참석 인원은 신청서로 본인이 확인된 행사에만 표시되고, 소모임은 비워 둡니다. 본인과 운영진만 볼 수 있습니다.</div></section>`;
+}
+/* 관리자 미리보기: 관리자 페이지에서 'HOST 화면 보기'를 누르면 my?hostview=<id> 로 온다. 그 호스트가 보는 HOST 기록을 그대로 그린다. */
+let PREVIEW = null;
+function previewBlock() {
+  if (!PREVIEW) return "";
+  return `<div class="pv-bar" role="status"><b>관리자 미리보기</b><span>${esc(PREVIEW.name || "이 호스트")}님이 My Page에서 보는 HOST 기록입니다. 기록은 Notion Host Tracker를 고치면 5분 안에 바뀝니다.</span><a href="my">닫기</a></div>
+    ${hostBlock(PREVIEW.host, true) || `<div class="bd-empty">이 호스트의 HOST 기록이 없습니다.</div>`}`;
+}
+function loadPreview() {
+  const id = new URLSearchParams(location.search).get("hostview"), ak = store.get(sessionStorage, ADMIN_KEY);
+  if (!id || !ak) return;
+  call({ op: "hostView", adminKey: ak, id }).then(res => { if (res.ok) { PREVIEW = res; if (MY) renderMy(); window.scrollTo(0, 0); } });
 }
 /* ---------- 내 참석 기록 (본인만) ---------- */
 const AT_SHOW = 8;
@@ -402,6 +415,7 @@ function proposeForm() {
 }
 
 /* ---------- 내 정보 수정 ---------- */
+const LOC = window.YCLB_LOC;
 function profileForm(focus) {
   const P = MY.profile || {}, O = MY.options || {};
   const dl = (id, arr) => `<datalist id="${id}">${(arr || []).map(x => `<option value="${esc(x)}">`).join("")}</datalist>`;
@@ -414,8 +428,9 @@ function profileForm(focus) {
       <div class="fld"><label for="pf-title">직책</label><input id="pf-title" maxlength="40" value="${esc(P.title)}"></div></div>
     <div class="grid2"><div class="fld"><label for="pf-ind">산업 *</label><input id="pf-ind" list="dl-ind" maxlength="30" value="${esc(P.ind)}">${dl("dl-ind", O.ind)}</div>
       <div class="fld"><label for="pf-job">직무 *</label><input id="pf-job" list="dl-job" maxlength="30" value="${esc(P.job)}">${dl("dl-job", O.job)}</div></div>
-    <div class="grid2"><div class="fld"><label for="pf-work">근무지 (구 단위)</label><input id="pf-work" list="dl-work" maxlength="30" value="${esc(P.work)}">${dl("dl-work", O.work)}</div>
-      <div class="fld"><label for="pf-home">거주지 (구 단위)</label><input id="pf-home" list="dl-work" maxlength="30" value="${esc(P.home)}"><div class="hint2">My Page '지도 표시'에서 거주지를 고른 경우에만 다른 회원에게 보입니다.</div></div></div>
+    <div class="grid2"><div class="fld"><label for="pf-work">근무지 (구)</label>${LOC.select("pf-work", P.work)}</div>
+      <div class="fld"><label for="pf-home">거주지 (구)</label>${LOC.select("pf-home", P.home)}<div class="hint2">My Page '지도 표시'에서 거주지를 고른 경우에만 다른 회원에게 보입니다.</div></div></div>
+    ${[P.work, P.home].some(v => v && LOC.guOf(v) && LOC.guOf(v) !== v) ? `<div class="hint2 loc-hint">예전에 적은 지역을 가장 가까운 구로 맞춰 두었습니다. 다르면 바꾼 뒤 저장해 주세요.</div>` : ""}
     <div class="grid2"><div class="fld"><label for="pf-ig">인스타그램 ID</label><input id="pf-ig" maxlength="60" value="${esc(P.ig)}" placeholder="@ 없이"></div>
       <div class="fld"><label for="pf-li">LinkedIn 주소</label><input id="pf-li" maxlength="200" value="${esc(P.li)}" placeholder="https://www.linkedin.com/in/..."></div></div>
     <div class="fld"><label>찾는 연결 (최대 8개)</label><div class="wants">${wantOpts.map(x => `<label><input type="checkbox" value="${esc(x)}"${cur.has(x) ? " checked" : ""}>${esc(x)}</label>`).join("")}</div>
@@ -486,6 +501,7 @@ function renderMy() {
     return `<a class="bp bp-link" href="board#post-${encodeURIComponent(p.id)}"><span class="kd ${p.kind}">${p.kind}</span><div><span class="tt">${esc(p.title)}</span><div class="mt">${p.a === ME.id ? "내 글" : `${esc(p.n)}의 글에 ${p.kind === "OFFER" ? "신청" : "답변"}`} · ${ago(p.ts)}</div></div><span class="ct">${cnt} →</span></a>`;
   };
   $("app").innerHTML = `
+    ${previewBlock()}
     <div class="my-flash" id="myFlash" role="status"${FLASH ? "" : " hidden"}>${esc(FLASH)}</div>
     <div class="my-grid my-head">
       <section class="my-sec"><div class="my-k" data-edit="my.k.card">명부에 보이는 내 카드</div>${myCard(c, own)}<a class="my-go" href="yclb-index">Index 명부에서 보기 →</a></section>
@@ -615,7 +631,7 @@ function load() {
     if (PAGE === "my" && store.get(sessionStorage, ADMIN_KEY)) gateMsg("관리자 모드는 회원 로그인과 별개입니다. 내 회원 정보로 한 번 로그인하면 모든 페이지가 열립니다.", false);
     return;
   }
-  if (PAGE === "my") { loadMy(token); return; }
+  if (PAGE === "my") { loadMy(token); loadPreview(); return; }
   const snap = adminKey ? null : readSnap();
   if (snap) apply(snap); else view("state", "불러오는 중입니다…");
   const cred = adminKey ? { adminKey } : { token };
@@ -637,7 +653,9 @@ function load() {
 function loadMy(token) {
   const snap = readSnap();
   if (snap) apply(snap); else view("state", "불러오는 중입니다…");
-  call({ op: "my", token }).then(res => {
+  /* 관리자 모드가 켜진 탭이면 관리자 비밀번호도 같이 보낸다: 대표의 HOST 기록(배지 없이)이 함께 온다. */
+  const ak = store.get(sessionStorage, ADMIN_KEY);
+  call(Object.assign({ op: "my", token }, ak ? { adminKey: ak } : {})).then(res => {
     if (res.ok) { apply(res); persist(); return; }
     if (res.expired) { signOut(res.error || "다시 본인 확인을 해 주세요."); return; }
     if (!snap) view("state", "My Page는 서버 업데이트(Apps Script 새 버전 배포) 후에 열립니다. 로그인은 유지됩니다.");

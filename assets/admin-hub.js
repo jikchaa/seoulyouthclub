@@ -121,11 +121,15 @@ function host(A) {
   const who = r => (r.who || []).map(w => `${esc(w.name)}${w.org ? ` (${esc(w.org)})` : ""}${w.idx ? "" : " · 가입 명단"}`).join(" / ");
   const badRow = r => `<div class="hub-q"><div><span class="st ${r.st}">${r.st === "dup" ? "동명이인" : "명부에 없음"}</span><b>${esc(r.label)}</b><small>${r.n}회</small></div>
     <div class="al">${r.st === "dup" ? `후보 ${(r.who || []).length}명: ${who(r)}<br>Notion 호스트 값을 '${esc(r.label.replace(/\s*[(（].*$/, ""))} (소속)'처럼 바꾸면 자동 연결됩니다.` : "Index·가입 명단에 같은 실명·카톡 닉네임이 없습니다. Notion 호스트 값을 실명(또는 명부의 카톡 닉네임)으로 바꾸면 연결됩니다."}</div></div>`;
-  const okRow = r => `<div class="hub-q"><div><span class="st ok">연결</span><button type="button" class="lb" data-rec="${esc(r.id)}"><b>${esc(r.label)}</b><small>${r.n}회 · ${who(r)}</small></button></div><div class="rec" data-recbox="${esc(r.id)}" hidden></div></div>`;
+  const view = id => `<a class="hv" href="my?hostview=${encodeURIComponent(id)}" target="_blank" rel="noopener">HOST 화면 보기 →</a>`;
+  const okRow = r => `<div class="hub-q"><div><span class="st ok">연결</span><button type="button" class="lb" data-rec="${esc(r.id)}"><b>${esc(r.label)}</b><small>${r.n}회 · ${who(r)}</small></button>${view(r.id)}</div><div class="rec" data-recbox="${esc(r.id)}" hidden></div></div>`;
+  const own = (A.recs || {})._owner || [];
   box.innerHTML = `<h2>HOST 이름 연결</h2>
     <p class="hub-sum">자동 연결 ${ok.length}명 · 확인 필요 ${bad.length}건 · 마지막 동기화 ${stamp(A.syncedAt)}</p>
     ${A.err ? `<p class="hub-err">최근 동기화 실패: ${esc(A.err)}</p>` : ""}
     <p class="hub-rule">Notion Host Tracker의 '호스트' 값을 명부 실명과 맞춰 5분마다 자동으로 연결합니다. 동명이인은 '김지훈 (오라클)'처럼 괄호에 소속을 적으면 갈립니다. 고칠 곳은 Notion뿐입니다.</p>
+    <div class="hub-q hub-own"><div><span class="st ok">대표</span><b>${esc(A.owner || "")}</b><small>${own.length}회 · Index에 HOST 배지는 달지 않음</small>${own.length ? view("_owner") : ""}</div>
+      <div class="al">My Page를 관리자 모드가 켜진 이 탭에서 열면 대표 HOST 기록이 보입니다. 'HOST 화면 보기'는 각 호스트가 My Page에서 보는 화면 그대로입니다(호스트는 직접 고칠 수 없고, Notion을 고치면 5분 안에 바뀝니다).</div></div>
     ${bad.length ? `<div class="hub-list">${bad.map(badRow).join("")}</div>` : ""}
     <button type="button" class="btn btn-sm" id="hrOkBtn">연결된 HOST ${ok.length}명 보기</button>
     <div class="hub-list" id="hrOk" hidden>${ok.map(okRow).join("")}</div>`;
