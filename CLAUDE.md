@@ -8,7 +8,8 @@
 - CORE 배지는 운영진이 켤 때까지 숨긴다(`Code.gs`의 `SHOW_CORE`).
 
 ## 사이트 구조 (가볍게 유지)
-- 상단 메뉴·하단 줄의 내용은 `assets/shell.js` 한 곳에만 있다. 페이지 HTML에 메뉴를 다시 쓰지 않는다.
+- 상단 메뉴·하단 줄·화면 아래 고정 띠(SEOUL YOUTH CLUB)의 내용은 `assets/shell.js` 한 곳에만 있다. 페이지 HTML에 다시 쓰지 않는다.
+  새 페이지는 `<nav class="topbar">`와 `<footer class="foot">` 뒤에 shell.js만 붙이면 같은 메뉴·하단 띠가 들어간다.
 - 메뉴·하단 모양은 `assets/site.css`, 회원 페이지 공통 바탕(색·로그인 화면·버튼)은 `assets/base.css`.
   같은 CSS를 페이지 `<style>`에 복사하지 않는다. 페이지 `<style>`에는 그 페이지에만 있는 것만 둔다.
 - 관리 기능은 관리자 페이지(`admin.html`) 한 곳에 모은다: 이벤트·공지 / 사이트·문구(페이지 켜기·끄기) / 회원 기록(HOST·참석).

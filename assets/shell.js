@@ -5,6 +5,7 @@
  *   <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=…"></script>
  *   <footer class="foot"></footer><script src="assets/shell.js?v=…"></script>
  *   하단 줄 오른쪽에는 About과 관리자 페이지(admin) 링크가 늘 들어간다.
+ *   화면 아래 고정 띠(.dock, SEOUL YOUTH CLUB)도 하단 줄과 함께 여기서 붙는다. 모양은 assets/site.css.
  *
  * 바로 앞 요소를 그 자리에서 채우는 작은 스크립트라 화면이 그려지기 전에 메뉴가 들어간다(깜빡임 없음).
  * 꺼 둔 페이지는 마지막으로 받은 사이트 설정(localStorage)으로 미리 숨기고, 최신 설정은 site.js가 다시 맞춘다.
@@ -45,5 +46,7 @@
   } else if (el.tagName === "FOOTER") {
     el.innerHTML = "<span>SEOUL YOUTH CLUB</span><span class=\"foot-r\"><a data-edit=\"nav.about\" href=\"about\"" + (here === "about" ? ' aria-current="page"' : "") + ">About</a>" +
       '<a href="admin">관리자</a></span>';
+    /* 화면 아래 고정 띠. 페이지 HTML에 따로 쓰지 않는다(새 페이지도 하단 줄만 넣으면 같은 띠가 붙는다). */
+    if (!document.querySelector(".dock")) document.body.insertAdjacentHTML("beforeend", '<div class="dock" aria-hidden="true"><span class="bn">SEOUL YOUTH CLUB</span></div>');
   }
 })();

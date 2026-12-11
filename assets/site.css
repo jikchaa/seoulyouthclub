@@ -43,6 +43,13 @@ body {
 .topbar .nav a.on { color: var(--accent); }
 @media (max-width: 47.99rem) { .topbar .brand .bn { font-size: .78rem; } .topbar .brand { gap: .45rem; } .topbar .nav { gap: 1rem; } }
 .foot-r { display: inline-flex; gap: 1.1rem; align-items: center; }
+/* 화면 아래 고정 띠. 글자는 상단 로고 옆 SEOUL YOUTH CLUB(.topbar .bn)과 같은 크기·굵기·자간. */
+html { scrollbar-gutter: stable; }   /* 스크롤바가 있는 페이지와 없는 페이지의 가운데가 어긋나지 않게 */
+.dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; pointer-events: none; display: flex; justify-content: center; align-items: center;
+  padding: .7rem 0 calc(.7rem + env(safe-area-inset-bottom, 0px)); background: rgba(10,10,10,.96); border-top: 1px solid var(--line);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.dock .bn { font-size: .95rem; font-weight: 700; letter-spacing: .01em; line-height: 1.5; color: var(--text); white-space: nowrap; }
+@media (max-width: 47.99rem) { .dock { padding: .55rem 0 calc(.55rem + env(safe-area-inset-bottom, 0px)); } .dock .bn { font-size: .78rem; } }
 .foot-r a, .foot-r button { color: var(--text-3); text-decoration: none; }
 .foot-r a:hover { color: var(--text-2); }
 

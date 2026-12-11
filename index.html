@@ -91,17 +91,6 @@
     font-size: 0.84rem; color: var(--text-2); white-space: pre-line; overflow-wrap: anywhere;
   }
   .notice-body .apply { margin-top: 0.7rem; }
-  /* 하단 고정 띠. 로고 위아래에 여백을 두고, 띠 전체가 화면 아래에 고정된다.
-     바탕이 불투명해서 스크롤된 글이 로고 옆으로 비치지 않는다. */
-  .dock {
-    position: fixed; left: 0; right: 0; bottom: 0;
-    z-index: 40; pointer-events: none;
-    display: flex; justify-content: center; align-items: center;
-    padding: 0.7rem 0;
-    background: rgba(10, 10, 10, 0.96);
-    border-top: 1px solid var(--line);
-    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-  }
   .section-label {
     font-size: 0.66rem; font-weight: 700; letter-spacing: 0.22em;
     text-transform: uppercase; color: var(--text-3); margin: 2.5rem 0 0.25rem;
@@ -247,7 +236,6 @@
      한 줄 흐름. 공지는 세로로 쌓고, 상세창은 화면을 가득 채운다. */
   @media (max-width: 47.99rem) {
     .shell { padding: 0 1.15rem 5.5rem; }
-    .dock { padding: 0.55rem 0; }
     .announce-head { margin-bottom: 0.9rem; }
     .notice-list { grid-template-columns: 1fr; gap: 0.7rem; }
     .notice { padding: 0.85rem 0.95rem; }
@@ -356,9 +344,6 @@
   }
   /* ================= A-2 시안 맞춤 ================= */
   .list > .row:last-child { border-bottom: 2px solid var(--text-2); }
-  .dock-word { font-size: 0.9rem; font-weight: 700; letter-spacing: 0.14em; color: var(--text); white-space: nowrap; }
-  @media (min-width: 48rem) { .dock-word { font-size: 1.05rem; } }
-  @media (max-width: 47.99rem) { .dock-word { font-size: 0.78rem; } }
   .cal-add { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.8rem; margin-top: 0.35rem; font-size: 0.74rem; }
   .cal-add .cal-lbl { color: var(--text-3); }
   .cal-add a { color: var(--text-2); text-decoration: none; border-bottom: 1px solid var(--line-strong); }
@@ -421,12 +406,12 @@
   .verify-note { margin: 1.2rem 0 0; font-size: 0.78rem; color: var(--text-2); }
   .foot { margin-top: 3rem; padding-top: 1.4rem; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 1rem; font-size: 0.75rem; color: var(--text-3); }
 </style>
-<link rel="stylesheet" href="assets/site.css?v=20261211c" />
+<link rel="stylesheet" href="assets/site.css?v=20261211d" />
 </head>
 <body>
 
 <div class="shell">
-  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261211c"></script>
+  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261211d"></script>
 
   <header class="masthead">
     <div class="masthead-top">
@@ -452,15 +437,14 @@
     <p class="verify-note"><span id="statVerified" class="legend" hidden></span></p>
   </main>
 
-  <footer class="foot"></footer><script src="assets/shell.js?v=20261211c"></script>
+  <footer class="foot"></footer><script src="assets/shell.js?v=20261211d"></script>
 </div>
 
 
-<div class="dock" aria-hidden="true"><span class="dock-word">SEOUL YOUTH CLUB</span></div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/site.js?v=20261211c"></script>
+<script src="assets/site.js?v=20261211d"></script>
 <script>
 (function () {
   "use strict";
