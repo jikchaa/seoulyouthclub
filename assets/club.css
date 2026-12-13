@@ -77,6 +77,10 @@ dialog.pf::backdrop, dialog.vf::backdrop { background: rgba(5,5,5,.85); }
 .pk-head .sub { font-size: .82rem; color: var(--text-2); margin-top: .35rem; }
 .pk-head .acts { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: flex-end; }
 @media (max-width: 40rem) { .pk-head { grid-template-columns: 1fr; } .pk-head .acts { justify-content: flex-start; } }
+.pk-sort { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-top: 1rem; font-size: .8rem; color: var(--text-2); }
+.pk[draggable="true"] { cursor: grab; }
+.pk.dragging { opacity: .4; }
+.pk .ops .mv { padding-left: .6rem; padding-right: .6rem; }
 .pk-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin-top: 1.2rem; }
 @media (max-width: 60rem) { .pk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 34rem) { .pk-grid { grid-template-columns: 1fr; } }

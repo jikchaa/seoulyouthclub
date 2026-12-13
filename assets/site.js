@@ -166,7 +166,7 @@ function take(res) {
   if (!res || !res.ok || !res.pages) return;
   S = { pages: res.pages, texts: res.texts || {} };
   store.set(localStorage, CACHE, JSON.stringify(S));
-  applyAll(); renderPanel();
+  applyAll(); renderPanel(); window.dispatchEvent(new Event("yclb-site"));
 }
 
 /* ---------- 관리자 패널 ---------- */

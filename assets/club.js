@@ -178,28 +178,38 @@ function replyForm(r) {
 function pkCard(p) {
   const own = !!ME && p.a === ME.id;
   const st = p.st === "공개" ? "ok" : p.st === "반려" ? "no" : "wait", link = safeUrl(p.link), img = safeUrl(p.img);
-  return `<article class="pk">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}
+  return `<article class="pk"${ADMIN && p.st === "공개" ? ` draggable="true" data-pk-id="${esc(p.id)}"` : ""}>${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}
     ${(own || ADMIN) ? `<span class="st ${st}">${esc(p.st)}</span>` : ""}
     <div class="v">${esc(p.value)}</div><div class="n">${esc(p.name)}</div><div class="d">${esc(p.desc)}</div>
     ${p.how ? `<div class="how"><b>사용 방법</b> ${esc(p.how)}</div>` : ""}${p.until ? `<div class="how"><b>기간</b> ${esc(p.until)}</div>` : ""}
     ${link ? `<a class="lk" href="${esc(link)}" target="_blank" rel="noopener noreferrer">자세히 보기 ↗</a>` : ""}
     ${p.note && (own || ADMIN) ? `<div class="note">검수 메모: ${esc(p.note)}</div>` : ""}
     <div class="ft">제공 · ${esc(p.pn || "")}${HOSTIDS.has(p.a) ? " HOST" : ""}${p.area ? ` · ${esc(p.area)}` : ""}</div>
-    ${(own || ADMIN) ? `<div class="ops">${ADMIN && p.st !== "공개" ? `<button type="button" class="red-btn" data-pk-ok="${esc(p.id)}">공개</button>` : ""}<button type="button" class="ghost-btn" data-pk-edit="${esc(p.id)}">수정</button><button type="button" class="ghost-btn" data-pk-del="${esc(p.id)}">삭제</button></div>` : ""}
+    ${(own || ADMIN) ? `<div class="ops">${ADMIN && p.st === "공개" ? `<button type="button" class="ghost-btn mv" data-pk-mv="-1" aria-label="앞으로">◀</button><button type="button" class="ghost-btn mv" data-pk-mv="1" aria-label="뒤로">▶</button>` : ""}${ADMIN && p.st !== "공개" ? `<button type="button" class="red-btn" data-pk-ok="${esc(p.id)}">공개</button>` : ""}<button type="button" class="ghost-btn" data-pk-edit="${esc(p.id)}">수정</button><button type="button" class="ghost-btn" data-pk-del="${esc(p.id)}">삭제</button></div>` : ""}
   </article>`;
 }
+/* 공개 혜택의 순서: 관리자가 끌어서 정하고 사이트 설정(text.perks.order, 쉼표로 이은 ID)에 저장한다. 목록에 없는 새 혜택은 뒤에. */
+const PK_ORDER_KEY = "perks.order";
+const pkOrder = () => { try { const c = JSON.parse(localStorage.getItem("yclb-site") || "null"); return String((c && c.texts && c.texts[PK_ORDER_KEY]) || "").split(",").filter(Boolean); } catch (_) { return []; } };
+function sortPerks(list) {
+  const o = pkOrder(), at = id => { const i = o.indexOf(id); return i < 0 ? o.length : i; };
+  return list.map((p, i) => [p, i]).sort((a, b) => at(a[0].id) - at(b[0].id) || a[1] - b[1]).map(x => x[0]);
+}
+window.addEventListener("yclb-site", () => { if (PAGE === "perks" && ME !== undefined && $("app") && PERKS.length) renderPerks(); });
 function renderPerks() {
   const pane = $("app");
-  const pub = PERKS.filter(p => p.st === "공개");
+  const pub = sortPerks(PERKS.filter(p => p.st === "공개"));
   const mine = ME ? PERKS.filter(p => p.a === ME.id && p.st !== "공개") : [];
   const queue = ADMIN ? PERKS.filter(p => p.st !== "공개") : [];
   pane.innerHTML = `<div class="pk-head"><div><div class="sec-k">MEMBER PERKS</div><h2 data-edit="perks.head">회원의 비즈니스가 서로의 혜택이 된다</h2><div class="sub" data-edit="perks.sub">혜택을 쓸 때는 [회원 인증 화면]을 열어 매장에 보여 주세요.</div></div>
       <div class="acts">${ME ? `<button type="button" class="ghost-btn" id="pkVerify"><span data-edit="perks.verify">회원 인증 화면</span></button>` : ""}<button type="button" class="red-btn" id="pkNew">${ADMIN ? "혜택 직접 등록" : `<span data-edit="perks.new">혜택 등록하기</span>`}</button></div></div>
     ${queue.length ? `<div class="pk-sec">검수할 혜택</div><div class="pk-grid">${queue.map(pkCard).join("")}</div><div class="pk-sec">공개 중</div>` : ""}
     ${mine.length ? `<div class="pk-sec">내가 등록한 혜택 · 검수 중</div><div class="pk-grid">${mine.map(pkCard).join("")}</div><div class="pk-sec">공개 중</div>` : ""}
-    <div class="pk-grid">${pub.length ? pub.map(pkCard).join("") : `<div class="pk-empty">아직 공개된 혜택이 없습니다. 내 비즈니스의 혜택을 등록해 보세요. 관리자 검수 후 공개됩니다.</div>`}</div>
+    ${ADMIN && pub.length > 1 ? `<div class="pk-sort"><span>공개 중인 혜택을 끌어서 순서를 바꾸세요(휴대폰은 ◀ ▶).</span><button type="button" class="red-btn" id="pkOrderSave" disabled>순서 저장</button><span class="msg2" id="pkOrderMsg"></span></div>` : ""}
+    <div class="pk-grid" id="pkPub">${pub.length ? pub.map(pkCard).join("") : `<div class="pk-empty">아직 공개된 혜택이 없습니다. 내 비즈니스의 혜택을 등록해 보세요. 관리자 검수 후 공개됩니다.</div>`}</div>
     <div class="pk-note" data-edit="perks.note">혜택은 회원이 등록하고 관리자 검수 후 공개됩니다.</div>`;
   const v = $("pkVerify"); if (v) v.addEventListener("click", openVerify);
+  if (ADMIN && pub.length > 1) wirePerkSort();
   $("pkNew").addEventListener("click", () => perkForm(null));
   pane.querySelectorAll("[data-pk-edit]").forEach(b => b.addEventListener("click", () => perkForm(PERKS.find(p => p.id === b.dataset.pkEdit))));
   pane.querySelectorAll("[data-pk-del]").forEach(b => b.addEventListener("click", () => {
@@ -210,6 +220,33 @@ function renderPerks() {
     const p = PERKS.find(x => x.id === b.dataset.pkOk); b.disabled = true;
     act({ op: "perkSave", perk: Object.assign({}, p, { status: "공개", image: "" }) }).then(setPerks).catch(err => { alert(err.message); b.disabled = false; });
   }));
+}
+function wirePerkSort() {
+  const grid = $("pkPub"), save = $("pkOrderSave"), msg = $("pkOrderMsg");
+  const cards = () => [...grid.querySelectorAll("[data-pk-id]")];
+  const changed = () => { save.disabled = false; msg.textContent = "저장하지 않은 순서가 있습니다."; };
+  let drag = null;
+  grid.addEventListener("dragstart", e => { drag = e.target.closest("[data-pk-id]"); if (!drag) return; drag.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", drag.dataset.pkId); } catch (_) {} });
+  grid.addEventListener("dragend", () => { if (drag) drag.classList.remove("dragging"); drag = null; });
+  grid.addEventListener("dragover", e => {
+    if (!drag) return; e.preventDefault();
+    const over = e.target.closest("[data-pk-id]"); if (!over || over === drag) return;
+    const r = over.getBoundingClientRect(), after = (e.clientY - r.top) / r.height > .5 && (e.clientX - r.left) / r.width > .3 || (e.clientX - r.left) / r.width > .5 && (e.clientY - r.top) / r.height > .3;
+    grid.insertBefore(drag, after ? over.nextSibling : over); changed();
+  });
+  grid.addEventListener("drop", e => e.preventDefault());
+  grid.querySelectorAll("[data-pk-mv]").forEach(b => b.addEventListener("click", () => {
+    const card = b.closest("[data-pk-id]"), list = cards(), i = list.indexOf(card), j = i + Number(b.dataset.pkMv);
+    if (j < 0 || j >= list.length) return;
+    grid.insertBefore(card, Number(b.dataset.pkMv) < 0 ? list[j] : list[j].nextSibling); changed(); card.scrollIntoView({ block: "nearest" });
+  }));
+  save.addEventListener("click", () => {
+    save.disabled = true; msg.textContent = "저장 중…";
+    act({ op: "siteSave", texts: { [PK_ORDER_KEY]: cards().map(c => c.dataset.pkId).join(",") } }).then(res => {
+      try { localStorage.setItem("yclb-site", JSON.stringify({ pages: res.pages, texts: res.texts || {} })); } catch (_) {}
+      msg.textContent = "저장했습니다. 회원 화면에도 이 순서로 보입니다.";
+    }).catch(err => { msg.textContent = err.message; save.disabled = false; });
+  });
 }
 function setPerks(res) { PERKS = res.perks || []; renderPerks(); persist(); }
 /* 사진은 화면에서 긴 변 1200px JPEG로 줄여 보낸다. */
@@ -338,16 +375,15 @@ function hostRows(list) {
   return list.map(r => {
     const up = r.d > t, wd = WD[new Date(r.d + "T00:00:00").getDay()] || "", e = eventOf(r);
     const sub = [r.k, e && e.place].filter(Boolean).join(" · ");
-    const right = up ? (e && e.capacity ? `${e.capacity}명 정원` : "") : (r.n != null ? `${r.n}명 참석` : "");
+    const right = up && e && e.capacity ? `${e.capacity}명 정원` : "";   // 지난 모임의 참석 인원은 아직 보이지 않는다
     return `<div class="hr${up ? " up" : ""}"><div class="d">${r.d.slice(5).replace("-", ".")}<small>${r.d.slice(0, 4)} · ${wd}${up ? " · 예정" : ""}</small></div><div class="t">${esc(r.t)}${sub ? `<small>${esc(sub)}</small>` : ""}</div><div class="c">${esc(right)}</div></div>`;
   }).join("");
 }
+/* HOST 기록 집계. 기준 연도는 올해(해가 바뀌면 저절로 다음 해), 누적은 기록을 모으기 시작한 2026년부터. */
+const HOST_SINCE = 2026;
 function hostKpi(list) {
-  const t = today(), past = list.filter(r => r.d <= t).length, up = list.length - past;
-  const first = list[list.length - 1].d;
-  const now = new Date(), f = new Date(first + "T00:00:00");
-  const months = Math.max(1, (now.getFullYear() - f.getFullYear()) * 12 + now.getMonth() - f.getMonth() + 1);
-  return { past, up, first, months };
+  const t = today(), y = String(new Date().getFullYear()), past = list.filter(r => r.d <= t);
+  return { y, year: past.filter(r => r.d.slice(0, 4) === y).length, up: list.length - past.length, since: past.filter(r => r.d >= HOST_SINCE + "-01-01").length };
 }
 const HP_SHOW = 6;
 let HP_ALL = false;
@@ -356,13 +392,13 @@ function hostBlock(H = MY.host, pv = false) {
   const list = (H && H.list) || [];
   if (!list.length) return "";
   loadEvents();
-  const k = hostKpi(list), w = H.with, more = !pv && list.length > HP_SHOW;
-  return `<section class="my-sec" aria-label="${pv ? "HOST 기록 미리보기" : "나의 HOST 기록"}"><div class="my-h"><div><div class="sec-k">MY HOST RECORD</div><h2>${k.first.slice(0, 7).replace("-", ".")} 첫 HOST</h2></div>
+  const k = hostKpi(list), more = !pv && list.length > HP_SHOW;
+  return `<section class="my-sec" aria-label="${pv ? "HOST 기록 미리보기" : "나의 HOST 기록"}"><div class="my-h"><div><div class="sec-k">MY HOST RECORD</div><h2>${k.y}년 기준</h2></div>
       <button type="button" class="red-btn"${pv ? " disabled" : ' id="hpPropose"'}>새 모임 제안하기</button></div>
-    <div class="kpi${w && w.total ? " k4" : ""}"><div><b>${k.past}</b><span>HOST한 모임</span></div>${w && w.total ? `<div><b>${w.total}</b><span>함께한 회원 (중복 제외 ${w.uniq})</span></div>` : ""}<div><b>${k.up}</b><span>예정된 모임</span></div><div><b>${k.months}개월</b><span>HOST 활동 기간</span></div></div>
+    <div class="kpi"><div><b>${k.year}회</b><span>${k.y}년 HOST한 모임</span></div><div><b>${k.up}회</b><span>예정된 모임</span></div><div><b>${k.since}회</b><span>${HOST_SINCE}년부터 HOST한 모임</span></div></div>
     <div>${hostRows(more && !HP_ALL ? list.slice(0, HP_SHOW) : list)}</div>
     ${more ? `<button type="button" class="linkish hp-more" id="hpMore">${HP_ALL ? "접기" : `전체 ${list.length}개 보기`}</button>` : ""}
-    <div class="hp-note">HOST 기록은 Notion Host Tracker 기준입니다. 참석 인원은 신청서로 본인이 확인된 행사에만 표시되고, 소모임은 비워 둡니다. 본인과 관리자만 볼 수 있습니다.</div></section>`;
+    <div class="hp-note">HOST 기록은 Notion Host Tracker 기준입니다. 본인과 관리자만 볼 수 있습니다.</div></section>`;
 }
 /* 관리자 미리보기: 관리자 페이지에서 'HOST 화면 보기'를 누르면 host?hostview=<id> 로 온다. 그 호스트가 보는 HOST 기록을 그대로 그린다. */
 let PREVIEW = null;
