@@ -71,34 +71,48 @@ const fmsg = (f, s) => { const m = f.querySelector(".msg2"); if (m) m.textConten
  * ================================================================== */
 let BTAB = "all";
 const BOPEN = new Set();
+/* 종류: 라벨 · 응답 이름 · 응답 공개 여부. JOB·INTRO·OFFER 응답은 글쓴이·관리자에게만 간다(서버가 걸러 보낸다). OFFER는 이전 글용. */
+const BK = {
+  JOB: { l: "구인·협업", v: "관심", btn: "관심 보내기", ph: "간단한 소개나 메시지 (선택)", done: "관심을 보냈습니다. 글쓴이가 연락드립니다.", priv: 1 },
+  INTRO: { l: "소개 요청", v: "응답", btn: "소개해 줄게요", ph: "누구를 소개해 줄 수 있는지 (선택)", done: "응답을 보냈습니다. 글쓴이가 연락드립니다.", priv: 1 },
+  ASK: { l: "질문", v: "답변", btn: "답변", ph: "답변 남기기" },
+  FREE: { l: "자유", v: "댓글", btn: "댓글", ph: "댓글 남기기" },
+  OFFER: { l: "제안", v: "신청", btn: "신청하기", ph: "신청 메시지 (선택)", done: "신청했습니다. 제안한 회원이 연락드립니다.", priv: 1 },
+};
+const bk = k => BK[k] || BK.ASK;
+const WRITE_KINDS = ["JOB", "INTRO", "ASK", "FREE"];
+const BPH = { JOB: "예: 브랜드 디자이너 파트타임 구해요 / 공동 창업자 찾습니다", INTRO: "예: 반도체 업계 영업 담당자 소개 부탁드려요", ASK: "예: 성수 근처 30명 규모 행사 공간 추천 부탁드려요", FREE: "예: 이번 주말 전시 같이 보실 분 / 읽은 책 추천" };
+const postUrl = id => `https://members.seoulyouthclub.com/board#post-${encodeURIComponent(id)}`;
 function bpRow(p) {
-  const n = p.re.length, mine = !!ME && p.a === ME.id;
-  const cnt = p.kind === "OFFER" ? `신청 ${n}${p.cap ? "/" + p.cap : ""}` : `답변 ${n}`;
+  const K = bk(p.kind), n = p.rn != null ? p.rn : p.re.length, mine = !!ME && p.a === ME.id;
+  const cnt = `${K.v} ${n}${p.kind === "OFFER" && p.cap ? "/" + p.cap : ""}`;
   const full = p.kind === "OFFER" && p.cap && n >= p.cap, applied = !!ME && p.re.some(r => r.a === ME.id);
-  /* ASK 답변은 회원 모두에게, OFFER 신청자는 글쓴이·관리자·본인에게만 보인다. */
-  const seeAll = p.kind === "ASK" || mine || ADMIN;
-  const re = p.re.filter(r => seeAll || (ME && r.a === ME.id)).map(r => `<div class="re"><div class="who2"><b>${esc(r.n)}</b>${r.org ? ` · ${esc(r.org)}` : ""} · ${ago(r.ts)}${((ME && r.a === ME.id) || ADMIN) ? `<button type="button" class="del" data-edre="${esc(r.id)}">수정</button><button type="button" class="del" data-del="${esc(r.id)}">삭제</button>` : ""}</div><p>${esc(r.body)}</p></div>`).join("");
+  const re = p.re.map(r => `<div class="re"><div class="who2"><b>${esc(r.n)}</b>${r.org ? ` · ${esc(r.org)}` : ""} · ${ago(r.ts)}${((ME && r.a === ME.id) || ADMIN) ? `<button type="button" class="del" data-edre="${esc(r.id)}">수정</button><button type="button" class="del" data-del="${esc(r.id)}">삭제</button>` : ""}</div><p>${esc(r.body)}</p></div>`).join("");
   let form = "";
-  if (ME && p.kind === "ASK") form = `<div class="rf"><textarea data-rt="${esc(p.id)}" maxlength="500" rows="2" placeholder="답변 남기기"></textarea><button type="button" class="ghost-btn" data-rs="${esc(p.id)}">답변</button></div>`;
-  else if (ME && !mine && !applied && !full) form = `<div class="rf"><textarea data-rt="${esc(p.id)}" maxlength="500" rows="2" placeholder="신청 메시지 (선택)"></textarea><button type="button" class="red-btn" data-rs="${esc(p.id)}">신청하기</button></div>`;
-  else if (ME && !mine) form = `<div class="bd-note">${applied ? "신청했습니다. 제안한 회원이 연락드립니다." : "신청이 마감되었습니다."}</div>`;
-  return `<div class="bp" id="post-${esc(p.id)}"><span class="kd ${p.kind}">${p.kind}</span>
+  if (ME && !K.priv) form = `<div class="rf"><textarea data-rt="${esc(p.id)}" maxlength="500" rows="2" placeholder="${K.ph}"></textarea><button type="button" class="ghost-btn" data-rs="${esc(p.id)}">${K.btn}</button></div>`;
+  else if (ME && !mine && !applied && !full) form = `<div class="rf"><textarea data-rt="${esc(p.id)}" maxlength="500" rows="2" placeholder="${K.ph}"></textarea><button type="button" class="red-btn" data-rs="${esc(p.id)}">${K.btn}</button></div>`;
+  else if (ME && !mine) form = `<div class="bd-note">${applied ? K.done : "신청이 마감되었습니다."}</div>`;
+  const privNote = K.priv && !mine && !ADMIN && !applied ? `<div class="bd-note">${K.v}은 글쓴이에게만 보입니다.</div>` : "";
+  return `<div class="bp" id="post-${esc(p.id)}"><span class="kd ${esc(p.kind)}">${K.l}</span>
     <div><button type="button" class="tt" data-open="${esc(p.id)}">${esc(p.title)}</button>
       <div class="mt"><b>${esc(p.n)}</b>${SEAL}${p.org ? ` · ${esc(p.org)}` : ""}${p.tag ? ` · #${esc(p.tag)}` : ""} · ${ago(p.ts)}${(mine || ADMIN) ? `<button type="button" class="del" data-edp="${esc(p.id)}">수정</button><button type="button" class="del" data-del="${esc(p.id)}">삭제</button>` : ""}</div></div>
     <button type="button" class="ct tt" data-open="${esc(p.id)}">${cnt} →</button>
-    <div class="dt"${BOPEN.has(p.id) ? "" : " hidden"}>${p.body ? `<p class="body">${esc(p.body)}</p>` : ""}${re}${form}<div class="bd-msg" data-bm="${esc(p.id)}"></div></div></div>`;
+    <div class="dt"${BOPEN.has(p.id) ? "" : " hidden"}>${p.body ? `<p class="body">${esc(p.body)}</p>` : ""}${re}${privNote}${form}<div class="bd-share"><button type="button" class="linkish" data-copy="${esc(p.id)}">링크 복사 (카톡 공유용)</button></div><div class="bd-msg" data-bm="${esc(p.id)}"></div></div></div>`;
 }
 function renderBoard() {
   const box = $("app");
-  let list = BOARD;
-  if (BTAB === "ASK" || BTAB === "OFFER") list = list.filter(p => p.kind === BTAB);
-  const tabs = [["all", "전체"], ["ASK", "ASK 질문"], ["OFFER", "OFFER 제안"]];   // 내 글은 My Page에
-  box.innerHTML = `<section class="bd"><div class="bd-head"><div><div class="sec-k">BOARD</div><h2 data-edit="board.head">필요한 건 ASK로, 줄 수 있는 건 OFFER로</h2><div class="sub" data-edit="board.sub">1:1 요청 대신 회원 모두가 보는 게시판입니다. 받는 사람이 원할 때만 답합니다.</div></div>
+  const list = BTAB === "all" ? BOARD : BOARD.filter(p => p.kind === BTAB);
+  const tabs = [["all", "전체"]].concat(WRITE_KINDS.map(k => [k, BK[k].l]));   // 내 글은 My Page에
+  box.innerHTML = `<section class="bd"><div class="bd-head"><div><div class="sec-k">BOARD</div><h2 data-edit="board.head">구인·협업, 소개 요청, 질문, 자유 이야기를 한 곳에</h2><div class="sub" data-edit="board.sub">카톡방에서는 금방 묻히는 글을 여기에 남겨 두세요. 받는 사람이 원할 때 답합니다.</div></div>
     <div class="acts">${ME ? `<button type="button" class="red-btn" id="bdWrite"><span data-edit="board.write">글쓰기</span></button>` : ""}</div></div>
     <div class="bd-tabs">${tabs.map(([k, l]) => `<button type="button" data-bt="${k}" aria-pressed="${BTAB === k}">${l}</button>`).join("")}</div>
-    ${list.length ? list.map(bpRow).join("") : `<div class="bd-empty">${BOARD.length ? "해당하는 글이 없습니다." : "아직 글이 없습니다. 첫 ASK나 OFFER를 올려 보세요."}</div>`}
-    <div class="pk-note" data-edit="board.note">ASK 답변은 회원 모두에게, OFFER 신청자는 글쓴이와 관리자에게만 보입니다. 최근 120일 글이 보입니다. 연락처는 적지 말아 주세요.</div></section>`;
-  const w = $("bdWrite"); if (w) w.addEventListener("click", writePost);
+    ${list.length ? list.map(bpRow).join("") : `<div class="bd-empty">${BOARD.length ? "해당하는 글이 없습니다." : "아직 글이 없습니다. 첫 글을 올려 보세요."}</div>`}
+    <div class="pk-note" data-edit="board.note">질문 답변과 자유 댓글은 회원 모두에게, 구인·협업 관심과 소개 요청 응답은 글쓴이에게만 보입니다. 최근 120일 글이 보입니다. 연락처는 적지 말아 주세요.</div></section>`;
+  const w = $("bdWrite"); if (w) w.addEventListener("click", () => writePost());
+  box.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", () => {
+    const url = postUrl(b.dataset.copy), done = () => { b.textContent = "복사했습니다"; setTimeout(() => { b.textContent = "링크 복사 (카톡 공유용)"; }, 1500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, () => prompt("링크를 복사하세요", url)); else prompt("링크를 복사하세요", url);
+  }));
   box.querySelectorAll("[data-bt]").forEach(b => b.addEventListener("click", () => { BTAB = b.dataset.bt; renderBoard(); }));
   box.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => {
     const id = b.dataset.open; if (BOPEN.has(id)) BOPEN.delete(id); else BOPEN.add(id); renderBoard();
@@ -119,25 +133,25 @@ function renderBoard() {
     act({ op: "boardDel", id: b.dataset.del }).then(res => { BOARD = res.board; renderBoard(); persist(); }).catch(err => alert(err.message));
   }));
 }
-/* 새 글 쓰기, 또는 old(기존 글)를 고치기(글쓴이·관리자). 고칠 때 ASK/OFFER 종류는 바꾸지 않는다. */
+/* 새 글 쓰기, 또는 old(기존 글)를 고치기(글쓴이·관리자). 고칠 때 카테고리는 바꾸지 않는다. */
 function writePost(old) {
-  let kind = old ? old.kind : "ASK";
+  let kind = old ? old.kind : (WRITE_KINDS.includes(BTAB) ? BTAB : "JOB");
   const v = k => esc((old && old[k] != null) ? old[k] : "");
-  openForm(`<h2>${old ? "글 수정" : "BOARD 글쓰기"}</h2><div class="sub">${old && ADMIN && old.a !== (ME && ME.id) ? "관리자 수정입니다. 글쓴이 이름은 그대로 남습니다." : "회원 모두가 봅니다. 연락처는 적지 말고, 답변·신청으로 이어가 주세요."}</div>
-    ${old ? "" : `<div class="seg" role="group"><button type="button" data-k="ASK" aria-pressed="true">ASK 질문</button><button type="button" data-k="OFFER" aria-pressed="false">OFFER 제안</button></div>`}
-    <div class="fld"><label for="bp-t">제목</label><input id="bp-t" maxlength="80" value="${v("title")}" placeholder="예: 성수 근처 30명 규모 행사 공간 추천 부탁드려요"></div>
+  openForm(`<h2>${old ? "글 수정" : "BOARD 글쓰기"}</h2><div class="sub">${old && ADMIN && old.a !== (ME && ME.id) ? "관리자 수정입니다. 글쓴이 이름은 그대로 남습니다." : "회원 모두가 봅니다. 연락처는 적지 말고, 답변·응답으로 이어가 주세요."}</div>
+    ${old ? "" : `<div class="seg" role="group" aria-label="카테고리">${WRITE_KINDS.map(k => `<button type="button" data-k="${k}" aria-pressed="${k === kind}">${BK[k].l}</button>`).join("")}</div>`}
+    <div class="fld"><label for="bp-t">제목</label><input id="bp-t" maxlength="80" value="${v("title")}" placeholder="${BPH[kind] || BPH.ASK}"></div>
     <div class="fld"><label for="bp-b">내용</label><textarea id="bp-b" maxlength="1000">${v("body")}</textarea></div>
     <div class="grid2"><div class="fld"><label for="bp-g">태그</label><input id="bp-g" maxlength="20" value="${v("tag")}" placeholder="예: 공간, 법률, 투자"></div>
-      <div class="fld" id="bp-capw"${kind === "OFFER" ? "" : " hidden"}><label for="bp-c">신청 정원 (비우면 제한 없음)</label><input id="bp-c" inputmode="numeric" maxlength="2" value="${old && old.cap ? esc(old.cap) : ""}"></div></div>
+      ${kind === "OFFER" ? `<div class="fld"><label for="bp-c">신청 정원 (비우면 제한 없음)</label><input id="bp-c" inputmode="numeric" maxlength="2" value="${old && old.cap ? esc(old.cap) : ""}"></div>` : ""}</div>
     <div class="pf-acts"><span class="msg2"></span><button type="button" class="ghost-btn" data-close>취소</button><button type="submit" class="red-btn">${old ? "저장" : "올리기"}</button></div>`, f => {
     f.querySelectorAll("[data-k]").forEach(b => b.addEventListener("click", () => {
       kind = b.dataset.k; f.querySelectorAll("[data-k]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
-      f.querySelector("#bp-capw").hidden = kind !== "OFFER";
+      f.querySelector("#bp-t").placeholder = BPH[kind] || "";
     }));
     f.addEventListener("submit", e => {
       e.preventDefault();
       const btn = f.querySelector("[type=submit]"); btn.disabled = true; fmsg(f, "올리는 중…");
-      const fields = { title: f.querySelector("#bp-t").value, body: f.querySelector("#bp-b").value, tag: f.querySelector("#bp-g").value, cap: f.querySelector("#bp-c").value };
+      const fields = { title: f.querySelector("#bp-t").value, body: f.querySelector("#bp-b").value, tag: f.querySelector("#bp-g").value, cap: (f.querySelector("#bp-c") || {}).value };
       (old ? act(Object.assign({ op: "postEdit", id: old.id }, fields)) : act(Object.assign({ op: "post", kind }, fields)))
         .then(res => { BOARD = res.board; if (!old) BTAB = "all"; else BOPEN.add(old.id); fdlg.close(); renderBoard(); persist(); })
         .catch(err => { fmsg(f, err.message); btn.disabled = false; });
@@ -518,8 +532,8 @@ function renderMy() {
   const way = c.ig ? "인스타 DM" : c.li ? "LinkedIn 메시지" : "";
   const row = (k, v) => `<div><dt>${k}</dt><dd>${v ? esc(v) : `<span class="no">비어 있음</span>`}</dd></div>`;
   const bRow = p => {
-    const n = p.re.length, cnt = p.kind === "OFFER" ? `신청 ${n}${p.cap ? "/" + p.cap : ""}` : `답변 ${n}`;
-    return `<a class="bp bp-link" href="board#post-${encodeURIComponent(p.id)}"><span class="kd ${p.kind}">${p.kind}</span><div><span class="tt">${esc(p.title)}</span><div class="mt">${p.a === ME.id ? "내 글" : `${esc(p.n)}의 글에 ${p.kind === "OFFER" ? "신청" : "답변"}`} · ${ago(p.ts)}</div></div><span class="ct">${cnt} →</span></a>`;
+    const K = bk(p.kind), n = p.rn != null ? p.rn : p.re.length, cnt = `${K.v} ${n}${p.kind === "OFFER" && p.cap ? "/" + p.cap : ""}`;
+    return `<a class="bp bp-link" href="board#post-${encodeURIComponent(p.id)}"><span class="kd ${esc(p.kind)}">${K.l}</span><div><span class="tt">${esc(p.title)}</span><div class="mt">${p.a === ME.id ? "내 글" : `${esc(p.n)}의 글에 ${K.v}`} · ${ago(p.ts)}</div></div><span class="ct">${cnt} →</span></a>`;
   };
   $("app").innerHTML = `
     <div class="my-flash" id="myFlash" role="status"${FLASH ? "" : " hidden"}>${esc(FLASH)}</div>
@@ -551,7 +565,7 @@ function renderMy() {
     </div></section>
     ${attBlock()}
     <section class="my-sec"><div class="my-k" data-edit="my.k.act">내 활동</div><div class="my-grid">
-      <div class="bd"><div class="my-sub">BOARD · 내 글과 답변·신청</div>${myPosts.concat(myRe).length ? myPosts.concat(myRe).map(bRow).join("") : `<div class="bd-empty">아직 없습니다. <a href="board">Board</a>에서 ASK나 OFFER를 올려 보세요.</div>`}</div>
+      <div class="bd"><div class="my-sub">BOARD · 내 글과 답변·응답</div>${myPosts.concat(myRe).length ? myPosts.concat(myRe).map(bRow).join("") : `<div class="bd-empty">아직 없습니다. <a href="board">Board</a>에 구인·협업, 소개 요청, 질문을 올려 보세요.</div>`}</div>
       <div><div class="my-sub">MEMBER PERKS · 내가 등록한 혜택</div>${myPerks.length ? myPerks.map(p => `<a class="my-pk" href="perks"><span class="st ${p.st === "공개" ? "ok" : p.st === "반려" ? "no" : "wait"}">${esc(p.st)}</span><b>${esc(p.value)}</b><span>${esc(p.name)}</span></a>`).join("") : `<div class="bd-empty">등록한 혜택이 없습니다. 내 비즈니스의 혜택을 <a href="perks">Perks</a>에 등록해 회원들과 나눠 보세요.</div>`}</div>
     </div></section>
     <section class="my-sec"><div class="my-k" data-edit="my.k.badge">배지</div>

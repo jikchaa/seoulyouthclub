@@ -1283,7 +1283,7 @@ function installIndexRefresh() {
 }
 
 /* ================================================================== *
- * 회원 기능 (2026-12): 연락 가능 상태 · BOARD(ASK/OFFER) · Member Perks · HOST 모임 제안
+ * 회원 기능 (2026-12): 연락 가능 상태 · BOARD(질문·구인/협업·소개 요청·자유) · Member Perks · HOST 모임 제안
  *
  * 모두 로그인한 회원만 읽고 쓴다. 데이터는 가입 신청서 응답 스프레드시트의 운영 탭에 둔다.
  *   index_open      회원이 고른 '연락 가능 상태'
@@ -1303,6 +1303,10 @@ var PROPOSE_SHEET = 'host_proposals', PROPOSE_HEADERS = ['제안 시각', '호�
 var CLUB_MAIL = 'seoulyouthclub@gmail.com';
 var PERK_STATUS = { '검수 대기': 1, '공개': 1, '반려': 1 };
 var BOARD_DAYS = 120;
+/* BOARD 종류(2026-12 개편): ASK 질문 · JOB 구인·협업 · INTRO 소개 요청 · FREE 자유 · OFFER(이전 글: 정원 있는 제안).
+   JOB·INTRO·OFFER의 응답은 글쓴이·관리자·응답한 본인에게만 간다(서버에서 걸러 보낸다). */
+var BOARD_KINDS = ['ASK', 'JOB', 'INTRO', 'FREE', 'OFFER'], BOARD_PRIVATE = { JOB: 1, INTRO: 1, OFFER: 1 };
+var BOARD_VERB = { ASK: '답변', FREE: '댓글', JOB: '관심 표시', INTRO: '소개 응답', OFFER: '신청' };
 
 function txt_(v, max) { return String(v == null ? '' : v).replace(/\r\n?/g, '\n').trim().slice(0, max); }
 function line_(v, max) { return txt_(v, max).replace(/\s*\n\s*/g, ' '); }
@@ -1418,7 +1422,7 @@ function boardBuild_() {
     if (String(r[9]) === '삭제' || !r[0]) return;
     var ts = new Date(r[1]).getTime(); if (!(ts >= from)) return;
     var a = String(r[2]), p = people[a];
-    var o = { id: String(r[0]), ts: ts, a: a, n: p ? p.name : String(r[3] || ''), org: p ? p.org : '', kind: String(r[4]) === 'OFFER' ? 'OFFER' : 'ASK',
+    var o = { id: String(r[0]), ts: ts, a: a, n: p ? p.name : String(r[3] || ''), org: p ? p.org : '', kind: BOARD_KINDS.indexOf(String(r[4])) >= 0 ? String(r[4]) : 'ASK',
       title: String(r[5] || ''), body: String(r[6] || ''), tag: String(r[7] || ''), cap: Number(r[8]) || 0, re: [] };
     posts[o.id] = o; list.push(o);
   });
@@ -1434,6 +1438,15 @@ function boardBuild_() {
   return list;
 }
 function board_() { return bigGet_('board') || boardBuild_(); }
+/* 보는 사람 기준으로 거른 BOARD. 비공개 응답(JOB·INTRO·OFFER)은 글쓴이·관리자·응답한 본인 것만 싣고, 개수(rn)는 모두에게 준다. */
+function boardFor_(id, admin, list) {
+  return (list || board_()).map(function (p) {
+    if (!BOARD_PRIVATE[p.kind] || admin || (id && p.a === id)) return p;
+    var o = {}; Object.keys(p).forEach(function (k) { o[k] = p[k]; });
+    o.rn = p.re.length; o.re = p.re.filter(function (r) { return id && r.a === id; });
+    return o;
+  });
+}
 function setStatus_(name, headers, idCol, id, statusCol, value) {
   var R = rowsOf_(name, headers);
   for (var i = 0; i < R.rows.length; i++) if (String(R.rows[i][idCol]) === id) { R.sh.getRange(i + 2, statusCol + 1).setValue(value); return R.rows[i]; }
@@ -1483,7 +1496,7 @@ function savePerkImage_(dataUrl, name) {
 /* 로그인·명부 응답에 함께 싣는 회원 기능 데이터 */
 function clubData_(id, admin) {
   var out = { board: [], perks: [], perkIds: [], openTags: OPEN_TAGS };
-  try { out.board = board_(); } catch (err) { out.boardErr = String(err && err.message || err); }
+  try { out.board = boardFor_(id, admin); } catch (err) { out.boardErr = String(err && err.message || err); }
   try { out.perks = perksFor_(id, admin); out.perkIds = perkIds_(); } catch (err) { out.perkErr = String(err && err.message || err); }
   return out;
 }
@@ -1525,7 +1538,7 @@ function clubPost_(op, body) {
   if (op === 'post') {
     if (!me) return json_({ ok: false, error: '관리자 모드에서는 글을 쓸 수 없습니다.' });
     if (tooMany_('post:' + id, 5)) return json_({ ok: false, error: '글은 하루 5개까지 쓸 수 있습니다.' });
-    var kind = body.kind === 'OFFER' ? 'OFFER' : 'ASK';
+    var kind = BOARD_KINDS.indexOf(String(body.kind)) >= 0 ? String(body.kind) : 'ASK';
     var title = line_(body.title, 80), text = txt_(body.body, 1000), tag = line_(body.tag, 20).replace(/^#+/, '');
     var cap = kind === 'OFFER' ? Math.max(0, Math.min(99, Math.floor(Number(body.cap) || 0))) : 0;
     if (title.length < 4) return json_({ ok: false, error: '제목을 4자 이상 적어 주세요.' });
@@ -1533,7 +1546,7 @@ function clubPost_(op, body) {
     try { tab_(BOARD_SHEET, BOARD_HEADERS).appendRow([newId_('p'), new Date(), id, me.name, kind, title, text, tag, cap || '', '공개']); }
     finally { lock.releaseLock(); }
     bump_('post:' + id, 86400);
-    return json_({ ok: true, board: boardBuild_() });
+    return json_({ ok: true, board: boardFor_(id, admin, boardBuild_()) });
   }
 
   if (op === 'reply') {
@@ -1542,12 +1555,12 @@ function clubPost_(op, body) {
     var post = null; board_().forEach(function (p) { if (p.id === String(body.postId)) post = p; });
     if (!post) return json_({ ok: false, error: '글을 찾지 못했습니다. 새로고침해 주세요.' });
     var msg = txt_(body.body, 500);
-    if (post.kind === 'OFFER') {
-      if (post.a === id) return json_({ ok: false, error: '본인 제안에는 신청할 수 없습니다.' });
-      if (post.re.some(function (r) { return r.a === id; })) return json_({ ok: false, error: '이미 신청했습니다.' });
-      if (post.cap && post.re.length >= post.cap) return json_({ ok: false, error: '신청이 마감되었습니다.' });
-      if (!msg) msg = '신청합니다.';
-    } else if (msg.length < 2) return json_({ ok: false, error: '답변 내용을 적어 주세요.' });
+    if (BOARD_PRIVATE[post.kind]) {
+      if (post.a === id) return json_({ ok: false, error: '본인 글에는 응답할 수 없습니다.' });
+      if (post.re.some(function (r) { return r.a === id; })) return json_({ ok: false, error: '이미 응답했습니다.' });
+      if (post.kind === 'OFFER' && post.cap && post.re.length >= post.cap) return json_({ ok: false, error: '신청이 마감되었습니다.' });
+      if (!msg) msg = { JOB: '관심 있습니다.', INTRO: '소개해 드릴 수 있습니다.', OFFER: '신청합니다.' }[post.kind];
+    } else if (msg.length < 2) return json_({ ok: false, error: '내용을 적어 주세요.' });
     lock.waitLock(15000);
     try { tab_(REPLY_SHEET, REPLY_HEADERS).appendRow([newId_('r'), post.id, new Date(), id, me.name, msg, '공개']); }
     finally { lock.releaseLock(); }
@@ -1556,11 +1569,11 @@ function clubPost_(op, body) {
     var author = personOf_(post.a);
     if (author && author._email && post.a !== id) {
       mail_({ to: author._email, replyTo: CLUB_MAIL,
-        subject: '[YCLB Index] "' + post.title.slice(0, 40) + '"에 ' + (post.kind === 'OFFER' ? '신청' : '답변') + '이 왔습니다',
-        body: me.name + (me.org ? ' (' + me.org + ')' : '') + ' 님이 ' + (post.kind === 'OFFER' ? '신청했습니다' : '답변을 남겼습니다') + '.\n\n' + msg.slice(0, 300) +
-          '\n\nYCLB Index에서 확인하세요: https://members.seoulyouthclub.com/yclb-index\n\n— SEOUL YOUTH CLUB' });
+        subject: '[YCLB Board] "' + post.title.slice(0, 40) + '"에 ' + (BOARD_VERB[post.kind] || '답변') + '이 왔습니다',
+        body: me.name + (me.org ? ' (' + me.org + ')' : '') + ' 님이 ' + (BOARD_VERB[post.kind] || '답변') + '을 남겼습니다.\n\n' + msg.slice(0, 300) +
+          '\n\nBoard에서 확인하세요: https://members.seoulyouthclub.com/board#post-' + post.id + '\n\n— SEOUL YOUTH CLUB' });
     }
-    return json_({ ok: true, board: boardBuild_() });
+    return json_({ ok: true, board: boardFor_(id, admin, boardBuild_()) });
   }
 
   /* 글·답변 고치기: 글쓴이 본인 또는 관리자. */
@@ -1586,7 +1599,7 @@ function clubPost_(op, body) {
       }
     } finally { lock.releaseLock(); }
     if (!admin) bump_('postEdit:' + id, 86400);
-    return json_({ ok: true, board: boardBuild_() });
+    return json_({ ok: true, board: boardFor_(id, admin, boardBuild_()) });
   }
 
   if (op === 'boardDel') {
@@ -1601,7 +1614,7 @@ function clubPost_(op, body) {
       if (isPost) setStatus_(BOARD_SHEET, BOARD_HEADERS, 0, target, 9, '삭제');
       else setStatus_(REPLY_SHEET, REPLY_HEADERS, 0, target, 6, '삭제');
     } finally { lock.releaseLock(); }
-    return json_({ ok: true, board: boardBuild_() });
+    return json_({ ok: true, board: boardFor_(id, admin, boardBuild_()) });
   }
 
   if (op === 'perkSave') {
@@ -1636,7 +1649,7 @@ function clubPost_(op, body) {
       bump_('perk:' + id, 86400);
       mail_({ to: CLUB_MAIL, subject: '[YCLB Index] 혜택 검수 요청: ' + f.name + ' (' + f.value + ')',
         body: me.name + (me.org ? ' (' + me.org + ')' : '') + ' 님이 혜택을 ' + (prev ? '수정' : '등록') + '했습니다.\n\n혜택: ' + f.value + '\n업체: ' + f.name + '\n설명: ' + f.desc +
-          '\n\nIndex 관리자 모드 → Member Perks 탭에서 검수해 주세요.\nhttps://members.seoulyouthclub.com/yclb-index#perks' });
+          '\n\n관리자 페이지에서 관리자 모드를 켠 뒤 Perks 페이지에서 검수해 주세요.\nhttps://members.seoulyouthclub.com/perks' });
     }
     return json_({ ok: true, perks: perksFor_(id, admin), perkIds: perkIds_() });
   }

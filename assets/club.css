@@ -21,7 +21,12 @@
 .bp { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr) auto; gap: .9rem; align-items: start; padding: .85rem 0; border-bottom: 1px solid var(--line); }
 .bp .kd { display: grid; place-items: center; height: 1.6rem; font-size: .7rem; font-weight: 800; letter-spacing: .08em; border-radius: 2px; }
 .bp .kd.ASK { background: var(--accent-solid); color: #fff; }
-.bp .kd.OFFER { background: #fff; color: #0A0A0A; }
+.bp .kd.OFFER, .bp .kd.JOB { background: #fff; color: #0A0A0A; }
+.bp .kd.INTRO { color: #8CB08F; box-shadow: inset 0 0 0 1px #8CB08F; }
+.bp .kd.FREE { color: var(--text-2); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.bp .kd { letter-spacing: 0; white-space: nowrap; }
+.bd-share { margin-top: .6rem; font-size: .76rem; }
+.bd-tabs { flex-wrap: wrap; row-gap: .4rem; }
 .bp .tt { appearance: none; background: none; border: 0; padding: 0; font: inherit; text-align: left; color: var(--text); font-weight: 700; font-size: .95rem; line-height: 1.4; cursor: pointer; }
 .bp .tt:hover { color: var(--accent); }
 .bp .mt { font-size: .76rem; color: var(--text-2); margin-top: .2rem; }
