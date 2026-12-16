@@ -323,7 +323,7 @@ if (vdlg) vdlg.addEventListener("close", () => clearInterval(vTimer));
 const BADGES = [
   ["host", "HOST", "", "최근 1년 안에 유스클럽에서 모임을 연 회원"],
   ["insight", "MENTOR", "mentor", "인사이트 세션 연사로 경험을 나눈 회원"],
-  ["core", "CORE", "core", "최근 1년 공식 이벤트(네트워킹·인사이트) 3회 이상, 또는 네트워킹 2회와 모임 4회 이상 참여한 회원"],
+  ["core", "CORE", "core", "최근 1년 이벤트(네트워킹·인사이트·유스미식회)에 3회 이상 참석한 회원. 소모임은 세지 않습니다"],
   ["connector", "CONNECTOR", "conn", "3명 이상을 유스클럽에 추천한 회원"],
   ["pastHost", "EX-HOST", "past", "유스클럽에서 모임을 연 적이 있는 회원(최근 1년 밖)"],
 ];

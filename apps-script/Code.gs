@@ -1934,7 +1934,7 @@ function myAtt_(id) {
 /* 최근 12개월(오늘 기준 거꾸로) — 매일 새로 계산되므로 기간이 지나면 저절로 빠진다. */
 function since12_() { var d = new Date(); d.setFullYear(d.getFullYear() - 1); return ymd_(d); }
 
-/* CORE: 최근 12개월 공식 이벤트(네트워킹+인사이트) 3회 이상, 또는 네트워킹 2회 + 모임(유스미식회 포함) 4회 이상. */
+/* CORE: 최근 12개월 이벤트(ATT_COUNT = 네트워킹·인사이트·유스미식회) 3회 이상. 소모임('모임')은 세지 않는다. */
 function attStats_() {
   return bigGet_('attStats') || buildAttStats_();
 }
@@ -1947,8 +1947,8 @@ function buildAttStats_() {
       ATT_KINDS.forEach(function (k) { n[k] = 0; n12[k] = 0; });
       var past = A.recs[id].filter(function (r) { return r.d <= today; });
       past.forEach(function (r) { n[r.k]++; if (r.d >= from) n12[r.k]++; });
-      var official = n12['네트워킹'] + n12['인사이트'], meets = n12['모임'] + n12['유스미식회'];
-      var core = official >= 3 || (n12['네트워킹'] >= 2 && meets >= 4);
+      var events = ATT_COUNT.reduce(function (t, k) { return t + n12[k]; }, 0);
+      var core = events >= 3;
       if (core) out.core.push(id);
       out.per[id] = { n: n, n12: n12, total: past.length, first: past.length ? past[past.length - 1].d : '', last: past.length ? past[0].d : '', core: core };
     });
