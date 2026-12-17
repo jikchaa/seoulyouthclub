@@ -1550,9 +1550,14 @@ function clubPost_(op, body) {
     var cap = kind === 'OFFER' ? Math.max(0, Math.min(99, Math.floor(Number(body.cap) || 0))) : 0;
     if (title.length < 4) return json_({ ok: false, error: '제목을 4자 이상 적어 주세요.' });
     lock.waitLock(15000);
-    try { tab_(BOARD_SHEET, BOARD_HEADERS).appendRow([newId_('p'), new Date(), id, me.name, kind, title, text, tag, cap || '', '공개']); }
+    var newPid = newId_('p');
+    try { tab_(BOARD_SHEET, BOARD_HEADERS).appendRow([newPid, new Date(), id, me.name, kind, title, text, tag, cap || '', '공개']); }
     finally { lock.releaseLock(); }
     bump_('post:' + id, 86400);
+    /* 관리자에게 새 글 알림(사전 승인 없음. 문제가 있으면 관리자 모드에서 고치거나 지운다). */
+    mail_({ to: CLUB_MAIL, subject: '[YCLB Board] 새 글: ' + title.slice(0, 50),
+      body: me.name + (me.org ? ' (' + me.org + ')' : '') + ' 님이 Board에 글을 올렸습니다.\n\n[' + kind + '] ' + title + (text ? '\n\n' + text.slice(0, 500) : '') +
+        '\n\n확인·수정·삭제: https://members.seoulyouthclub.com/board#post-' + newPid + '\n(관리자 모드에서 고치거나 지울 수 있습니다.)' });
     return json_({ ok: true, board: boardFor_(id, admin, boardBuild_()) });
   }
 
@@ -1639,7 +1644,8 @@ function clubPost_(op, body) {
       if (p.image) img = savePerkImage_(p.image, (f.name || 'perk') + '.jpg');
       else if (p.removeImage) img = '';
     } catch (err) { return json_({ ok: false, error: String(err && err.message || err) }); }
-    var status = admin ? (PERK_STATUS[p.status] ? p.status : (prev ? prev.st : '공개')) : '검수 대기';
+    /* 회원이 새로 등록하거나 반려·대기 중인 것을 고치면 검수 대기. 이미 공개된 것을 고치면 공개 그대로 두고 관리자에게 알린다. */
+    var status = admin ? (PERK_STATUS[p.status] ? p.status : (prev ? prev.st : '공개')) : (prev && prev.st === '공개' ? '공개' : '검수 대기');
     var note = admin ? line_(p.note, 200) : (prev ? prev.note : '');
     var providerName = admin && p.pn != null ? line_(p.pn, 40) : (prev ? prev.pn : (me ? me.name : ''));
     var now = new Date(), row = [pid || newId_('k'), status, prev ? prev.at : now, prev ? prev.a : (me ? id : ''), providerName,
@@ -1654,9 +1660,20 @@ function clubPost_(op, body) {
     bigDel_('perks');
     if (!admin) {
       bump_('perk:' + id, 86400);
-      mail_({ to: CLUB_MAIL, subject: '[YCLB Index] 혜택 검수 요청: ' + f.name + ' (' + f.value + ')',
+      var live = status === '공개';
+      mail_({ to: CLUB_MAIL, subject: '[YCLB Index] ' + (live ? '공개 중인 혜택 수정됨: ' : '혜택 검수 요청: ') + f.name + ' (' + f.value + ')',
         body: me.name + (me.org ? ' (' + me.org + ')' : '') + ' 님이 혜택을 ' + (prev ? '수정' : '등록') + '했습니다.\n\n혜택: ' + f.value + '\n업체: ' + f.name + '\n설명: ' + f.desc +
-          '\n\n관리자 페이지에서 관리자 모드를 켠 뒤 Perks 페이지에서 검수해 주세요.\nhttps://members.seoulyouthclub.com/perks' });
+          (live ? '\n\n이미 공개된 혜택이라 수정 내용이 바로 보입니다. 문제가 있으면 관리자 모드에서 고치거나 상태를 바꿔 주세요.'
+                : '\n\n관리자 페이지에서 관리자 모드를 켠 뒤 Perks 페이지에서 검수해 주세요.') + '\nhttps://members.seoulyouthclub.com/perks' });
+    } else if (prev && prev.a && prev.st !== status && (status === '공개' || status === '반려')) {
+      /* 관리자가 승인·반려하면 등록한 회원에게 결과를 알린다. */
+      var owner = personOf_(prev.a);
+      if (owner && owner._email) mail_({ to: owner._email, replyTo: CLUB_MAIL,
+        subject: '[YCLB Perks] 등록하신 혜택이 ' + (status === '공개' ? '공개되었습니다' : '반려되었습니다') + ': ' + f.name,
+        body: owner.name + ' 님, 등록하신 혜택 "' + f.name + ' (' + f.value + ')"이 ' + (status === '공개'
+          ? '검수를 거쳐 회원들에게 공개되었습니다. 감사합니다.\n\n주변 회원들에게도 알려 주세요: https://members.seoulyouthclub.com/perks'
+          : '반려되었습니다.' + (note ? '\n\n관리자 메모: ' + note : '') + '\n\n고쳐서 다시 저장하시면 다시 검수합니다: https://members.seoulyouthclub.com/perks') +
+          '\n\n— SEOUL YOUTH CLUB' });
     }
     return json_({ ok: true, perks: perksFor_(id, admin), perkIds: perkIds_() });
   }

@@ -265,7 +265,7 @@ function shrink(file) {
 function perkForm(p) {
   const v = k => esc((p && p[k]) || "");
   let image = "", removeImage = false;
-  openForm(`<h2>${p ? "혜택 수정" : "혜택 등록하기"}</h2><div class="sub">${ADMIN ? "관리자 수정은 바로 반영됩니다." : "저장하면 관리자 검수 후 공개됩니다. 공개된 혜택을 고치면 다시 검수를 거칩니다."}</div>
+  openForm(`<h2>${p ? "혜택 수정" : "혜택 등록하기"}</h2><div class="sub">${ADMIN ? "관리자 수정은 바로 반영됩니다." : (p && p.st === "공개" ? "공개 중인 혜택이라 고친 내용이 바로 반영됩니다. 관리자에게도 알림이 갑니다." : "저장하면 관리자 검수 후 공개됩니다. 결과는 메일로 알려 드립니다.")}</div>
     <div class="grid2"><div class="fld"><label for="pk-v">혜택 *</label><input id="pk-v" maxlength="20" value="${v("value")}" placeholder="예: 15%, 무료 1회, 우선 초대"></div>
       <div class="fld"><label for="pk-n">업체·브랜드 이름 *</label><input id="pk-n" maxlength="40" value="${v("name")}"></div></div>
     <div class="fld"><label for="pk-d">설명 *</label><textarea id="pk-d" maxlength="300" placeholder="예: 원두·클래스 15% 할인, 평일 공간 대관 우선 예약">${v("desc")}</textarea></div>
@@ -278,7 +278,7 @@ function perkForm(p) {
     ${ADMIN ? `<div class="grid2"><div class="fld"><label for="pk-s">상태</label><select id="pk-s">${["검수 대기", "공개", "반려"].map(s => `<option${(p ? p.st : "공개") === s ? " selected" : ""}>${s}</option>`).join("")}</select></div>
       <div class="fld"><label for="pk-pn">제공자 이름</label><input id="pk-pn" maxlength="40" value="${v("pn")}"></div></div>
       <div class="fld"><label for="pk-m">검수 메모 (제공자에게 보임)</label><input id="pk-m" maxlength="200" value="${v("note")}"></div>` : ""}
-    <div class="pf-acts"><span class="msg2"></span><button type="button" class="ghost-btn" data-close>취소</button><button type="submit" class="red-btn">${ADMIN ? "저장" : "검수 요청"}</button></div>`, f => {
+    <div class="pf-acts"><span class="msg2"></span><button type="button" class="ghost-btn" data-close>취소</button><button type="submit" class="red-btn">${ADMIN || (p && p.st === "공개") ? "저장" : "검수 요청"}</button></div>`, f => {
     f.querySelector("#pk-i").addEventListener("change", e => {
       const file = e.target.files[0]; if (!file) return;
       fmsg(f, "이미지 준비 중…");
