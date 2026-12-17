@@ -1387,11 +1387,18 @@ function indexSheetObj_() {
       IDX_OPEN_SHEET, BOARD_SHEET, REPLY_SHEET, PERK_SHEET, PROPOSE_SHEET].indexOf(s.getName()) < 0;
   })[0] || null;
 }
-/* 본인에게만 보여 주는 내 프로필(거주지 포함). 휴대폰은 뒷자리만. */
+/* 이메일은 로그인 확인 값이라 어디에도 전체를 내보내지 않는다(본인 화면에도 가려서). 예: ab***@gmail.com */
+function maskEmail_(e) {
+  var s = String(e || ''), at = s.indexOf('@');
+  if (at < 1) return '';
+  var u = s.slice(0, at);
+  return u.slice(0, u.length > 3 ? 2 : 1) + '***' + s.slice(at);
+}
+/* 본인에게만 보여 주는 내 프로필(거주지 포함). 휴대폰은 뒷자리만, 이메일은 가려서. */
 function profileOf_(p) {
   return { name: p.name, nick: p.nick || '', org: p.org || '', dept: p.dept || '', title: p.title || '', ind: p.ind || '', job: p.job || '',
     work: p.work || '', home: p._home || '', li: p.li || '', ig: p.ig || '', want: p.want || [], give: p.give || '',
-    email: p._email || '', tail: String(p._phone || '').slice(-4) };
+    email: maskEmail_(p._email), tail: String(p._phone || '').slice(-4) };
 }
 /* 고를 수 있는 값: 지금 명부에 있는 값들(많이 쓰인 순). 새 값도 직접 적을 수 있다. */
 function profileOptions_(members) {
