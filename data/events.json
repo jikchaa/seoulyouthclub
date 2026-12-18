@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-17",
+  "updated": "2026-12-18",
   "events": [
     {
       "id": "wine-liam-noahs",
@@ -577,6 +577,21 @@
       "status": "closed",
       "taken": 0,
       "host": "직차"
+    },
+    {
+      "id": "new-year-chinese-wine-2027-0103",
+      "title": "신년 중식 X 와인 모임",
+      "host": "직차",
+      "capacity": 6,
+      "date": "2027-01-03",
+      "time": "5:30pm",
+      "place": "중식당 표량",
+      "address": "서울 서초구 서운로 133",
+      "fee": "50,000원 (코스 A)",
+      "desc": "신년을 맞아 프라이빗 룸에서 중식 코스와 와인을 즐깁니다.",
+      "note": "각자 마실 5만 원 이상 가치의 와인(BYOB)을 준비해 주세요.",
+      "status": "closed",
+      "taken": 0
     }
   ],
   "notices": [
