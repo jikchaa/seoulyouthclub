@@ -695,7 +695,7 @@ function reqForm(m) {
       <div class="rq-row"><label><input type="checkbox" id="rq-ig"${mine.ig ? " checked" : ""}>인스타그램</label><input type="text" id="rq-igv" maxlength="60" placeholder="@아이디" value="${esc(mine.ig ? "@" + mine.ig : "")}"></div>
       <div class="rq-row"><label><input type="checkbox" id="rq-ph">휴대폰</label><span class="fix">Index에 등록된 내 번호</span></div>
       <div class="rq-row"><label><input type="checkbox" id="rq-kk">카카오톡</label><input type="text" id="rq-kkv" maxlength="40" placeholder="카카오톡 아이디"></div>
-      <span class="hint">이메일은 로그인 정보라 전달하지 않습니다. 고른 연락처는 ${esc(m.name)} 님에게만 보입니다.</span>
+      <span class="hint">고른 연락처는 ${esc(m.name)} 님에게만 보입니다.</span>
     </fieldset>
     <div class="pf-acts"><span class="msg2"></span><button type="button" class="ghost-btn" data-close>취소</button><button type="submit" class="red-btn">보내기</button></div>`, f => {
     const g = s => f.querySelector(s);

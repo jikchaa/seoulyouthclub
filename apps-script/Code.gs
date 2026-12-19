@@ -1726,6 +1726,8 @@ var REQ_DAYS = 30, SITE_URL = 'https://members.seoulyouthclub.com';
 function reqSig_(rid) { return hmac_('rq:' + rid).slice(0, 22); }
 function reqLink_(rid) { return SITE_URL + '/respond?r=' + encodeURIComponent(rid) + '&s=' + reqSig_(rid); }
 function esc_(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+/* 시트에 쓸 때 =,+,-,@ 로 시작하는 글이 수식으로 읽히지 않게 한다. */
+function cell_(v) { v = String(v == null ? '' : v); return /^[=+\-@]/.test(v) ? "'" + v : v; }
 function phoneFmt_(d) { d = String(d || ''); return d.length === 11 ? d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7) : d.length === 10 ? d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6) : d; }
 
 /* 메일 본문(HTML). 글은 모두 이스케이프한다. */
@@ -1797,17 +1799,23 @@ function reqSend_(me, id, body) {
   if (tooMany_('reqTo:' + toId, 10)) return json_({ ok: false, error: '이 회원에게 오늘 요청이 많이 와서 내일 다시 보내 주세요.' });
   var lock = LockService.getScriptLock();
   lock.waitLock(15000);
-  var rid;
+  var rid, rowNo;
   try {
     var R = rowsOf_(REQ_SHEET, REQ_HEADERS), from = Date.now() - REQ_DAYS * 864e5;
     var dup = R.rows.some(function (r) { return String(r[2]) === id && String(r[4]) === toId && String(r[9]) === '대기' && new Date(r[1]).getTime() > from; });
     if (dup) return json_({ ok: false, error: '이 회원에게 보낸 요청이 아직 답을 기다리고 있습니다.' });
     rid = newId_('q');
-    R.sh.appendRow([rid, new Date(), id, me.name, toId, to.name, kind, detail, parts.join(' · '), '대기', '', '']);
+    R.sh.appendRow([rid, new Date(), id, me.name, toId, to.name, kind, cell_(detail), cell_(parts.join(' · ')), '대기', '', '']);
+    rowNo = R.rows.length + 2;
   } finally { lock.releaseLock(); }
   bump_('req:' + id, 86400); bump_('reqTo:' + toId, 86400);
   var sent = reqMailNew_(to._email, { id: rid, fromName: me.name, fromOrg: me.org, toName: to.name, kindLabel: REQ_KINDS[kind], detail: detail, contact: parts.join(' · ') });
-  return json_({ ok: true, mailed: sent });
+  /* 메일이 안 나갔으면(하루 발송 한도 등) 대기로 남기지 않는다. 남기면 30일 동안 다시 보낼 수 없다. */
+  if (!sent) {
+    try { R.sh.getRange(rowNo, 10).setValue('발송 실패'); } catch (err) { /* 시트에서 직접 고칠 수 있다 */ }
+    return json_({ ok: false, error: '지금은 메일을 보낼 수 없어 요청을 보내지 못했습니다. 내일 다시 보내 주세요.' });
+  }
+  return json_({ ok: true, mailed: true });
 }
 
 /* 서명 링크로 여는 요청. 로그인 없이 쓴다(서명이 곧 권한). */
@@ -1843,7 +1851,7 @@ function reqPublic_(op, body) {
     var R = rowsOf_(REQ_SHEET, REQ_HEADERS);
     for (var i = 0; i < R.rows.length; i++) if (String(R.rows[i][0]) === rid) {
       if (String(R.rows[i][9]) !== '대기') { view.status = String(R.rows[i][9]); return json_({ ok: true, req: view, already: true }); }
-      R.sh.getRange(i + 2, 10, 1, 3).setValues([[st, new Date(), note]]);
+      R.sh.getRange(i + 2, 10, 1, 3).setValues([[st, new Date(), cell_(note)]]);
     }
   } finally { lock.releaseLock(); }
   if (fromP && fromP._email) {
