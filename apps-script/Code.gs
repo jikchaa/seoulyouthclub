@@ -1292,7 +1292,7 @@ function installIndexRefresh() {
  *   perks           Member Perks. 회원이 등록 → 직차 검수(관리자 모드) → 공개
  *   host_proposals  HOST가 보낸 새 모임 제안(메일 사본도 남는다)
  * 시트에서 직접 고쳐도 되지만, 글ID·혜택ID 칸은 건드리지 않는다.
- * 메일은 이 스크립트 주인 계정으로 나간다(MailApp, 하루 100통 한도).
+ * 메일은 클럽 계정 발송기(apps-script/mail-relay, DEPLOY.md D)로 나간다. 설정 전에는 스크립트 주인 계정(MailApp). 하루 100통 한도.
  * ================================================================== */
 
 var OPEN_TAGS = ['커피챗 환영', '업계 정보 공유', '채용 중', '협업 제안', '멘토링 가능', '투자 검토 중', '강연·패널 가능'];
@@ -1375,8 +1375,26 @@ function rowsOf_(name, headers) {
   return { sh: sh, rows: last >= 2 ? sh.getRange(2, 1, last - 1, headers.length).getValues() : [] };
 }
 function iso_(v) { return v instanceof Date ? v.toISOString() : String(v || ''); }
+/* 메일 보내기. 스크립트 속성 MAIL_RELAY_URL·MAIL_RELAY_KEY 가 있으면 클럽 계정의 발송기(apps-script/mail-relay)를 거쳐
+   seoulyouthclub@gmail.com 이름·주소로 나간다. 둘 다 없을 때만 이 스크립트 주인 계정(MailApp)으로 보낸다.
+   발송기가 설정돼 있는데 실패하면 주인 계정으로 대신 보내지 않는다(개인 주소가 회원에게 보이지 않게). */
 function mail_(o) {
-  try { MailApp.sendEmail(Object.assign({ name: 'SEOUL YOUTH CLUB' }, o)); return true; } catch (err) { return false; }
+  var msg = Object.assign({ name: 'SEOUL YOUTH CLUB' }, o);
+  var url = prop_('MAIL_RELAY_URL'), key = prop_('MAIL_RELAY_KEY');
+  if (url && key) {
+    try {
+      var r = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', muteHttpExceptions: true, followRedirects: true,
+        payload: JSON.stringify(Object.assign({ key: key }, msg)) });
+      var j = JSON.parse(r.getContentText() || '{}');
+      return !!j.ok;
+    } catch (err) { return false; }
+  }
+  try { MailApp.sendEmail(msg); return true; } catch (err) { return false; }
+}
+/* 스크립트 편집기에서 실행: 발송기를 거쳐 클럽 메일로 시험 메일을 보낸다. 로그에 결과가 나온다. */
+function mailRelayTest() {
+  var ok = mail_({ to: CLUB_MAIL, subject: '[YCLB] 발송기 연결 시험', body: '이 메일의 보낸 사람이 seoulyouthclub@gmail.com 이면 연결이 끝난 것입니다.' });
+  Logger.log((prop_('MAIL_RELAY_URL') ? '발송기 사용' : '발송기 없음(주인 계정으로 보냄)') + ' / 결과: ' + ok);
 }
 
 /* ---------- My Page ---------- */

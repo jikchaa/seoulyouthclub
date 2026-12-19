@@ -68,7 +68,7 @@
 
 ## 참고: 스크립트 속성(비밀값)
 편집기 왼쪽 **프로젝트 설정(톱니)** → **스크립트 속성**. 코드에 넣지 않는다.
-ADMIN_KEY · INDEX_ADMIN_KEY · INDEX_SECRET · INDEX_SHEET_ID · MEMBERS_SHEET_ID · ATTEND_DB_ID · NOTION_TOKEN · NOTION_DB_ID/NOTION_DS_ID · GITHUB_TOKEN · (선택) OWNER_HOST.
+ADMIN_KEY · INDEX_ADMIN_KEY · INDEX_SECRET · INDEX_SHEET_ID · MEMBERS_SHEET_ID · ATTEND_DB_ID · NOTION_TOKEN · NOTION_DB_ID/NOTION_DS_ID · GITHUB_TOKEN · MAIL_RELAY_URL · MAIL_RELAY_KEY · (선택) OWNER_HOST.
 
 ### GITHUB_TOKEN (관리자 페이지 [게시]용, 처음 한 번)
 관리자 페이지 [게시]는 서버가 이 토큰으로 `data/events.json`과 `posters/`를 저장소에 쓴다. 기기마다 토큰을 넣을 필요가 없다.
@@ -109,3 +109,24 @@ Index 관리자 화면의 'HOST 이름 연결'과 '참석 DB'를 켜는 설정�
 - 구글폼으로 받은 행사: 참석 DB `sources` 탭에 한 줄 추가(행사명 · 형태 · Y · 응답시트 ID) → 관리자 화면 '시트 다시 읽기'.
   신청서에 **휴대폰 번호 칸을 꼭 넣는다**(없으면 인스타그램 아이디 칸). 둘 다 없으면 기록이 연결되지 않는다.
 - `sources` 탭의 '형태'가 네트워킹·인사이트·유스미식회가 아니면(예: 모임) 그 행사는 세지 않는다. 형태는 그 칸에서 고친다.
+
+## D. 메일 발송기 (처음 한 번, 약 10분)
+회원에게 가는 메일(요청·수락·Board 답변·Perks 결과 등)이 **seoulyouthclub@gmail.com** 에서 나가게 한다.
+설정 전에는 메인 스크립트 주인 계정(개인 Gmail) 주소로 나간다.
+
+1. **seoulyouthclub@gmail.com** 으로 로그인한 브라우저에서 https://script.google.com → **새 프로젝트**. 이름 `YCLB Mail Relay`.
+2. 기본 `Code.gs` 내용을 지우고 저장소의 `apps-script/mail-relay/Code.gs` 내용을 통째로 붙여 넣고 저장.
+3. 위 함수 목록에서 `makeKey` 선택 → **실행** → 권한 허용(클럽 계정으로). 아래 **실행 로그**에 `RELAY_KEY = …` 가 나온다.
+4. 같은 방식으로 `testSelf` 실행 → 클럽 메일함에 '[YCLB] 메일 발송기 시험' 이 오면 정상.
+5. 오른쪽 위 **배포 → 새 배포** → 유형 **웹 앱** → 실행 사용자 **나(seoulyouthclub@gmail.com)** · 액세스 권한 **모든 사용자** → 배포.
+   나오는 **웹 앱 URL**(…/exec) 을 복사한다.
+6. 이제 **메인** Apps Script(지금 사이트 서버) → 프로젝트 설정 → 스크립트 속성에 두 개를 추가한다.
+   - `MAIL_RELAY_URL` = 5번의 웹 앱 URL
+   - `MAIL_RELAY_KEY` = 3번 로그의 RELAY_KEY 값
+   두 값은 채팅·메모·저장소에 붙여 넣지 않는다.
+7. 메인 편집기에서 `mailRelayTest` 실행 → 클럽 메일함에 '[YCLB] 발송기 연결 시험' 이 오고, **보낸 사람이 seoulyouthclub@gmail.com** 이면 끝.
+
+- 발송기 코드를 바꿀 일은 거의 없다. 바꾸면 발송기 프로젝트에서 **배포 관리 → 수정 → 새 버전**(URL 유지).
+- 발송 한도는 클럽 계정 기준 하루 약 100통.
+- 발송기가 설정된 뒤 발송기가 실패하면 개인 계정으로 대신 보내지 않는다(그 메일은 안 나간다).
+
