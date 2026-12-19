@@ -690,7 +690,7 @@ function reqForm(m) {
   openForm(`<h2>${esc(m.name)} 님에게 요청하기</h2>
     <div class="sub">내 실명(${esc((mine.name || ""))})으로 보냅니다. ${esc(m.name)} 님에게 메일이 가고, 수락하면 메일로 알려 드립니다.</div>
     <div class="fld"><label for="rq-k">요청 유형</label><select id="rq-k">${RQ_KINDS.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></div>
-    <div class="fld"><label for="rq-d">상세 내용</label><textarea id="rq-d" maxlength="1000" placeholder="${esc(RQ_PH.COFFEE)}"></textarea><span class="hint">10자 이상. 나는 누구이고, 무엇을, 왜 부탁하는지 적으면 수락률이 높아요.</span></div>
+    <div class="fld"><label for="rq-d">상세 내용</label><textarea id="rq-d" maxlength="1000" placeholder="${esc(RQ_PH.COFFEE)}"></textarea><span class="hint">10자 이상. 나는 누구이고, 무엇을, 왜 부탁하는지 적으면 수락률이 높아요. 요청은 하루 1건까지 보낼 수 있어요.</span></div>
     <fieldset class="rq-ct"><legend>받는 분에게 보여 줄 내 연락처 (하나 이상)</legend>
       <div class="rq-row"><label><input type="checkbox" id="rq-ig"${mine.ig ? " checked" : ""}>인스타그램</label><input type="text" id="rq-igv" maxlength="60" placeholder="@아이디" value="${esc(mine.ig ? "@" + mine.ig : "")}"></div>
       <div class="rq-row"><label><input type="checkbox" id="rq-ph">휴대폰</label><span class="fix">Index에 등록된 내 번호</span></div>
@@ -710,6 +710,11 @@ function reqForm(m) {
       if (!contact.useIg && !contact.usePhone && !contact.useKakao) return fmsg(f, "연락처를 하나 이상 골라 주세요.");
       const btn = g("[type=submit]"); btn.disabled = true; fmsg(f, "보내는 중…");
       call(Object.assign({ op: "request", to: m.id, kind: g("#rq-k").value, detail, contact }, auth())).then(res => {
+        if (res && res.limit) {
+          f.innerHTML = `<h2>오늘은 요청을 보냈어요</h2><div class="sub">${esc(res.error)}</div><div class="pf-acts"><button type="button" class="red-btn" data-close>확인</button></div>`;
+          f.querySelector("[data-close]").addEventListener("click", () => fdlg.close());
+          return;
+        }
         if (!res || !res.ok) { btn.disabled = false; return fmsg(f, (res && res.error) || "보내지 못했습니다."); }
         f.innerHTML = `<h2>요청을 보냈습니다</h2><div class="sub">${esc(m.name)} 님이 수락하거나 거절하면 메일로 알려 드립니다. 30일 안에 답이 없으면 요청은 닫힙니다.</div><div class="pf-acts"><button type="button" class="red-btn" data-close>확인</button></div>`;
         f.querySelector("[data-close]").addEventListener("click", () => fdlg.close());

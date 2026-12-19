@@ -1721,6 +1721,7 @@ function clubPost_(op, body) {
  * ================================================================== */
 var REQ_SHEET = 'index_requests', REQ_HEADERS = ['요청ID', '요청 시각', '보낸 사람ID', '보낸 사람', '받는 사람ID', '받는 사람', '유형', '내용', '공개 연락처', '상태', '응답 시각', '응답 메모'];
 var REQ_KINDS = { COFFEE: '커피챗', INTRO: '소개 요청', INFO: '정보 요청', ETC: '기타 요청' };
+var REQ_PER_DAY = 1, REQ_LIMIT_MSG = '요청은 하루 1건까지 보낼 수 있습니다. 더 많은 연결을 도와드릴 수 있도록 추후 업데이트로 준비하겠습니다. 내일 다시 이용해 주세요.';
 var REQ_DAYS = 30, SITE_URL = 'https://members.seoulyouthclub.com';
 
 function reqSig_(rid) { return hmac_('rq:' + rid).slice(0, 22); }
@@ -1795,7 +1796,9 @@ function reqSend_(me, id, body) {
   if (c.usePhone) { if (!me._phone) return json_({ ok: false, error: '등록된 휴대폰 번호가 없습니다.' }); parts.push('휴대폰 ' + phoneFmt_(me._phone)); }
   if (c.useKakao) { if (!kakao) return json_({ ok: false, error: '카카오톡 아이디를 적어 주세요.' }); parts.push('카카오톡 ID ' + kakao); }
   if (!parts.length) return json_({ ok: false, error: '받는 분이 연락할 방법을 하나 이상 골라 주세요.' });
-  if (tooMany_('req:' + id, 5)) return json_({ ok: false, error: '요청은 하루 5번까지 보낼 수 있습니다.' });
+  /* 트래픽 관리: 회원 한 명당 하루(날짜 기준) 1건. 바꾸려면 REQ_PER_DAY. */
+  var dayKey = 'req:' + id + ':' + ymd_(new Date());
+  if (tooMany_(dayKey, REQ_PER_DAY)) return json_({ ok: false, limit: true, error: REQ_LIMIT_MSG });
   if (tooMany_('reqTo:' + toId, 10)) return json_({ ok: false, error: '이 회원에게 오늘 요청이 많이 와서 내일 다시 보내 주세요.' });
   var lock = LockService.getScriptLock();
   lock.waitLock(15000);
@@ -1808,11 +1811,12 @@ function reqSend_(me, id, body) {
     R.sh.appendRow([rid, new Date(), id, me.name, toId, to.name, kind, cell_(detail), cell_(parts.join(' · ')), '대기', '', '']);
     rowNo = R.rows.length + 2;
   } finally { lock.releaseLock(); }
-  bump_('req:' + id, 86400); bump_('reqTo:' + toId, 86400);
+  bump_(dayKey, 86400); bump_('reqTo:' + toId, 86400);
   var sent = reqMailNew_(to._email, { id: rid, fromName: me.name, fromOrg: me.org, toName: to.name, kindLabel: REQ_KINDS[kind], detail: detail, contact: parts.join(' · ') });
   /* 메일이 안 나갔으면(하루 발송 한도 등) 대기로 남기지 않는다. 남기면 30일 동안 다시 보낼 수 없다. */
   if (!sent) {
     try { R.sh.getRange(rowNo, 10).setValue('발송 실패'); } catch (err) { /* 시트에서 직접 고칠 수 있다 */ }
+    try { CacheService.getScriptCache().remove(dayKey); } catch (err) { /* 오늘 1건은 쓰지 않은 것으로 */ }
     return json_({ ok: false, error: '지금은 메일을 보낼 수 없어 요청을 보내지 못했습니다. 내일 다시 보내 주세요.' });
   }
   return json_({ ok: true, mailed: true });
