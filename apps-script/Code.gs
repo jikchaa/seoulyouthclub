@@ -953,6 +953,7 @@ function indexPost_(body) {
   var op = body.op, T0 = Date.now();   // ms: 서버 처리 시간(느릴 때 원인 확인용)
   var club = clubPost_(op, body);
   if (club) return club;
+  if (op === 'reqView' || op === 'reqAnswer') return reqPublic_(op, body);
 
   if (op === 'login') {
     var name = normName_(body.name), tail = last4_(body.tail);
@@ -1515,7 +1516,7 @@ function withClub_(obj, id, admin, t0) {
 
 /* 회원 기능 요청. 해당 op 가 아니면 null. */
 function clubPost_(op, body) {
-  var OPS = { open: 1, post: 1, postEdit: 1, reply: 1, boardDel: 1, perkSave: 1, perkDel: 1, propose: 1 };
+  var OPS = { open: 1, post: 1, postEdit: 1, reply: 1, boardDel: 1, perkSave: 1, perkDel: 1, propose: 1, request: 1 };
   if (!OPS[op]) return null;
   var admin = !!(body.adminKey && adminOk_(body.adminKey));
   if (body.adminKey && !admin) return json_(ADMIN_FAIL);
@@ -1706,7 +1707,159 @@ function clubPost_(op, body) {
         '\n\n이 메일에 답장하면 ' + me.name + ' 님에게 바로 갑니다. 제안자에게는 참조(CC)로 사본이 갔습니다.\n— YCLB Index' });
     return json_({ ok: true, mailed: sent });
   }
+
+  if (op === 'request') return reqSend_(me, id, body);
   return null;
+}
+
+/* ================================================================== *
+ * 회원 간 요청 (2026-12): Index 카드의 [요청하기] → 받는 사람에게 메일 → 메일의 링크에서 수락·거절.
+ *   index_requests 탭에 쌓는다. 요청은 실명(Index 신청서 이름)으로만 간다.
+ *   보낸 사람이 고른 연락처(인스타그램·휴대폰·카카오톡)만 받는 사람에게 보인다. 이메일은 어디에도 싣지 않는다.
+ *   수락·거절 링크: members.seoulyouthclub.com/respond?r=<요청ID>&s=<서명>. 서명이 맞아야 열린다.
+ *   링크를 여는 것만으로는 바뀌지 않고, 페이지의 버튼을 눌러야 바뀐다(메일 보안 검사기가 링크를 미리 열어도 안전).
+ * ================================================================== */
+var REQ_SHEET = 'index_requests', REQ_HEADERS = ['요청ID', '요청 시각', '보낸 사람ID', '보낸 사람', '받는 사람ID', '받는 사람', '유형', '내용', '공개 연락처', '상태', '응답 시각', '응답 메모'];
+var REQ_KINDS = { COFFEE: '커피챗', INTRO: '소개 요청', INFO: '정보 요청', ETC: '기타 요청' };
+var REQ_DAYS = 30, SITE_URL = 'https://members.seoulyouthclub.com';
+
+function reqSig_(rid) { return hmac_('rq:' + rid).slice(0, 22); }
+function reqLink_(rid) { return SITE_URL + '/respond?r=' + encodeURIComponent(rid) + '&s=' + reqSig_(rid); }
+function esc_(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function phoneFmt_(d) { d = String(d || ''); return d.length === 11 ? d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7) : d.length === 10 ? d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6) : d; }
+
+/* 메일 본문(HTML). 글은 모두 이스케이프한다. */
+function reqHtml_(title, rows, text, btns, foot) {
+  var tr = rows.map(function (r) {
+    return '<tr><td style="padding:6px 14px 6px 0;color:#777;white-space:nowrap;vertical-align:top">' + esc_(r[0]) + '</td><td style="padding:6px 0;color:#111">' + esc_(r[1]).replace(/\n/g, '<br>') + '</td></tr>';
+  }).join('');
+  var b = (btns || []).map(function (x) {
+    return '<a href="' + esc_(x[1]) + '" style="display:inline-block;padding:12px 22px;margin:0 8px 8px 0;text-decoration:none;font-weight:700;border-radius:2px;' +
+      (x[2] ? 'background:#C62A2D;color:#fff' : 'background:#fff;color:#111;border:1px solid #bbb') + '">' + esc_(x[0]) + '</a>';
+  }).join('');
+  return '<div style="font-family:-apple-system,BlinkMacSystemFont,\'Apple SD Gothic Neo\',\'Malgun Gothic\',sans-serif;max-width:560px;margin:0 auto;padding:24px 20px;color:#111;line-height:1.6">' +
+    '<div style="font-size:11px;font-weight:800;letter-spacing:.18em;color:#C62A2D">SEOUL YOUTH CLUB · INDEX</div>' +
+    '<div style="height:2px;background:#111;margin:8px 0 18px"></div>' +
+    '<h1 style="font-size:20px;margin:0 0 12px;letter-spacing:-.02em">' + esc_(title) + '</h1>' +
+    (text ? '<p style="margin:0 0 16px;color:#333">' + esc_(text).replace(/\n/g, '<br>') + '</p>' : '') +
+    (tr ? '<table style="border-collapse:collapse;font-size:14px;margin:0 0 20px">' + tr + '</table>' : '') +
+    (b ? '<div style="margin:0 0 16px">' + b + '</div>' : '') +
+    '<p style="margin:18px 0 0;padding-top:12px;border-top:1px solid #ddd;font-size:12px;color:#888">' + esc_(foot || '').replace(/\n/g, '<br>') + '</p></div>';
+}
+function reqText_(title, rows, text, btns, foot) {
+  return title + '\n\n' + (text ? text + '\n\n' : '') + rows.map(function (r) { return r[0] + ': ' + r[1]; }).join('\n') +
+    (btns && btns.length ? '\n\n' + btns.map(function (x) { return x[0] + ': ' + x[1]; }).join('\n') : '') + '\n\n' + (foot || '');
+}
+function reqMail_(to, subject, title, rows, text, btns, foot) {
+  return mail_({ to: to, replyTo: CLUB_MAIL, subject: subject, body: reqText_(title, rows, text, btns, foot), htmlBody: reqHtml_(title, rows, text, btns, foot) });
+}
+/* 메일 세 가지. 샘플 확인(reqMailSample)에서도 같은 함수를 쓴다. */
+function reqMailNew_(to, q) {
+  var link = reqLink_(q.id);
+  return reqMail_(to, '[YCLB Index] ' + q.fromName + ' 님의 ' + q.kindLabel + '이 도착했습니다',
+    q.toName + ' 님, ' + q.fromName + ' 님이 ' + q.kindLabel + '을 보냈습니다',
+    [['보낸 사람', q.fromName + (q.fromOrg ? ' · ' + q.fromOrg : '')], ['유형', q.kindLabel], ['내용', q.detail], ['연락처', q.contact]],
+    'YCLB Index 회원의 실명 요청입니다. 아래 버튼에서 수락하거나 거절해 주세요. 수락하면 보낸 분께 알림이 가고, 아래 연락처로 직접 연락하시면 됩니다.',
+    [['수락하기', link + '&a=accept', true], ['거절하기', link + '&a=decline', false]],
+    '거절해도 이유는 전달되지 않습니다. ' + REQ_DAYS + '일 안에 답하지 않으면 요청은 자동으로 닫힙니다.\n이 요청은 YCLB Index에서 보냈습니다. 문의: ' + CLUB_MAIL);
+}
+function reqMailAccepted_(to, q, note) {
+  return reqMail_(to, '[YCLB Index] ' + q.toName + ' 님이 ' + q.kindLabel + '을 수락했습니다',
+    q.toName + ' 님이 요청을 수락했습니다',
+    [['받은 사람', q.toName + (q.toOrg ? ' · ' + q.toOrg : '')], ['유형', q.kindLabel], ['보낸 내용', q.detail]].concat(note ? [['남긴 메시지', note]] : []),
+    q.fromName + ' 님이 남기신 연락처(' + q.contact + ')로 ' + q.toName + ' 님이 직접 연락드릴 예정입니다.',
+    [], '요청을 보낸 회원에게만 가는 메일입니다. 문의: ' + CLUB_MAIL);
+}
+function reqMailDeclined_(to, q) {
+  return reqMail_(to, '[YCLB Index] 보내신 ' + q.kindLabel + '에 대한 답변',
+    '이번에는 연결이 어렵다는 답변을 받았습니다',
+    [['받은 사람', q.toName], ['유형', q.kindLabel]],
+    '상대방의 일정이나 상황에 따라 어려울 수 있습니다. 다른 회원에게 요청하시거나 Board에 글을 남겨 보세요.',
+    [['Board 열기', SITE_URL + '/board', false]], '요청을 보낸 회원에게만 가는 메일입니다. 문의: ' + CLUB_MAIL);
+}
+
+function reqSend_(me, id, body) {
+  if (!me) return json_({ ok: false, error: '관리자 모드에서는 요청을 보낼 수 없습니다.' });
+  var toId = String(body.to || ''), kind = REQ_KINDS[body.kind] ? String(body.kind) : '';
+  if (!kind) return json_({ ok: false, error: '요청 유형을 골라 주세요.' });
+  if (toId === id) return json_({ ok: false, error: '본인에게는 요청할 수 없습니다.' });
+  var to = personOf_(toId);
+  if (!to || !to._email) return json_({ ok: false, error: '이 회원에게는 요청을 보낼 수 없습니다.' });
+  var detail = txt_(body.detail, 1000);
+  if (detail.length < 10) return json_({ ok: false, error: '내용을 10자 이상 적어 주세요.' });
+  var c = body.contact || {}, parts = [];
+  var ig = igId_(c.ig || ''), kakao = line_(c.kakao, 40);
+  if (c.useIg) { if (!ig) return json_({ ok: false, error: '인스타그램 아이디를 적어 주세요.' }); parts.push('인스타그램 @' + ig); }
+  if (c.usePhone) { if (!me._phone) return json_({ ok: false, error: '등록된 휴대폰 번호가 없습니다.' }); parts.push('휴대폰 ' + phoneFmt_(me._phone)); }
+  if (c.useKakao) { if (!kakao) return json_({ ok: false, error: '카카오톡 아이디를 적어 주세요.' }); parts.push('카카오톡 ID ' + kakao); }
+  if (!parts.length) return json_({ ok: false, error: '받는 분이 연락할 방법을 하나 이상 골라 주세요.' });
+  if (tooMany_('req:' + id, 5)) return json_({ ok: false, error: '요청은 하루 5번까지 보낼 수 있습니다.' });
+  if (tooMany_('reqTo:' + toId, 10)) return json_({ ok: false, error: '이 회원에게 오늘 요청이 많이 와서 내일 다시 보내 주세요.' });
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  var rid;
+  try {
+    var R = rowsOf_(REQ_SHEET, REQ_HEADERS), from = Date.now() - REQ_DAYS * 864e5;
+    var dup = R.rows.some(function (r) { return String(r[2]) === id && String(r[4]) === toId && String(r[9]) === '대기' && new Date(r[1]).getTime() > from; });
+    if (dup) return json_({ ok: false, error: '이 회원에게 보낸 요청이 아직 답을 기다리고 있습니다.' });
+    rid = newId_('q');
+    R.sh.appendRow([rid, new Date(), id, me.name, toId, to.name, kind, detail, parts.join(' · '), '대기', '', '']);
+  } finally { lock.releaseLock(); }
+  bump_('req:' + id, 86400); bump_('reqTo:' + toId, 86400);
+  var sent = reqMailNew_(to._email, { id: rid, fromName: me.name, fromOrg: me.org, toName: to.name, kindLabel: REQ_KINDS[kind], detail: detail, contact: parts.join(' · ') });
+  return json_({ ok: true, mailed: sent });
+}
+
+/* 서명 링크로 여는 요청. 로그인 없이 쓴다(서명이 곧 권한). */
+function reqFind_(rid, sig) {
+  if (!rid || !sig || reqSig_(rid) !== String(sig)) return null;
+  var R = rowsOf_(REQ_SHEET, REQ_HEADERS);
+  for (var i = 0; i < R.rows.length; i++) if (String(R.rows[i][0]) === rid) {
+    var r = R.rows[i], st = String(r[9] || '대기');
+    if (st === '대기' && Date.now() - new Date(r[1]).getTime() > REQ_DAYS * 864e5) st = '만료';
+    return { R: R, i: i, st: st, q: { id: rid, fromId: String(r[2]), fromName: String(r[3]), toId: String(r[4]), toName: String(r[5]), kind: String(r[6]),
+      kindLabel: REQ_KINDS[r[6]] || '요청', detail: String(r[7]), contact: String(r[8]), at: iso_(r[1]) } };
+  }
+  return null;
+}
+function reqPublic_(op, body) {
+  var rid = String(body.r || ''), f = reqFind_(rid, body.s);
+  if (!f) return json_({ ok: false, error: '링크가 올바르지 않습니다. 메일의 버튼을 다시 눌러 주세요.' });
+  var fromP = personOf_(f.q.fromId), toP = personOf_(f.q.toId);
+  f.q.fromOrg = fromP ? fromP.org : ''; f.q.toOrg = toP ? toP.org : '';
+  var view = { fromName: f.q.fromName, fromOrg: f.q.fromOrg, toName: f.q.toName, kind: f.q.kindLabel, detail: f.q.detail, contact: f.q.contact, at: f.q.at, status: f.st };
+  if (op === 'reqView') return json_({ ok: true, req: view });
+  /* op === 'reqAnswer' */
+  var act = String(body.act || '');
+  if (act !== 'accept' && act !== 'decline') return json_({ ok: false, error: '수락 또는 거절을 골라 주세요.' });
+  if (f.st !== '대기') return json_({ ok: true, req: view, already: true });
+  if (tooMany_('reqAns:' + rid, 5)) return json_({ ok: false, error: '잠시 뒤 다시 시도해 주세요.' });
+  bump_('reqAns:' + rid, 600);
+  var note = act === 'accept' ? txt_(body.note, 500) : '';
+  var st = act === 'accept' ? '수락' : '거절';
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var R = rowsOf_(REQ_SHEET, REQ_HEADERS);
+    for (var i = 0; i < R.rows.length; i++) if (String(R.rows[i][0]) === rid) {
+      if (String(R.rows[i][9]) !== '대기') { view.status = String(R.rows[i][9]); return json_({ ok: true, req: view, already: true }); }
+      R.sh.getRange(i + 2, 10, 1, 3).setValues([[st, new Date(), note]]);
+    }
+  } finally { lock.releaseLock(); }
+  if (fromP && fromP._email) {
+    if (act === 'accept') reqMailAccepted_(fromP._email, f.q, note); else reqMailDeclined_(fromP._email, f.q);
+  }
+  view.status = st;
+  return json_({ ok: true, req: view });
+}
+
+/* 스크립트 편집기에서 실행: 세 가지 요청 메일 샘플을 스크립트 주인 메일로 보낸다(시트에는 남기지 않는다). */
+function reqMailSample() {
+  var me = Session.getEffectiveUser().getEmail();
+  var q = { id: 'sample', fromName: '김유스', fromOrg: '이음헬스케어', toName: '이서울', toOrg: '한빛랩스', kindLabel: '커피챗',
+    detail: '헬스케어 스타트업에서 B2B 영업을 하고 있습니다. 핀테크 쪽 파트너십 경험을 30분 정도 여쭙고 싶습니다. 다음 주 평일 저녁이면 좋겠습니다.',
+    contact: '인스타그램 @youth.sample · 카카오톡 ID youthsample' };
+  reqMailNew_(me, q); reqMailAccepted_(me, q, '다음 주 수요일 7시 강남역 어떠세요? 카톡 드릴게요.'); reqMailDeclined_(me, q);
 }
 
 /* HOST 기록에 참석 DB를 붙인다: 같은 날짜·비슷한 제목의 모임에 참석한 회원 수(호스트 본인 제외). */

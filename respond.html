@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<!-- 회원 간 요청에 답하는 페이지. 메일의 서명 링크(r, s)로만 열린다. 데이터는 이 파일에 없다. -->
+<meta name="robots" content="noindex, nofollow" />
+<meta name="referrer" content="no-referrer" />
+<meta name="color-scheme" content="dark" />
+<title>요청 답하기 · SEOUL YOUTH CLUB</title>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="assets/icon.png" />
+<link rel="apple-touch-icon" href="assets/icon-180.png" />
+<link rel="stylesheet" href="assets/pretendard/pretendardvariable-dynamic-subset.css" />
+<link rel="stylesheet" href="assets/base.css?v=20261217a" />
+<style>
+  /* 요청 답하기 페이지에만 있는 것. */
+  .rs { max-width: 36rem; margin: 0 auto; }
+  .rs-k { font-size: .72rem; font-weight: 800; letter-spacing: .16em; color: var(--accent); }
+  .rs h2 { margin: .4rem 0 1rem; font-size: 1.35rem; line-height: 1.35; letter-spacing: -.02em; }
+  .rs dl { margin: 0 0 1.2rem; display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: .55rem 1rem; font-size: .9rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+  .rs dt { color: var(--text-3); font-size: .8rem; }
+  .rs dd { margin: 0; white-space: pre-wrap; word-break: break-word; }
+  .rs .acts { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .8rem; }
+  .rs .acts button { flex: 1; min-width: 8rem; padding: .8rem 1rem; }
+  .rs .fine { font-size: .76rem; color: var(--text-3); margin-top: 1rem; }
+  .rs .done { border: 1px solid var(--line-strong); padding: 1rem 1.1rem; font-size: .9rem; }
+  .rs .done b { color: var(--accent); }
+</style>
+<link rel="stylesheet" href="assets/club.css?v=20261217a" />
+<link rel="stylesheet" href="assets/site.css?v=20261217a" />
+</head>
+<body data-page="respond">
+<div class="shell">
+  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261217a"></script>
+  <header class="masthead"><h1>Request</h1></header>
+  <main><div class="rs" id="rs"><p class="state">요청을 불러오는 중…</p></div></main>
+  <footer class="foot"></footer><script src="assets/shell.js?v=20261217a"></script>
+</div>
+<script>
+(() => {
+  const q = new URLSearchParams(location.search), R = q.get("r") || "", S = q.get("s") || "", PICK = q.get("a") || "";
+  const box = document.getElementById("rs");
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  let EP = "";
+  const call = body => fetch(EP, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ action: "index", r: R, s: S }, body)) }).then(r => r.json());
+  const fail = t => { box.innerHTML = `<p class="state">${esc(t)}</p>`; };
+  const rows = v => `<dl><dt>보낸 사람</dt><dd>${esc(v.fromName)}${v.fromOrg ? " · " + esc(v.fromOrg) : ""}</dd><dt>유형</dt><dd>${esc(v.kind)}</dd><dt>내용</dt><dd>${esc(v.detail)}</dd><dt>연락처</dt><dd>${esc(v.contact)}</dd></dl>`;
+  const DONE = { "수락": "수락했습니다", "거절": "거절했습니다", "만료": "기간이 지나 닫힌 요청입니다" };
+  function show(v, just) {
+    const head = `<div class="rs-k">YCLB INDEX · ${esc(v.kind)}</div><h2>${esc(v.toName)} 님, ${esc(v.fromName)} 님의 ${esc(v.kind)}입니다</h2>`;
+    if (v.status !== "대기") {
+      const msg = v.status === "수락" ? `<b>수락했습니다.</b> ${esc(v.fromName)} 님에게 알림 메일을 보냈습니다. 위 연락처로 직접 연락해 주세요.`
+        : v.status === "거절" ? `<b>거절했습니다.</b> ${esc(v.fromName)} 님에게는 이유 없이 "이번에는 어렵다"는 답만 전달됩니다.`
+        : `<b>${esc(DONE[v.status] || v.status)}</b>`;
+      box.innerHTML = head + rows(v) + `<div class="done">${msg}</div>`;
+      return;
+    }
+    box.innerHTML = head + rows(v) + `
+      <div class="fld"><label for="rs-n">${esc(v.fromName)} 님에게 남길 메시지 (선택, 수락할 때만 전달)</label><textarea id="rs-n" maxlength="500" placeholder="예) 다음 주 수요일 저녁 어떠세요? 카톡 드릴게요."></textarea></div>
+      <div class="acts"><button type="button" class="red-btn" data-act="accept">수락하기</button><button type="button" class="ghost-btn" data-act="decline">거절하기</button></div>
+      <div class="msg2" id="rs-m" role="status"></div>
+      <p class="fine">버튼을 눌러야 답이 전달됩니다. 거절해도 이유는 전달되지 않습니다. 요청은 YCLB Index 회원이 실명으로 보낸 것입니다.</p>`;
+    if (PICK === "accept") box.querySelector("#rs-n").focus();
+    if (PICK === "decline") box.querySelector('[data-act="decline"]').focus();
+    box.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => {
+      const act = b.dataset.act;
+      if (act === "decline" && !confirm("이 요청을 거절할까요?")) return;
+      box.querySelectorAll("[data-act]").forEach(x => x.disabled = true);
+      document.getElementById("rs-m").textContent = "보내는 중…";
+      call({ op: "reqAnswer", act, note: (box.querySelector("#rs-n") || {}).value || "" }).then(res => {
+        if (!res || !res.ok) { box.querySelectorAll("[data-act]").forEach(x => x.disabled = false); document.getElementById("rs-m").textContent = (res && res.error) || "전달하지 못했습니다."; return; }
+        show(res.req, true);
+      }).catch(() => { box.querySelectorAll("[data-act]").forEach(x => x.disabled = false); document.getElementById("rs-m").textContent = "연결이 끊겼습니다. 다시 눌러 주세요."; });
+    }));
+  }
+  if (!R || !S) { fail("링크가 올바르지 않습니다. 메일의 버튼을 다시 눌러 주세요."); return; }
+  fetch("data/config.json?t=" + Date.now()).then(r => r.json()).then(c => {
+    EP = (c && c.signupEndpoint) || "";
+    if (!EP) throw 0;
+    return call({ op: "reqView" });
+  }).then(res => { if (!res || !res.ok) return fail((res && res.error) || "요청을 찾지 못했습니다."); show(res.req); })
+    .catch(() => fail("서버에 연결하지 못했습니다. 잠시 뒤 다시 열어 주세요."));
+})();
+</script>
+</body>
+</html>
