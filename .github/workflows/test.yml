@@ -1,0 +1,30 @@
+# 테스트: push·PR마다 tests/ 를 돌린다(가상 데이터만 씀).
+#   server  서버 로직·메일·사이트 파일 검사(패키지 없음, 몇 초)
+#   ui      화면 테스트(Playwright, 1~2분). 실패해도 사이트 배포를 막지는 않지만 빨간불로 알린다.
+name: Tests
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tests/run.js
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright 설치
+        run: npm i -s --no-save --no-audit --no-fund playwright@1.63.0 && npx playwright install --with-deps chromium
+      - run: node tests/ui.test.js

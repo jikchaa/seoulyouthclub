@@ -22,3 +22,23 @@
 
 ## 데이터
 - 실제 회원 데이터(이름·연락처·이메일·소속 명단)는 이 공개 저장소에 절대 넣지 않는다. 시안·홍보물은 가상 데이터만 쓴다.
+
+## 테스트 (바꾸면 반드시)
+- `node tests/run.js` — 서버 로직·메일·사이트 파일 검사(몇 초, 패키지 없음). `--ui`를 붙이면 화면 테스트(Playwright)까지.
+- GitHub Actions `Tests`가 push마다 돌린다. Code.gs 자동 배포는 이 테스트가 통과해야 진행된다.
+- 새 기능을 만들면 그 기능의 테스트를 `tests/`에 같이 넣는다. 테스트 데이터는 가상(`tests/fake.js`)만.
+- 화면 스크린샷은 `tests/out/`에 생긴다(저장소에 안 올라감). 바꾸기 전후 비교에 쓴다.
+
+## 어디에 뭐가 있나 (함수 이름으로 찾는다. 줄 번호는 바뀐다)
+| 기능 | 사이트 | 서버 `apps-script/Code.gs` |
+|---|---|---|
+| 이벤트 목록·신청 | `index.html`, `data/events.json` | `doGet`(인원수), `doPost`(action 'signup') |
+| Index 로그인·명부·CORE/HOST 배지 | `yclb-index.html` | `indexPost_`, `indexPeople_`, `hostState_`, `SHOW_CORE`, `refreshIndexCache` |
+| My Page(내 정보·기록, 이메일 가림) | `my.html` | `profileOf_`, `maskEmail_`, 참석 DB 블록(`ATT_COUNT`) |
+| Board·Perks·HOST 제안 | `board.html`, `perks.html`, `host.html`, `assets/club.js` | `clubPost_`(op: open·post·postEdit·reply·boardDel·perkSave·perkDel·propose) |
+| 회원 간 요청하기 | `yclb-index.html`(`reqForm`), `respond.html` | 요청 블록: `reqSend_`, `reqPublic_`, `reqMail*_`, `reqAdmin_`(관리자 기록 메일) |
+| 페이지 켜기·끄기·문구 | `assets/site.js` | `siteGet_`, `siteSave_` |
+| 관리자 페이지 | `admin.html`, `assets/admin-hub.js` | `adminOk_`(INDEX_ADMIN_KEY) |
+| 메일 발송 | — | `mail_` → 클럽 계정 발송기 `apps-script/mail-relay/Code.gs` (DEPLOY.md D) |
+| 상단 메뉴·하단 띠 | `assets/shell.js`, `assets/site.css` | — |
+| 자동 배포 | `.github/workflows/apps-script.yml`, `test.yml` | `apps-script/DEPLOY.md` |

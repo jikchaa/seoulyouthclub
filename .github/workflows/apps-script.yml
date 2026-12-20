@@ -1,5 +1,5 @@
 # Code.gs 자동 배포: main에 apps-script/Code.gs 변경이 push되면
-#   1) 문법 검사  2) Apps Script 프로젝트의 Code.gs만 바꿔 끼움(다른 파일·설정은 그대로)
+#   1) 문법 검사·테스트(tests/run.js, 실패하면 배포 안 함)  2) Apps Script 프로젝트의 Code.gs만 바꿔 끼움(다른 파일·설정은 그대로)
 #   3) 기존 웹 앱 배포를 새 버전으로 올림(주소 그대로).
 # 필요한 GitHub 비밀값(Settings → Secrets and variables → Actions):
 #   CLASPRC_JSON    PC에서 `npx @google/clasp@3.4.1 login --no-localhost` 후 생긴 ~/.clasprc.json 내용 전체
@@ -32,6 +32,8 @@ jobs:
           node-version: 22
       - name: 문법 검사
         run: cp apps-script/Code.gs "$RUNNER_TEMP/code.js" && node --check "$RUNNER_TEMP/code.js"
+      - name: 테스트(통과해야 배포)
+        run: node tests/run.js
       - name: 비밀값 확인
         id: chk
         run: |
