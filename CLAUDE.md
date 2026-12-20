@@ -10,7 +10,9 @@
 ## Apps Script 프로젝트 이름 (안내할 때 반드시 이 이름으로 부른다)
 - **YOUTH CLUB WEB for Claude** (직차 계정, 시트에 붙은 프로젝트) — 본 서버. 저장소의 `apps-script/Code.gs`가 자동 배포되는 곳.
   스크립트 속성(GITHUB_TOKEN·INDEX_ADMIN_KEY·MAIL_RELAY_URL 등), `reqMailSample`·`mailSample` 실행도 여기서.
-- **MASTER 유스클럽 관리 페이지** (직차 계정, 단독 프로젝트) — 유스클럽 관리 페이지. 본 서버와 헷갈리지 않게 구분해서 안내한다.
+- **MASTER 유스클럽 관리 페이지** (직차 계정, 단독 프로젝트) — 가입신청 관리·유스미식회·행사(초대 DM·신원확인·환영 문구).
+  코드는 이 저장소가 아니라 **jikchaa/syc-apps** 의 `apps/syc-admin/src/` (Code.gs·Events.gs·Gourmet.gs·Verify.gs·index.html).
+  그 저장소의 `.github/workflows/deploy-apps.yml`이 자동 배포한다. 규칙·명세는 syc-apps의 CLAUDE.md·SPEC.md를 따른다.
 - 메일 발송기 (seoulyouthclub@gmail.com 계정) — `apps-script/mail-relay/Code.gs`. 직차 계정 목록에는 안 보인다.
 
 ## 사이트 구조 (가볍게 유지)
