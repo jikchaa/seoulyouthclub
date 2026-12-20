@@ -7,6 +7,12 @@
 - 비밀값은 스크립트 속성에만 둔다. 코드·저장소에 넣지 않는다. 관리자 비밀번호는 스크립트 속성 `INDEX_ADMIN_KEY`에만.
 - CORE 배지는 `Code.gs`의 `SHOW_CORE`로 켜고 끈다(2026-12 관리자 요청으로 켬).
 
+## Apps Script 프로젝트 이름 (안내할 때 반드시 이 이름으로 부른다)
+- **YOUTH CLUB WEB for Claude** (직차 계정, 시트에 붙은 프로젝트) — 본 서버. 저장소의 `apps-script/Code.gs`가 자동 배포되는 곳.
+  스크립트 속성(GITHUB_TOKEN·INDEX_ADMIN_KEY·MAIL_RELAY_URL 등), `reqMailSample`·`mailSample` 실행도 여기서.
+- **MASTER 유스클럽 관리 페이지** (직차 계정, 단독 프로젝트) — 유스클럽 관리 페이지. 본 서버와 헷갈리지 않게 구분해서 안내한다.
+- 메일 발송기 (seoulyouthclub@gmail.com 계정) — `apps-script/mail-relay/Code.gs`. 직차 계정 목록에는 안 보인다.
+
 ## 사이트 구조 (가볍게 유지)
 - 상단 메뉴·하단 줄·화면 아래 고정 띠(SEOUL YOUTH CLUB)의 내용은 `assets/shell.js` 한 곳에만 있다. 페이지 HTML에 다시 쓰지 않는다.
   새 페이지는 `<nav class="topbar">`와 `<footer class="foot">` 뒤에 shell.js만 붙이면 같은 메뉴·하단 띠가 들어간다.
