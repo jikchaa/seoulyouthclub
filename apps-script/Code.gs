@@ -1768,18 +1768,20 @@ function reqHtml_(title, rows, text, btns, foot) {
     '<p style="margin:18px 0 0;padding-top:12px;border-top:1px solid #ddd;font-size:12px;color:#888">' + esc_(foot || '').replace(/\n/g, '<br>') + '</p></div>';
 }
 function reqText_(title, rows, text, btns, foot) {
-  return title + '\n\n' + (text ? text + '\n\n' : '') + rows.map(function (r) { return r[0] + ': ' + r[1]; }).join('\n') +
+  return title + '\n\n' + (text ? text + '\n\n' : '') + rows.map(function (r) { return r[0] + ': ' + String(r[1]).replace(/\n/g, '\n    '); }).join('\n') +
     (btns && btns.length ? '\n\n' + btns.map(function (x) { return x[0] + ': ' + x[1]; }).join('\n') : '') + '\n\n' + (foot || '');
 }
 function reqMail_(to, subject, title, rows, text, btns, foot) {
   return mail_({ to: to, replyTo: CLUB_MAIL, subject: subject, body: reqText_(title, rows, text, btns, foot), htmlBody: reqHtml_(title, rows, text, btns, foot) });
 }
+/* 보낸 사람 프로필: 이름 / 소속 / 직함을 줄바꿈으로. 빈 칸(비공개 직함 등)은 뺀다. */
+function reqWho_(q) { return [q.fromName, q.fromOrg, q.fromTitle].filter(function (x) { return x; }).join('\n'); }
 /* 메일 세 가지. 샘플 확인(reqMailSample)에서도 같은 함수를 쓴다. */
 function reqMailNew_(to, q) {
   var link = reqLink_(q.id);
   return reqMail_(to, '[YCLB Index] ' + q.fromName + ' 님의 ' + q.kindLabel + '이 도착했습니다',
     q.toName + ' 님, ' + q.fromName + ' 님이 ' + q.kindLabel + '을 보냈습니다',
-    [['보낸 사람', q.fromName + (q.fromOrg ? ' · ' + q.fromOrg : '')], ['유형', q.kindLabel], ['내용', q.detail], ['연락처', q.contact]],
+    [['보낸 사람', reqWho_(q)], ['유형', q.kindLabel], ['내용', q.detail], ['연락처', q.contact]],
     'YCLB Index 회원의 실명 요청입니다. 아래 버튼에서 수락하거나 거절해 주세요. 수락하면 보낸 분께 알림이 가고, 아래 연락처로 직접 연락하시면 됩니다.',
     [['수락하기', link + '&a=accept', true], ['거절하기', link + '&a=decline', false]],
     '거절해도 이유는 전달되지 않습니다. ' + REQ_DAYS + '일 안에 답하지 않으면 요청은 자동으로 닫힙니다.\n이 요청은 YCLB Index에서 보냈습니다. 문의: ' + CLUB_MAIL);
@@ -1787,8 +1789,8 @@ function reqMailNew_(to, q) {
 function reqMailAccepted_(to, q, note) {
   return reqMail_(to, '[YCLB Index] ' + q.toName + ' 님이 ' + q.kindLabel + '을 수락했습니다',
     q.toName + ' 님이 요청을 수락했습니다',
-    [['받은 사람', q.toName + (q.toOrg ? ' · ' + q.toOrg : '')], ['유형', q.kindLabel], ['보낸 내용', q.detail]].concat(note ? [['남긴 메시지', note]] : []),
-    q.fromName + ' 님이 남기신 연락처(' + q.contact + ')로 ' + q.toName + ' 님이 직접 연락드릴 예정입니다.',
+    [['받은 사람', q.toName + (q.toOrg ? ' · ' + q.toOrg : '')], ['유형', q.kindLabel], ['보낸 내용', q.detail], ['남기신 연락처', q.contact]].concat(note ? [['남긴 메시지', note]] : []),
+    q.fromName + ' 님이 남기신 연락처로 ' + q.toName + ' 님이 직접 연락드릴 예정입니다.',
     [], '요청을 보낸 회원에게만 가는 메일입니다. 문의: ' + CLUB_MAIL);
 }
 function reqMailDeclined_(to, q) {
@@ -1826,11 +1828,11 @@ function reqSend_(me, id, body) {
     var dup = R.rows.some(function (r) { return String(r[2]) === id && String(r[4]) === toId && String(r[9]) === '대기' && new Date(r[1]).getTime() > from; });
     if (dup) return json_({ ok: false, error: '이 회원에게 보낸 요청이 아직 답을 기다리고 있습니다.' });
     rid = newId_('q');
-    R.sh.appendRow([rid, new Date(), id, me.name, toId, to.name, kind, cell_(detail), cell_(parts.join(' · ')), '대기', '', '']);
+    R.sh.appendRow([rid, new Date(), id, me.name, toId, to.name, kind, cell_(detail), cell_(parts.join('\n')), '대기', '', '']);
     rowNo = R.rows.length + 2;
   } finally { lock.releaseLock(); }
   bump_(dayKey, 86400); bump_('reqTo:' + toId, 86400);
-  var sent = reqMailNew_(to._email, { id: rid, fromName: me.name, fromOrg: me.org, toName: to.name, kindLabel: REQ_KINDS[kind], detail: detail, contact: parts.join(' · ') });
+  var sent = reqMailNew_(to._email, { id: rid, fromName: me.name, fromOrg: me.org, fromTitle: me.title, toName: to.name, kindLabel: REQ_KINDS[kind], detail: detail, contact: parts.join('\n') });
   /* 메일이 안 나갔으면(하루 발송 한도 등) 대기로 남기지 않는다. 남기면 30일 동안 다시 보낼 수 없다. */
   if (!sent) {
     try { R.sh.getRange(rowNo, 10).setValue('발송 실패'); } catch (err) { /* 시트에서 직접 고칠 수 있다 */ }
@@ -1848,7 +1850,7 @@ function reqFind_(rid, sig) {
     var r = R.rows[i], st = String(r[9] || '대기');
     if (st === '대기' && Date.now() - new Date(r[1]).getTime() > REQ_DAYS * 864e5) st = '만료';
     return { R: R, i: i, st: st, q: { id: rid, fromId: String(r[2]), fromName: String(r[3]), toId: String(r[4]), toName: String(r[5]), kind: String(r[6]),
-      kindLabel: REQ_KINDS[r[6]] || '요청', detail: String(r[7]), contact: String(r[8]), at: iso_(r[1]) } };
+      kindLabel: REQ_KINDS[r[6]] || '요청', detail: String(r[7]), contact: String(r[8]).split(' · ').join('\n'), at: iso_(r[1]) } };
   }
   return null;
 }
@@ -1856,8 +1858,8 @@ function reqPublic_(op, body) {
   var rid = String(body.r || ''), f = reqFind_(rid, body.s);
   if (!f) return json_({ ok: false, error: '링크가 올바르지 않습니다. 메일의 버튼을 다시 눌러 주세요.' });
   var fromP = personOf_(f.q.fromId), toP = personOf_(f.q.toId);
-  f.q.fromOrg = fromP ? fromP.org : ''; f.q.toOrg = toP ? toP.org : '';
-  var view = { fromName: f.q.fromName, fromOrg: f.q.fromOrg, toName: f.q.toName, kind: f.q.kindLabel, detail: f.q.detail, contact: f.q.contact, at: f.q.at, status: f.st };
+  f.q.fromOrg = fromP ? fromP.org : ''; f.q.fromTitle = fromP ? fromP.title : ''; f.q.toOrg = toP ? toP.org : '';
+  var view = { fromName: f.q.fromName, fromOrg: f.q.fromOrg, fromTitle: f.q.fromTitle, toName: f.q.toName, kind: f.q.kindLabel, detail: f.q.detail, contact: f.q.contact, at: f.q.at, status: f.st };
   if (op === 'reqView') return json_({ ok: true, req: view });
   /* op === 'reqAnswer' */
   var act = String(body.act || '');
@@ -1886,9 +1888,9 @@ function reqPublic_(op, body) {
 /* 스크립트 편집기에서 실행: 세 가지 요청 메일 샘플을 스크립트 주인 메일로 보낸다(시트에는 남기지 않는다). */
 function reqMailSample() {
   var me = Session.getEffectiveUser().getEmail();
-  var q = { id: 'sample', fromName: '김유스', fromOrg: '이음헬스케어', toName: '이서울', toOrg: '한빛랩스', kindLabel: '커피챗',
+  var q = { id: 'sample', fromName: '김유스', fromOrg: '이음헬스케어', fromTitle: '사업개발 매니저', toName: '이서울', toOrg: '한빛랩스', kindLabel: '커피챗',
     detail: '헬스케어 스타트업에서 B2B 영업을 하고 있습니다. 핀테크 쪽 파트너십 경험을 30분 정도 여쭙고 싶습니다. 다음 주 평일 저녁이면 좋겠습니다.',
-    contact: '인스타그램 @youth.sample · 카카오톡 ID youthsample' };
+    contact: '인스타그램 @youth.sample\n카카오톡 ID youthsample' };
   reqMailNew_(me, q); reqMailAccepted_(me, q, '다음 주 수요일 7시 강남역 어떠세요? 카톡 드릴게요.'); reqMailDeclined_(me, q);
 }
 

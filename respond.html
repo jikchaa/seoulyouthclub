@@ -45,7 +45,7 @@
   let EP = "";
   const call = body => fetch(EP, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ action: "index", r: R, s: S }, body)) }).then(r => r.json());
   const fail = t => { box.innerHTML = `<p class="state">${esc(t)}</p>`; };
-  const rows = v => `<dl><dt>보낸 사람</dt><dd>${esc(v.fromName)}${v.fromOrg ? " · " + esc(v.fromOrg) : ""}</dd><dt>유형</dt><dd>${esc(v.kind)}</dd><dt>내용</dt><dd>${esc(v.detail)}</dd><dt>연락처</dt><dd>${esc(v.contact)}</dd></dl>`;
+  const rows = v => `<dl><dt>보낸 사람</dt><dd>${[v.fromName, v.fromOrg, v.fromTitle].filter(Boolean).map(esc).join("\n")}</dd><dt>유형</dt><dd>${esc(v.kind)}</dd><dt>내용</dt><dd>${esc(v.detail)}</dd><dt>연락처</dt><dd>${esc(v.contact)}</dd></dl>`;
   const DONE = { "수락": "수락했습니다", "거절": "거절했습니다", "만료": "기간이 지나 닫힌 요청입니다" };
   function show(v, just) {
     const head = `<div class="rs-k">YCLB INDEX · ${esc(v.kind)}</div><h2>${esc(v.toName)} 님, ${esc(v.fromName)} 님의 ${esc(v.kind)}입니다</h2>`;
