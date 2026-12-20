@@ -1,4 +1,4 @@
-/* 메일 양식(B 브랜드 헤더): 모든 회원·관리자 안내 메일이 같은 양식을 쓰는지, 글 이스케이프, 텍스트 본문. */
+/* 메일 양식(시안 1): 모든 회원·관리자 안내 메일이 같은 양식을 쓰는지, 글 이스케이프, 텍스트 본문. */
 const { ok, done, read, gas } = require('./lib');
 const src = read('apps-script/Code.gs');
 const sent = [];
@@ -7,10 +7,10 @@ const ctx = gas('apps-script/Code.gs', { PropertiesService: { getScriptPropertie
 ctx.card_({ to: 'a@x.com', subject: 'S', tag: 'BOARD', title: '제목 <b>', text: '첫 줄\n둘째 줄', rows: [['남긴 사람', '이서연\n누리컨설팅']], btns: [['보기', 'https://e.x/a?b=1&c=2', true], ['거절', 'https://e.x/d', false]], foot: '바닥' });
 const m = sent[0], h = m.htmlBody;
 ok(m.to === 'a@x.com' && m.replyTo === 'seoulyouthclub@gmail.com' && m.name === 'SEOUL YOUTH CLUB', '받는 사람·답장·보낸 이름');
-ok(h.includes('#0b0b0b') && h.includes('>YOUTH<') && h.includes('SEOUL YOUTH CLUB'), '검은 헤더·YOUTH 마크');
+ok(h.includes('#f4f3ef') && h.includes('height:2px;background:#111111') && h.includes('SEOUL YOUTH CLUB') && h.includes('background:#f6f6f4'), '시안 1: 연한 바탕·검은 선·회색 정보 상자');
 ok(h.includes('>BOARD<') && h.includes('제목 &lt;b&gt;') && !h.includes('<b>'), '태그·제목 이스케이프');
 ok(h.includes('이서연<br>누리컨설팅') && h.includes('첫 줄<br>둘째 줄'), '줄바꿈 유지');
-ok(h.includes('href="https://e.x/a?b=1&amp;c=2"') && h.includes('background:#C62A2D') && h.includes('border:1px solid #cfcfcf'), '주 버튼·보조 버튼');
+ok(h.includes('href="https://e.x/a?b=1&amp;c=2"') && h.includes('background:#C62A2D') && h.includes('border:1px solid #d0d0d0'), '주 버튼·보조 버튼');
 ok(h.includes('Pretendard') && h.includes('Apple SD Gothic Neo') && h.includes('Malgun Gothic'), '깔끔한 기본 글꼴 순서');
 ok(/남긴 사람: 이서연\n    누리컨설팅/.test(m.body) && m.body.includes('보기: https://e.x/a?b=1&c=2') && m.body.trim().endsWith('— SEOUL YOUTH CLUB'), '텍스트 본문');
 ctx.card_({ to: 'b@x.com', cc: 'c@x.com', replyTo: 'd@x.com', subject: 'S', title: 'T' });

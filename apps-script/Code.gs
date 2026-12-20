@@ -1752,7 +1752,7 @@ function esc_(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').repl
 function cell_(v) { v = String(v == null ? '' : v); return /^[=+\-@]/.test(v) ? "'" + v : v; }
 function phoneFmt_(d) { d = String(d || ''); return d.length === 11 ? d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7) : d.length === 10 ? d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6) : d; }
 
-/* ---------- 메일 양식(2026-12 관리자 확정: B 브랜드 헤더) ----------
+/* ---------- 메일 양식(2026-12 관리자 확정: 시안 1 — 연한 바탕·검은 선·흰 카드·회색 정보 상자) ----------
  * 회원·관리자에게 가는 모든 안내 메일이 이 양식을 쓴다. 글은 모두 이스케이프한다.
  *   tag    제목 위 작은 빨간 글자(INDEX · BOARD · PERKS · HOST · 관리자 기록)
  *   rows   [['항목', '값'], ...]  값의 줄바꿈은 그대로 줄바꿈
@@ -1760,24 +1760,25 @@ function phoneFmt_(d) { d = String(d || ''); return d.length === 11 ? d.slice(0,
  * 메일 앱은 웹 글꼴을 막으므로 기기 기본 글꼴(애플 산돌고딕·맑은 고딕 등)로 깔끔하게 보이게 둔다. */
 var MAIL_FONT = "Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Segoe UI','Malgun Gothic','Noto Sans KR',Roboto,'Helvetica Neue',sans-serif";
 function reqHtml_(title, rows, text, btns, foot, tag) {
-  var tr = (rows || []).map(function (r) {
-    return '<tr><td style="padding:8px 16px 8px 0;color:#888;white-space:nowrap;vertical-align:top;font-size:14px">' + esc_(r[0]) + '</td><td style="padding:8px 0;color:#111;font-size:15px;line-height:1.6">' + esc_(r[1]).replace(/\n/g, '<br>') + '</td></tr>';
+  var tr = (rows || []).map(function (r, i) {
+    var line = i ? 'border-top:1px solid #e7e6e1;' : '';
+    return '<tr><td style="' + line + 'padding:10px 14px 10px 0;color:#8a8a8a;font-size:13px;white-space:nowrap;vertical-align:top;width:72px">' + esc_(r[0]) + '</td>' +
+      '<td style="' + line + 'padding:10px 0;color:#111111;font-size:15px;line-height:1.6">' + esc_(r[1]).replace(/\n/g, '<br>') + '</td></tr>';
   }).join('');
   var b = (btns || []).map(function (x) {
-    return '<a href="' + esc_(x[1]) + '" style="display:block;text-align:center;padding:14px 16px;margin:0 0 10px;text-decoration:none;font-weight:700;font-size:15px;' +
-      (x[2] ? 'background:#C62A2D;color:#ffffff' : 'background:#ffffff;color:#111111;border:1px solid #cfcfcf') + '">' + esc_(x[0]) + '</a>';
+    return '<a href="' + esc_(x[1]) + '" style="display:block;text-align:center;padding:14px 16px;margin:0 0 10px;text-decoration:none;font-weight:700;font-size:15px;border-radius:6px;' +
+      (x[2] ? 'background:#C62A2D;color:#ffffff' : 'background:#ffffff;color:#111111;border:1px solid #d0d0d0') + '">' + esc_(x[0]) + '</a>';
   }).join('');
-  return '<div style="background:#f3f3f1;padding:24px 0;margin:0;font-family:' + MAIL_FONT + '">' +
-    '<div style="max-width:560px;margin:0 auto;background:#ffffff;color:#111111;line-height:1.6;-webkit-font-smoothing:antialiased">' +
-    '<div style="background:#0b0b0b;padding:18px 24px"><span style="display:inline-block;background:#C62A2D;color:#ffffff;font-size:10px;font-weight:900;padding:6px 7px;letter-spacing:.04em">YOUTH</span>' +
-    '<span style="color:#ffffff;font-weight:800;font-size:14px;letter-spacing:.08em;margin-left:10px;vertical-align:middle">SEOUL YOUTH CLUB</span></div>' +
-    '<div style="padding:26px 24px 16px">' +
-    (tag ? '<div style="font-size:11px;font-weight:800;letter-spacing:.16em;color:#C62A2D;margin:0 0 6px">' + esc_(tag) + '</div>' : '') +
-    '<h1 style="font-size:21px;line-height:1.4;margin:0 0 10px;letter-spacing:-.02em;font-weight:800">' + esc_(title) + '</h1>' +
-    (text ? '<p style="margin:0 0 18px;color:#333333;font-size:15px">' + esc_(text).replace(/\n/g, '<br>') + '</p>' : '') +
-    (tr ? '<div style="border-top:1px solid #e5e5e5;padding-top:6px;margin:0 0 18px"><table style="border-collapse:collapse;width:100%">' + tr + '</table></div>' : '') +
-    (b ? '<div style="margin:6px 0 8px">' + b + '</div>' : '') + '</div>' +
-    '<div style="padding:14px 24px;background:#fafafa;border-top:1px solid #eeeeee;font-size:12px;color:#888888;line-height:1.6">' + esc_(foot || '').replace(/\n/g, '<br>') + '</div></div></div>';
+  return '<div style="background:#f4f3ef;padding:28px 14px;margin:0;font-family:' + MAIL_FONT + ';-webkit-font-smoothing:antialiased"><div style="max-width:540px;margin:0 auto">' +
+    '<div style="font-size:12px;font-weight:900;letter-spacing:.2em;color:#111111;padding:0 4px 8px">SEOUL YOUTH CLUB</div>' +
+    '<div style="height:2px;background:#111111;margin:0 0 14px;font-size:0;line-height:0">&nbsp;</div>' +
+    '<div style="background:#ffffff;border-radius:10px;padding:26px 22px 16px;color:#111111">' +
+    (tag ? '<div style="font-size:11px;font-weight:800;letter-spacing:.16em;color:#C62A2D">' + esc_(tag) + '</div>' : '') +
+    '<h1 style="font-size:21px;line-height:1.4;margin:8px 0 10px;letter-spacing:-.02em;font-weight:800;color:#111111">' + esc_(title) + '</h1>' +
+    (text ? '<p style="margin:0 0 18px;color:#444444;font-size:15px;line-height:1.65">' + esc_(text).replace(/\n/g, '<br>') + '</p>' : '') +
+    (tr ? '<div style="background:#f6f6f4;border-radius:8px;padding:6px 16px;margin:0 0 20px"><table style="border-collapse:collapse;width:100%">' + tr + '</table></div>' : '') +
+    (b ? '<div style="margin:0 0 6px">' + b + '</div>' : '') + '</div>' +
+    '<p style="font-size:12px;color:#999999;line-height:1.6;margin:14px 4px 0">' + esc_(foot || '').replace(/\n/g, '<br>') + '</p></div></div>';
 }
 function reqText_(title, rows, text, btns, foot) {
   return title + '\n\n' + (text ? text + '\n\n' : '') + (rows || []).map(function (r) { return r[0] + ': ' + String(r[1]).replace(/\n/g, '\n    '); }).join('\n') +
@@ -1792,8 +1793,8 @@ function card_(o) {
 }
 var MEMBER_FOOT = 'SEOUL YOUTH CLUB 회원에게 보내는 알림입니다. 문의: ' + CLUB_MAIL;
 function whoLines_(p) { return p ? [p.name, p.org, p.title].filter(function (x) { return x; }).join('\n') : ''; }
-function reqMail_(to, subject, title, rows, text, btns, foot) {
-  return card_({ to: to, subject: subject, tag: 'INDEX · 요청', title: title, rows: rows, text: text, btns: btns, foot: foot });
+function reqMail_(to, subject, title, rows, text, btns, foot, tag) {
+  return card_({ to: to, subject: subject, tag: tag || 'INDEX · 요청', title: title, rows: rows, text: text, btns: btns, foot: foot });
 }
 /* 보낸 사람 프로필: 이름 / 소속 / 직함을 줄바꿈으로. 빈 칸(비공개 직함 등)은 뺀다. */
 function reqWho_(q) { return [q.fromName, q.fromOrg, q.fromTitle].filter(function (x) { return x; }).join('\n'); }
@@ -1812,28 +1813,32 @@ function reqAdminRows_(q) {
   return [['보낸 사람', reqWho_(q)], ['받는 사람', [q.toName, q.toOrg].filter(function (x) { return x; }).join('\n')], ['유형', q.kindLabel], ['내용', q.detail], ['연락처', q.contact], ['요청ID', q.id]];
 }
 /* 메일 세 가지. 샘플 확인(reqMailSample)에서도 같은 함수를 쓴다. */
+/* 요청 이름: 커피챗 → 커피챗 요청, 소개 요청 → 그대로 */
+function reqNoun_(q) { return /요청$/.test(q.kindLabel) ? q.kindLabel : q.kindLabel + ' 요청'; }
+var REQ_FOOT_NEW = '만약 거절하더라도 상세 이유는 전달되지 않습니다. ' + REQ_DAYS + '일 이내 답변이 없으면 요청은 자동으로 만료됩니다.\n문의 또는 불편 사례 발생 시 신고는 ' + CLUB_MAIL + '으로 부탁드리겠습니다.';
+var REQ_FOOT_FROM = '요청을 보낸 회원에게만 가는 메일입니다.\n문의 또는 불편 사례 발생 시 신고는 ' + CLUB_MAIL + '으로 부탁드리겠습니다.';
 function reqMailNew_(to, q) {
-  var link = reqLink_(q.id);
-  return reqMail_(to, '[YCLB Index] ' + q.fromName + ' 님의 ' + q.kindLabel + '이 도착했습니다',
-    q.toName + ' 님, ' + q.fromName + ' 님이 ' + q.kindLabel + '을 보냈습니다',
+  var link = reqLink_(q.id), noun = reqNoun_(q);
+  return reqMail_(to, '[YCLB Index] ' + q.fromName + ' 님이 ' + noun + '을 보냈습니다',
+    q.fromName + ' 님이 ' + q.toName + ' 님께 ' + noun + '을 보냈습니다',
     [['보낸 사람', reqWho_(q)], ['유형', q.kindLabel], ['내용', q.detail], ['연락처', q.contact]],
-    'YCLB Index 회원의 실명 요청입니다. 아래 버튼에서 수락하거나 거절해 주세요.\n수락하신 뒤에는 아래 연락처로 ' + q.fromName + ' 님에게 직접 연락해 주세요. 보낸 분께는 수락 알림만 가고 연락은 기다리게 됩니다.',
-    [['수락하기', link + '&a=accept', true], ['거절하기', link + '&a=decline', false]],
-    '거절해도 이유는 전달되지 않습니다. ' + REQ_DAYS + '일 안에 답하지 않으면 요청은 자동으로 닫힙니다.\n이 요청은 YCLB Index에서 보냈습니다. 문의: ' + CLUB_MAIL);
+    '수락하신 뒤에는 아래 연락처로 ' + q.fromName + ' 님에게 직접 연락해 주세요.',
+    [['수락하기', link + '&a=accept', true], ['거절하기', link + '&a=decline', false]], REQ_FOOT_NEW, 'INDEX · ' + noun);
 }
 function reqMailAccepted_(to, q, note) {
-  return reqMail_(to, '[YCLB Index] ' + q.toName + ' 님이 ' + q.kindLabel + '을 수락했습니다',
-    q.toName + ' 님이 요청을 수락했습니다',
+  var noun = reqNoun_(q);
+  return reqMail_(to, '[YCLB Index] ' + q.toName + ' 님이 ' + noun + '을 수락했습니다',
+    q.toName + ' 님이 ' + noun + '을 수락했습니다',
     [['받은 사람', q.toName + (q.toOrg ? ' · ' + q.toOrg : '')], ['유형', q.kindLabel], ['보낸 내용', q.detail], ['남기신 연락처', q.contact]].concat(note ? [['남긴 메시지', note]] : []),
-    q.fromName + ' 님이 남기신 연락처로 ' + q.toName + ' 님이 직접 연락드릴 예정입니다.',
-    [], '요청을 보낸 회원에게만 가는 메일입니다. 문의: ' + CLUB_MAIL);
+    q.fromName + ' 님이 남기신 연락처로 ' + q.toName + ' 님이 직접 연락드릴 예정입니다.', [], REQ_FOOT_FROM, 'INDEX · ' + noun);
 }
 function reqMailDeclined_(to, q) {
-  return reqMail_(to, '[YCLB Index] 보내신 ' + q.kindLabel + '에 대한 답변',
+  var noun = reqNoun_(q);
+  return reqMail_(to, '[YCLB Index] 보내신 ' + noun + '에 대한 답변',
     '이번에는 연결이 어렵다는 답변을 받았습니다',
     [['받은 사람', q.toName], ['유형', q.kindLabel]],
     '상대방의 일정이나 상황에 따라 어려울 수 있습니다. 다른 회원에게 요청하시거나 Board에 글을 남겨 보세요.',
-    [['Board 열기', SITE_URL + '/board', false]], '요청을 보낸 회원에게만 가는 메일입니다. 문의: ' + CLUB_MAIL);
+    [['Board 열기', SITE_URL + '/board', false]], REQ_FOOT_FROM, 'INDEX · ' + noun);
 }
 
 function reqSend_(me, id, body) {

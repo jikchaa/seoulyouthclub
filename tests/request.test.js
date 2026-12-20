@@ -26,7 +26,7 @@ const D='핀테크 파트너십 경험을 30분 듣고 싶습니다.';
 let {ctx,S,P}=make();
 let r=ctx.reqSend_(P.a,'a',{to:'b',kind:'COFFEE',detail:D,contact:C({useIg:true,ig:'@youth_a',usePhone:true})});
 ok(r.ok&&r.mailed,'normal send');ok(S.rows.length===1&&S.rows[0][9]==='대기','row 대기');
-ok(S.mails[0].to==='b@x.com'&&/김유스 님의 커피챗이 도착/.test(S.mails[0].subject),'mail to recipient');
+ok(S.mails[0].to==='b@x.com'&&/김유스 님이 커피챗 요청을 보냈습니다/.test(S.mails[0].subject),'mail to recipient');
 ok(S.rows[0][8]==='인스타그램 @youth_a\n휴대폰 010-1234-5678','contact string '+S.rows[0][8]);
 ok(S.mails[0].htmlBody.includes('김유스<br>이음<br>매니저'),'sender name/org/title lines');
 ok(S.mails[0].htmlBody.includes('인스타그램 @youth_a<br>휴대폰 010-1234-5678'),'contact lines html');
@@ -96,7 +96,7 @@ ctx.personOf_=id=>id==='a'?null:P[id];v=ctx.reqPublic_('reqAnswer',{r:id4,s:ctx.
 ({ctx,S,P}=make());ctx.reqSend_(P.a,'a',{to:'b',kind:'COFFEE',detail:D,contact:C({usePhone:true})});const id5=S.rows[0][0];
 S.cache['reqAns:'+id5]=5;ok(!ctx.reqPublic_('reqAnswer',{r:id5,s:ctx.reqSig_(id5),act:'accept'}).ok,'answer throttle');
 // kind labels / particles
-['COFFEE','INTRO','INFO','ETC'].forEach(k=>{({ctx,S,P}=make());ctx.reqSend_(P.a,'a',{to:'b',kind:k,detail:D,contact:C({usePhone:true})});ok(/^\[YCLB Index\] 김유스 님의 .+이 도착했습니다$/.test(S.mails[0].subject),'subject '+k);});
+['COFFEE','INTRO','INFO','ETC'].forEach(k=>{({ctx,S,P}=make());ctx.reqSend_(P.a,'a',{to:'b',kind:k,detail:D,contact:C({usePhone:true})});ok(/^\[YCLB Index\] 김유스 님이 .+ 요청을 보냈습니다$/.test(S.mails[0].subject)&&/김유스 님이 이서울 님께 .+ 요청을 보냈습니다/.test(S.mails[0].body)&&S.mails[0].htmlBody.includes('INDEX · '+({COFFEE:'커피챗 요청',INTRO:'소개 요청',INFO:'정보 요청',ETC:'기타 요청'})[k]),'subject/title/tag '+k);});
 // dispatcher wiring
 ok(/if \(op === 'reqView' \|\| op === 'reqAnswer'\) return reqPublic_/.test(src)&&/propose: 1, request: 1/.test(src),'wired');
 { // mail failure

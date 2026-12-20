@@ -52,7 +52,7 @@
   const rows = v => `<dl><dt>보낸 사람</dt><dd>${[v.fromName, v.fromOrg, v.fromTitle].filter(Boolean).map(esc).join("\n")}</dd><dt>유형</dt><dd>${esc(v.kind)}</dd><dt>내용</dt><dd>${esc(v.detail)}</dd><dt>연락처</dt><dd>${esc(v.contact)}</dd></dl>`;
   const DONE = { "수락": "수락했습니다", "거절": "거절했습니다", "만료": "기간이 지나 닫힌 요청입니다" };
   function show(v, just) {
-    const head = `<div class="rs-k">YCLB INDEX · ${esc(v.kind)}</div><h2>${esc(v.toName)} 님, ${esc(v.fromName)} 님의 ${esc(v.kind)}입니다</h2>`;
+    const head = `<div class="rs-k">INDEX · ${esc(/요청$/.test(v.kind) ? v.kind : v.kind + " 요청")}</div><h2>${esc(v.fromName)} 님이 ${esc(v.toName)} 님께 ${esc(/요청$/.test(v.kind) ? v.kind : v.kind + " 요청")}을 보냈습니다</h2>`;
     if (v.status !== "대기") {
       const msg = v.status === "수락" ? `<b>수락했습니다. 이제 ${esc(v.fromName)} 님에게 직접 연락해 주세요.</b><div class="ct">${esc(v.contact)}</div><p class="fine">${esc(v.fromName)} 님에게는 수락 알림만 가고 연락을 기다리게 됩니다. 연락처는 받으신 요청 메일에도 있습니다.</p>`
         : v.status === "거절" ? `<b>거절했습니다.</b> ${esc(v.fromName)} 님에게는 이유 없이 "이번에는 어렵다"는 답만 전달됩니다.`
@@ -65,7 +65,7 @@
       <p class="go">수락하시면 위 연락처로 ${esc(v.fromName)} 님에게 직접 연락해 주세요.</p>
       <div class="acts"><button type="button" class="red-btn" data-act="accept">수락하기</button><button type="button" class="ghost-btn" data-act="decline">거절하기</button></div>
       <div class="msg2" id="rs-m" role="status"></div>
-      <p class="fine">버튼을 눌러야 답이 전달됩니다. 거절해도 이유는 전달되지 않습니다. 요청은 YCLB Index 회원이 실명으로 보낸 것입니다.</p>`;
+      <p class="fine">버튼을 눌러야 답이 전달됩니다. 만약 거절하더라도 상세 이유는 전달되지 않습니다. 30일 이내 답변이 없으면 요청은 자동으로 만료됩니다.<br>문의 또는 불편 사례 발생 시 신고는 seoulyouthclub@gmail.com으로 부탁드리겠습니다.</p>`;
     if (PICK === "accept") box.querySelector("#rs-n").focus();
     if (PICK === "decline") box.querySelector('[data-act="decline"]').focus();
     box.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => {
