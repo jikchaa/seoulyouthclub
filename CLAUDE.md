@@ -39,6 +39,6 @@
 | 회원 간 요청하기 | `yclb-index.html`(`reqForm`), `respond.html` | 요청 블록: `reqSend_`, `reqPublic_`, `reqMail*_`, `reqAdmin_`(관리자 기록 메일) |
 | 페이지 켜기·끄기·문구 | `assets/site.js` | `siteGet_`, `siteSave_` |
 | 관리자 페이지 | `admin.html`, `assets/admin-hub.js` | `adminOk_`(INDEX_ADMIN_KEY) |
-| 메일 발송 | — | `mail_` → 클럽 계정 발송기 `apps-script/mail-relay/Code.gs` (DEPLOY.md D) |
+| 메일 발송·양식 | — | 양식 `card_`(B 브랜드 헤더, 모든 안내 메일), 샘플 `mailSample`·`reqMailSample`, `mail_` → 클럽 계정 발송기 `apps-script/mail-relay/Code.gs` (DEPLOY.md D) |
 | 상단 메뉴·하단 띠 | `assets/shell.js`, `assets/site.css` | — |
 | 자동 배포 | `.github/workflows/apps-script.yml`, `test.yml` | `apps-script/DEPLOY.md` |

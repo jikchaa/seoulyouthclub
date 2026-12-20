@@ -1574,9 +1574,9 @@ function clubPost_(op, body) {
     finally { lock.releaseLock(); }
     bump_('post:' + id, 86400);
     /* 관리자에게 새 글 알림(사전 승인 없음. 문제가 있으면 관리자 모드에서 고치거나 지운다). */
-    mail_({ to: CLUB_MAIL, subject: '[YCLB Board] 새 글: ' + title.slice(0, 50),
-      body: me.name + (me.org ? ' (' + me.org + ')' : '') + ' 님이 Board에 글을 올렸습니다.\n\n[' + kind + '] ' + title + (text ? '\n\n' + text.slice(0, 500) : '') +
-        '\n\n확인·수정·삭제: https://members.seoulyouthclub.com/board#post-' + newPid + '\n(관리자 모드에서 고치거나 지울 수 있습니다.)' });
+    card_({ to: CLUB_MAIL, subject: '[YCLB Board] 새 글: ' + title.slice(0, 50), tag: '관리자 알림 · BOARD', title: 'Board에 새 글이 올라왔습니다',
+      rows: [['글쓴이', whoLines_(me)], ['분류', kind], ['제목', title]].concat(text ? [['내용', text.slice(0, 500)]] : []),
+      btns: [['Board에서 확인', SITE_URL + '/board#post-' + newPid, true]], foot: '사전 승인 없이 바로 공개됩니다. 문제가 있으면 관리자 모드에서 고치거나 지울 수 있습니다.' });
     return json_({ ok: true, board: boardFor_(id, admin, boardBuild_()) });
   }
 
@@ -1599,10 +1599,11 @@ function clubPost_(op, body) {
     /* 글쓴이에게 알림 메일(내용 일부와 함께). 답장은 Index에서. */
     var author = personOf_(post.a);
     if (author && author._email && post.a !== id) {
-      mail_({ to: author._email, replyTo: CLUB_MAIL,
-        subject: '[YCLB Board] "' + post.title.slice(0, 40) + '"에 ' + (BOARD_VERB[post.kind] || '답변') + '이 왔습니다',
-        body: me.name + (me.org ? ' (' + me.org + ')' : '') + ' 님이 ' + (BOARD_VERB[post.kind] || '답변') + '을 남겼습니다.\n\n' + msg.slice(0, 300) +
-          '\n\nBoard에서 확인하세요: https://members.seoulyouthclub.com/board#post-' + post.id + '\n\n— SEOUL YOUTH CLUB' });
+      var verb = BOARD_VERB[post.kind] || '답변';
+      card_({ to: author._email, subject: '[YCLB Board] "' + post.title.slice(0, 40) + '"에 ' + verb + '이 왔습니다', tag: 'BOARD',
+        title: '내 글에 새 ' + verb + '이 왔습니다', text: author.name + ' 님, 올리신 글에 ' + me.name + ' 님이 ' + verb + '을 남겼습니다.',
+        rows: [['글', post.title], [verb, msg.slice(0, 300)], ['남긴 사람', whoLines_(me)]],
+        btns: [['Board에서 보기', SITE_URL + '/board#post-' + post.id, true]], foot: MEMBER_FOOT });
     }
     return json_({ ok: true, board: boardFor_(id, admin, boardBuild_()) });
   }
@@ -1680,19 +1681,21 @@ function clubPost_(op, body) {
     if (!admin) {
       bump_('perk:' + id, 86400);
       var live = status === '공개';
-      mail_({ to: CLUB_MAIL, subject: '[YCLB Index] ' + (live ? '공개 중인 혜택 수정됨: ' : '혜택 검수 요청: ') + f.name + ' (' + f.value + ')',
-        body: me.name + (me.org ? ' (' + me.org + ')' : '') + ' 님이 혜택을 ' + (prev ? '수정' : '등록') + '했습니다.\n\n혜택: ' + f.value + '\n업체: ' + f.name + '\n설명: ' + f.desc +
-          (live ? '\n\n이미 공개된 혜택이라 수정 내용이 바로 보입니다. 문제가 있으면 관리자 모드에서 고치거나 상태를 바꿔 주세요.'
-                : '\n\n관리자 페이지에서 관리자 모드를 켠 뒤 Perks 페이지에서 검수해 주세요.') + '\nhttps://members.seoulyouthclub.com/perks' });
+      card_({ to: CLUB_MAIL, subject: '[YCLB Index] ' + (live ? '공개 중인 혜택 수정됨: ' : '혜택 검수 요청: ') + f.name + ' (' + f.value + ')', tag: '관리자 알림 · PERKS',
+        title: live ? '공개 중인 혜택이 수정되었습니다' : '혜택 검수 요청이 들어왔습니다',
+        text: me.name + ' 님이 혜택을 ' + (prev ? '수정' : '등록') + '했습니다.',
+        rows: [['등록한 사람', whoLines_(me)], ['혜택', f.value], ['업체', f.name], ['설명', f.desc]],
+        btns: [[live ? 'Perks에서 확인' : 'Perks에서 검수', SITE_URL + '/perks', true]],
+        foot: live ? '이미 공개된 혜택이라 수정 내용이 바로 보입니다. 문제가 있으면 관리자 모드에서 고치거나 상태를 바꿔 주세요.' : '관리자 모드를 켠 뒤 Perks 페이지에서 공개 또는 반려를 골라 주세요.' });
     } else if (prev && prev.a && prev.st !== status && (status === '공개' || status === '반려')) {
       /* 관리자가 승인·반려하면 등록한 회원에게 결과를 알린다. */
       var owner = personOf_(prev.a);
-      if (owner && owner._email) mail_({ to: owner._email, replyTo: CLUB_MAIL,
-        subject: '[YCLB Perks] 등록하신 혜택이 ' + (status === '공개' ? '공개되었습니다' : '반려되었습니다') + ': ' + f.name,
-        body: owner.name + ' 님, 등록하신 혜택 "' + f.name + ' (' + f.value + ')"이 ' + (status === '공개'
-          ? '검수를 거쳐 회원들에게 공개되었습니다. 감사합니다.\n\n주변 회원들에게도 알려 주세요: https://members.seoulyouthclub.com/perks'
-          : '반려되었습니다.' + (note ? '\n\n관리자 메모: ' + note : '') + '\n\n고쳐서 다시 저장하시면 다시 검수합니다: https://members.seoulyouthclub.com/perks') +
-          '\n\n— SEOUL YOUTH CLUB' });
+      var pub = status === '공개';
+      if (owner && owner._email) card_({ to: owner._email, subject: '[YCLB Perks] 등록하신 혜택이 ' + (pub ? '공개되었습니다' : '반려되었습니다') + ': ' + f.name, tag: 'PERKS',
+        title: pub ? '등록하신 혜택이 공개되었습니다' : '등록하신 혜택이 반려되었습니다',
+        text: owner.name + ' 님, ' + (pub ? '검수를 거쳐 회원들에게 공개되었습니다. 감사합니다. 주변 회원들에게도 알려 주세요.' : '이번에는 공개하지 못했습니다. 고쳐서 다시 저장하시면 다시 검수합니다.'),
+        rows: [['업체', f.name], ['혜택', f.value]].concat(!pub && note ? [['관리자 메모', note]] : []),
+        btns: [[pub ? 'Perks에서 보기' : 'Perks에서 고치기', SITE_URL + '/perks', true]], foot: MEMBER_FOOT });
     }
     return json_({ ok: true, perks: perksFor_(id, admin), perkIds: perkIds_() });
   }
@@ -1718,11 +1721,11 @@ function clubPost_(op, body) {
     try { tab_(PROPOSE_SHEET, PROPOSE_HEADERS).appendRow([new Date(), id, me.name, me._email, q.title, q.date, q.place, q.cap, q.desc]); }
     finally { lock.releaseLock(); }
     bump_('propose:' + id, 86400);
-    var sent = mail_({ to: CLUB_MAIL, cc: me._email || '', replyTo: me._email || CLUB_MAIL,
-      subject: '[HOST 모임 제안] ' + q.title + ' — ' + me.name,
-      body: 'HOST ' + me.name + (me.org ? ' (' + me.org + ')' : '') + ' 님의 새 모임 제안입니다.\n\n' +
-        '모임 이름: ' + q.title + '\n희망 날짜: ' + (q.date || '-') + '\n장소: ' + (q.place || '-') + '\n정원: ' + (q.cap || '-') + '\n\n' + (q.desc || '') +
-        '\n\n이 메일에 답장하면 ' + me.name + ' 님에게 바로 갑니다. 제안자에게는 참조(CC)로 사본이 갔습니다.\n— YCLB Index' });
+    var sent = card_({ to: CLUB_MAIL, cc: me._email || '', replyTo: me._email || CLUB_MAIL,
+      subject: '[HOST 모임 제안] ' + q.title + ' — ' + me.name, tag: 'HOST · 모임 제안', title: '새 모임 제안: ' + q.title,
+      text: 'HOST ' + me.name + ' 님의 새 모임 제안입니다.',
+      rows: [['제안한 HOST', whoLines_(me)], ['모임 이름', q.title], ['희망 날짜', q.date || '-'], ['장소', q.place || '-'], ['정원', q.cap || '-']].concat(q.desc ? [['소개', q.desc]] : []),
+      foot: '이 메일에 답장하면 ' + me.name + ' 님에게 바로 갑니다. 제안하신 분께는 참조(CC)로 사본이 갔습니다.' });
     return json_({ ok: true, mailed: sent });
   }
 
@@ -1749,30 +1752,48 @@ function esc_(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').repl
 function cell_(v) { v = String(v == null ? '' : v); return /^[=+\-@]/.test(v) ? "'" + v : v; }
 function phoneFmt_(d) { d = String(d || ''); return d.length === 11 ? d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7) : d.length === 10 ? d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6) : d; }
 
-/* 메일 본문(HTML). 글은 모두 이스케이프한다. */
-function reqHtml_(title, rows, text, btns, foot) {
-  var tr = rows.map(function (r) {
-    return '<tr><td style="padding:6px 14px 6px 0;color:#777;white-space:nowrap;vertical-align:top">' + esc_(r[0]) + '</td><td style="padding:6px 0;color:#111">' + esc_(r[1]).replace(/\n/g, '<br>') + '</td></tr>';
+/* ---------- 메일 양식(2026-12 관리자 확정: B 브랜드 헤더) ----------
+ * 회원·관리자에게 가는 모든 안내 메일이 이 양식을 쓴다. 글은 모두 이스케이프한다.
+ *   tag    제목 위 작은 빨간 글자(INDEX · BOARD · PERKS · HOST · 관리자 기록)
+ *   rows   [['항목', '값'], ...]  값의 줄바꿈은 그대로 줄바꿈
+ *   btns   [['글자', '주소', 주버튼?], ...]
+ * 메일 앱은 웹 글꼴을 막으므로 기기 기본 글꼴(애플 산돌고딕·맑은 고딕 등)로 깔끔하게 보이게 둔다. */
+var MAIL_FONT = "Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Segoe UI','Malgun Gothic','Noto Sans KR',Roboto,'Helvetica Neue',sans-serif";
+function reqHtml_(title, rows, text, btns, foot, tag) {
+  var tr = (rows || []).map(function (r) {
+    return '<tr><td style="padding:8px 16px 8px 0;color:#888;white-space:nowrap;vertical-align:top;font-size:14px">' + esc_(r[0]) + '</td><td style="padding:8px 0;color:#111;font-size:15px;line-height:1.6">' + esc_(r[1]).replace(/\n/g, '<br>') + '</td></tr>';
   }).join('');
   var b = (btns || []).map(function (x) {
-    return '<a href="' + esc_(x[1]) + '" style="display:inline-block;padding:12px 22px;margin:0 8px 8px 0;text-decoration:none;font-weight:700;border-radius:2px;' +
-      (x[2] ? 'background:#C62A2D;color:#fff' : 'background:#fff;color:#111;border:1px solid #bbb') + '">' + esc_(x[0]) + '</a>';
+    return '<a href="' + esc_(x[1]) + '" style="display:block;text-align:center;padding:14px 16px;margin:0 0 10px;text-decoration:none;font-weight:700;font-size:15px;' +
+      (x[2] ? 'background:#C62A2D;color:#ffffff' : 'background:#ffffff;color:#111111;border:1px solid #cfcfcf') + '">' + esc_(x[0]) + '</a>';
   }).join('');
-  return '<div style="font-family:-apple-system,BlinkMacSystemFont,\'Apple SD Gothic Neo\',\'Malgun Gothic\',sans-serif;max-width:560px;margin:0 auto;padding:24px 20px;color:#111;line-height:1.6">' +
-    '<div style="font-size:11px;font-weight:800;letter-spacing:.18em;color:#C62A2D">SEOUL YOUTH CLUB · INDEX</div>' +
-    '<div style="height:2px;background:#111;margin:8px 0 18px"></div>' +
-    '<h1 style="font-size:20px;margin:0 0 12px;letter-spacing:-.02em">' + esc_(title) + '</h1>' +
-    (text ? '<p style="margin:0 0 16px;color:#333">' + esc_(text).replace(/\n/g, '<br>') + '</p>' : '') +
-    (tr ? '<table style="border-collapse:collapse;font-size:14px;margin:0 0 20px">' + tr + '</table>' : '') +
-    (b ? '<div style="margin:0 0 16px">' + b + '</div>' : '') +
-    '<p style="margin:18px 0 0;padding-top:12px;border-top:1px solid #ddd;font-size:12px;color:#888">' + esc_(foot || '').replace(/\n/g, '<br>') + '</p></div>';
+  return '<div style="background:#f3f3f1;padding:24px 0;margin:0;font-family:' + MAIL_FONT + '">' +
+    '<div style="max-width:560px;margin:0 auto;background:#ffffff;color:#111111;line-height:1.6;-webkit-font-smoothing:antialiased">' +
+    '<div style="background:#0b0b0b;padding:18px 24px"><span style="display:inline-block;background:#C62A2D;color:#ffffff;font-size:10px;font-weight:900;padding:6px 7px;letter-spacing:.04em">YOUTH</span>' +
+    '<span style="color:#ffffff;font-weight:800;font-size:14px;letter-spacing:.08em;margin-left:10px;vertical-align:middle">SEOUL YOUTH CLUB</span></div>' +
+    '<div style="padding:26px 24px 16px">' +
+    (tag ? '<div style="font-size:11px;font-weight:800;letter-spacing:.16em;color:#C62A2D;margin:0 0 6px">' + esc_(tag) + '</div>' : '') +
+    '<h1 style="font-size:21px;line-height:1.4;margin:0 0 10px;letter-spacing:-.02em;font-weight:800">' + esc_(title) + '</h1>' +
+    (text ? '<p style="margin:0 0 18px;color:#333333;font-size:15px">' + esc_(text).replace(/\n/g, '<br>') + '</p>' : '') +
+    (tr ? '<div style="border-top:1px solid #e5e5e5;padding-top:6px;margin:0 0 18px"><table style="border-collapse:collapse;width:100%">' + tr + '</table></div>' : '') +
+    (b ? '<div style="margin:6px 0 8px">' + b + '</div>' : '') + '</div>' +
+    '<div style="padding:14px 24px;background:#fafafa;border-top:1px solid #eeeeee;font-size:12px;color:#888888;line-height:1.6">' + esc_(foot || '').replace(/\n/g, '<br>') + '</div></div></div>';
 }
 function reqText_(title, rows, text, btns, foot) {
-  return title + '\n\n' + (text ? text + '\n\n' : '') + rows.map(function (r) { return r[0] + ': ' + String(r[1]).replace(/\n/g, '\n    '); }).join('\n') +
-    (btns && btns.length ? '\n\n' + btns.map(function (x) { return x[0] + ': ' + x[1]; }).join('\n') : '') + '\n\n' + (foot || '');
+  return title + '\n\n' + (text ? text + '\n\n' : '') + (rows || []).map(function (r) { return r[0] + ': ' + String(r[1]).replace(/\n/g, '\n    '); }).join('\n') +
+    (btns && btns.length ? '\n\n' + btns.map(function (x) { return x[0] + ': ' + x[1]; }).join('\n') : '') + '\n\n' + (foot || '') + '\n— SEOUL YOUTH CLUB';
 }
+/* 양식 메일 한 통. o: { to, cc, replyTo, subject, tag, title, text, rows, btns, foot } */
+function card_(o) {
+  var m = { to: o.to, subject: o.subject, replyTo: o.replyTo || CLUB_MAIL,
+    body: reqText_(o.title, o.rows, o.text, o.btns, o.foot), htmlBody: reqHtml_(o.title, o.rows, o.text, o.btns, o.foot, o.tag) };
+  if (o.cc) m.cc = o.cc;
+  return mail_(m);
+}
+var MEMBER_FOOT = 'SEOUL YOUTH CLUB 회원에게 보내는 알림입니다. 문의: ' + CLUB_MAIL;
+function whoLines_(p) { return p ? [p.name, p.org, p.title].filter(function (x) { return x; }).join('\n') : ''; }
 function reqMail_(to, subject, title, rows, text, btns, foot) {
-  return mail_({ to: to, replyTo: CLUB_MAIL, subject: subject, body: reqText_(title, rows, text, btns, foot), htmlBody: reqHtml_(title, rows, text, btns, foot) });
+  return card_({ to: to, subject: subject, tag: 'INDEX · 요청', title: title, rows: rows, text: text, btns: btns, foot: foot });
 }
 /* 보낸 사람 프로필: 이름 / 소속 / 직함을 줄바꿈으로. 빈 칸(비공개 직함 등)은 뺀다. */
 function reqWho_(q) { return [q.fromName, q.fromOrg, q.fromTitle].filter(function (x) { return x; }).join('\n'); }
@@ -1784,7 +1805,7 @@ function reqAdmin_(subject, title, rows, text) {
     if (!to) return;
     MailApp.sendEmail({ to: to, name: 'YCLB Index 기록', subject: '[YCLB 요청 기록] ' + subject,
       body: reqText_(title, rows, text, [], '관리자에게만 가는 기록 메일입니다. 전체 기록: 시트 ' + REQ_SHEET + ' 탭'),
-      htmlBody: reqHtml_(title, rows, text, [], '관리자에게만 가는 기록 메일입니다. 전체 기록: 시트 ' + REQ_SHEET + ' 탭') });
+      htmlBody: reqHtml_(title, rows, text, [], '관리자에게만 가는 기록 메일입니다. 전체 기록: 시트 ' + REQ_SHEET + ' 탭', '관리자 기록 · 요청') });
   } catch (err) { /* 기록 메일이 안 나가도 요청은 그대로 */ }
 }
 function reqAdminRows_(q) {
@@ -1901,6 +1922,20 @@ function reqPublic_(op, body) {
     reqAdminRows_(f.q).concat(note ? [['남긴 메시지', note]] : []), '');
   view.status = st;
   return json_({ ok: true, req: view });
+}
+
+/* 스크립트 편집기에서 실행: 회원 안내 메일 양식 샘플 3통(Board 답글·혜택 공개·혜택 반려)을 스크립트 주인 메일로. 가상 내용. */
+function mailSample() {
+  var me = Session.getEffectiveUser().getEmail(), who = { name: '이서연', org: '누리컨설팅', title: '전략 리드' };
+  card_({ to: me, subject: '[YCLB Board] "핀테크 파트너십 경험 있으신 분"에 답변이 왔습니다 (샘플)', tag: 'BOARD', title: '내 글에 새 답변이 왔습니다',
+    text: '김도윤 님, 올리신 글에 이서연 님이 답변을 남겼습니다.', rows: [['글', '핀테크 파트너십 경험 있으신 분 계신가요'], ['답변', '작년에 은행 제휴를 3건 진행했습니다. 커피챗으로 자세히 말씀드릴게요.'], ['남긴 사람', whoLines_(who)]],
+    btns: [['Board에서 보기', SITE_URL + '/board', true]], foot: MEMBER_FOOT });
+  card_({ to: me, subject: '[YCLB Perks] 등록하신 혜택이 공개되었습니다: 여울디자인 (샘플)', tag: 'PERKS', title: '등록하신 혜택이 공개되었습니다',
+    text: '김도윤 님, 검수를 거쳐 회원들에게 공개되었습니다. 감사합니다. 주변 회원들에게도 알려 주세요.', rows: [['업체', '여울디자인'], ['혜택', '브랜드 컨설팅 첫 상담 무료']],
+    btns: [['Perks에서 보기', SITE_URL + '/perks', true]], foot: MEMBER_FOOT });
+  card_({ to: me, subject: '[YCLB Perks] 등록하신 혜택이 반려되었습니다: 여울디자인 (샘플)', tag: 'PERKS', title: '등록하신 혜택이 반려되었습니다',
+    text: '김도윤 님, 이번에는 공개하지 못했습니다. 고쳐서 다시 저장하시면 다시 검수합니다.', rows: [['업체', '여울디자인'], ['혜택', '브랜드 컨설팅 첫 상담 무료'], ['관리자 메모', '혜택 조건(기간·대상)을 적어 주세요.']],
+    btns: [['Perks에서 고치기', SITE_URL + '/perks', true]], foot: MEMBER_FOOT });
 }
 
 /* 스크립트 편집기에서 실행: 세 가지 요청 메일과 관리자 기록 메일 2종 샘플을 스크립트 주인 메일로 보낸다(시트에는 남기지 않는다). */
