@@ -13,6 +13,7 @@
 - **MASTER 유스클럽 관리 페이지** (직차 계정, 단독 프로젝트) — 가입신청 관리·유스미식회·행사(초대 DM·신원확인·환영 문구).
   코드는 이 저장소가 아니라 **jikchaa/syc-apps** 의 `apps/syc-admin/src/` (Code.gs·Events.gs·Gourmet.gs·Verify.gs·index.html).
   그 저장소의 `.github/workflows/deploy-apps.yml`이 자동 배포한다. 규칙·명세는 syc-apps의 CLAUDE.md·SPEC.md를 따른다.
+- 홍보 이미지 원본·완성본은 비공개 저장소 **jikchaa/syc-apps** 의 `promo/` (양식 규칙·다시 찍는 법은 `promo/README.md`).
 - 메일 발송기 (seoulyouthclub@gmail.com 계정) — `apps-script/mail-relay/Code.gs`. 직차 계정 목록에는 안 보인다.
 
 ## 사이트 구조 (가볍게 유지)
