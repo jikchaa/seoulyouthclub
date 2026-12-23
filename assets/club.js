@@ -441,9 +441,16 @@ const cleanTitle = t => String(t || "").replace(/^\s*(RSVP\s*-\s*)?(\d{8}\s*-\s*
    모임(인사이트·유스미식회)을 나눠 보인다. 회원 자격 안내는 행사 기준이다. */
 const EV_KIND = "네트워킹";
 const kindLabel = k => k === EV_KIND ? "행사" : k;
+/* My Page 참석 기록 위에 HOST로 연 모임 수를 한 줄로. 참석 기록(신청서 기반)과 따로 센다. 자세한 기록은 Host 탭. */
+function hostLine() {
+  const list = (MY.host && MY.host.list) || [];
+  if (!list.length) return "";
+  const k = hostKpi(list);
+  return `<a class="att-host" href="host">HOST로 연 모임 <b>${k.since}회</b>${k.up ? ` · 예정 ${k.up}회` : ""}<span>Host 기록 보기 →</span></a>`;
+}
 function attBlock() {
   const A = MY.att;
-  if (!A) return "";
+  if (!A) return hostLine() ? `<section class="my-sec">${hostLine()}</section>` : "";
   const list = A.list || [], t = today(), y1 = (() => { const d = new Date(); d.setFullYear(d.getFullYear() - 1); return d.toISOString().slice(0, 10); })();
   const evs = list.filter(r => r.k === EV_KIND), meets = list.filter(r => r.k !== EV_KIND);
   const ev12 = evs.filter(r => r.d >= y1 && r.d <= t), last = evs[0];
@@ -460,7 +467,7 @@ function attBlock() {
   const more = (arr, id, all) => arr.length > AT_SHOW ? `<button type="button" class="linkish hp-more" id="${id}">${all ? "접기" : `전체 ${arr.length}개 보기`}</button>` : "";
   return `<section class="my-sec" aria-label="내 참석 기록"><div class="my-k" data-edit="my.k.att">내 참석 기록</div>
     <div class="kpi"><div><b>${evs.length}</b><span>참석한 행사</span></div><div><b>${ev12.length}</b><span>최근 12개월 행사</span></div><div><b>${meets.length}</b><span>참여한 모임</span></div></div>
-    ${guide}
+    ${guide}${hostLine()}
     <div class="my-sub att-h">행사</div>${evs.length ? rowsOf(evs, AT_ALL) + more(evs, "atMore", AT_ALL) : `<div class="bd-empty">아직 확인된 행사 참석 기록이 없습니다.</div>`}
     ${meets.length ? `<div class="my-sub att-h">모임 · 인사이트 · 유스미식회</div>${rowsOf(meets, AT_ALL2)}${more(meets, "atMore2", AT_ALL2)}` : ""}
     ${note}</section>`;
@@ -582,7 +589,7 @@ function renderMy() {
     <section class="my-sec"><div class="my-k" data-edit="my.k.info">내 정보</div>
         <dl class="my-dl">${row("이름", P.name)}${row("이메일", P.email)}${row("휴대폰", P.tail ? "···· " + P.tail : "")}
           ${row("소속", P.org)}${row("부서 · 직책", [P.dept, P.title].filter(Boolean).join(" · "))}${row("산업 · 직무", [P.ind, P.job].filter(Boolean).join(" · "))}
-          ${row("근무지", P.work)}${row("거주지 (나만 보임)", P.home)}${row("인스타그램", P.ig ? "@" + P.ig : "")}${row("LinkedIn", P.li)}
+          ${row("근무지", P.work)}${row(mine.loc === "home" || mine.loc === "both" ? "거주지 (지도에 구 표시)" : "거주지 (나만 보임)", P.home)}${row("인스타그램", P.ig ? "@" + P.ig : "")}${row("LinkedIn", P.li)}
           ${row("찾는 연결", (P.want || []).join(" · "))}${row("도움 줄 수 있는 영역", P.give)}</dl>
         <div class="my-fine" data-edit="my.info.fine">이름·휴대폰·이메일은 로그인 확인에 쓰여 직접 바꿀 수 없습니다. 바꾸려면 관리자에게 요청해 주세요.</div></section>
     <section class="my-sec"><div class="my-k" data-edit="my.k.set">명부 표시 설정</div><div class="my-set">

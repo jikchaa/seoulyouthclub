@@ -301,7 +301,7 @@
   .hub-find { display: inline-flex; gap: .3rem; flex: 1 1 16rem; }
   .hub-find input { flex: 1; min-width: 0; font: inherit; font-size: .8rem; padding: .3rem .5rem; background: transparent; color: inherit; border: 1px solid var(--line, #333); border-radius: 2px; }
 </style>
-<link rel="stylesheet" href="assets/site.css?v=20261217a" />
+<link rel="stylesheet" href="assets/site.css?v=20261223a" />
 </head>
 <body>
 
@@ -493,6 +493,11 @@
             <label for="n_date">날짜</label>
             <input id="n_date" type="date" required />
             <span class="help">최근 날짜 순으로 3건이 공개 페이지 맨 위에 보입니다.</span>
+          </div>
+          <div class="field">
+            <label for="n_until">공개 종료일 <span class="opt">선택</span></label>
+            <input id="n_until" type="date" />
+            <span class="help">이 날짜가 지나면 공개 페이지에서 저절로 내려갑니다. 행사 모집 공지는 행사 날짜를 적으세요.</span>
           </div>
           <div class="field wide">
             <label for="n_body">내용 <span class="opt">선택</span></label>
@@ -723,6 +728,7 @@
     var dot = el("span", "dot", "● "); dot.dataset.state = status; sub.appendChild(dot);
     var tail = STATUS_LABEL[status];
     if (ev.kind === "open") tail += " · 정원 없음";
+    else if (ev.capacity && status === "closed" && r.going.length < ev.capacity) tail += " · 정원 " + ev.capacity + " (기록 " + r.going.length + "명)";
     else if (ev.capacity) tail += " · " + r.going.length + "/" + ev.capacity;
     else if (r.going.length) tail += " · " + r.going.length + "명";
     if (r.waiting.length) tail += " · 대기 " + r.waiting.length;
@@ -1250,12 +1256,15 @@
     host.appendChild(el("p", "help", "최근 3건만 공개 페이지에 보입니다. 나머지는 보관됩니다."));
     var list = sortedNotices();
     if (!list.length) { host.appendChild(el("p", "list-empty", "등록된 공지가 없습니다.")); return; }
-    list.forEach(function (n, idx) {
+    var today = toISO(todayStart()), shown = 0;
+    list.forEach(function (n) {
       var b = el("button", "row"); b.type = "button";
+      var off = n.hidden ? "숨김" : n.until && n.until < today ? "기간 종료" : "";
+      var label = off || (shown++ < 3 ? "● 공개 중" : "보관");
       if (n.id === selectedNoticeId) b.setAttribute("aria-current", "true");
       b.appendChild(el("span", "row-date", n.date ? n.date.slice(5).replace("-", "/") : "—"));
       b.appendChild(el("span", "row-title", n.title || "제목 없음"));
-      b.appendChild(el("span", "row-sub", idx < 3 ? "● 공개 중" : "보관"));
+      b.appendChild(el("span", "row-sub", label));
       b.addEventListener("click", function () { selectNotice(n.id); });
       host.appendChild(b);
     });
@@ -1275,6 +1284,7 @@
     document.getElementById("noticeForm").hidden = false;
     document.getElementById("n_title").value = n.title || "";
     document.getElementById("n_date").value = n.date || "";
+    document.getElementById("n_until").value = n.until || "";
     document.getElementById("n_body").value = n.body || "";
     document.getElementById("n_link").value = n.link || "";
     showPlaceholder();
@@ -1290,6 +1300,8 @@
     var n = findNotice(selectedNoticeId); if (!n) return;
     n.title = document.getElementById("n_title").value.trim();
     n.date = document.getElementById("n_date").value;
+    var u = document.getElementById("n_until").value;
+    if (u) n.until = u; else delete n.until;
     n.body = document.getElementById("n_body").value.trim();
     var l = safeUrl(document.getElementById("n_link").value);
     if (l) n.link = l; else delete n.link;
@@ -1522,6 +1534,6 @@
   else document.getElementById("gateInput").focus();
 })();
 </script>
-<script src="assets/admin-hub.js?v=20261217a"></script>
+<script src="assets/admin-hub.js?v=20261223a"></script>
 </body>
 </html>

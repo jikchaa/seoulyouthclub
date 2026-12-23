@@ -34,4 +34,12 @@ walk(ROOT).filter(f => /\.(html|js|gs|css|json|md|yml|txt)$/.test(f)).forEach(f 
 
 // 4) 서버 규칙: 관리자 비밀번호는 스크립트 속성에서만 읽는다
 ok(/INDEX_ADMIN_KEY/.test(read('apps-script/Code.gs')) && !/INDEX_ADMIN_KEY\s*=\s*['"]/.test(read('apps-script/Code.gs')), '관리자 비밀번호가 코드에 박혀 있음');
+// 5) 2026-12-23 점검 반영: 관리자 링크는 관리자에게만, Host도 켜기·끄기 대상, 기간 지난 공지는 내려감
+const shell = read('assets/shell.js');
+ok(/\(admin \? '<a href="admin">/.test(shell), 'shell.js: 하단 관리자 링크가 회원에게도 보임');
+ok(/SITE_PAGES = \[[^\]]*'host'/.test(read('apps-script/Code.gs')), 'Code.gs: SITE_PAGES에 host 없음');
+ok(/\["host", "Host"/.test(read('assets/site.js')) && /\["host", "Host", "host"\]/.test(read('assets/admin-hub.js')), '켜기·끄기 목록에 Host 없음');
+ok(/n\.until && n\.until < today/.test(read('index.html')), 'index.html: 공개 종료일 지난 공지를 거르지 않음');
+const ev = JSON.parse(read('data/events.json'));
+(ev.notices || []).forEach(n => ok(!n.until || /^\d{4}-\d{2}-\d{2}$/.test(n.until), 'events.json: 공지 until 형식 ' + n.id));
 done('사이트 파일');

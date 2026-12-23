@@ -32,9 +32,9 @@ function show(t) {
 }
 
 /* ---------- 사이트 · 문구 ---------- */
-const PAGES = [["events", "Events", "./"], ["index", "Index", "yclb-index"], ["board", "Board", "board"], ["perks", "Perks", "perks"], ["my", "My Page", "my"], ["about", "About", "about"]];
+const PAGES = [["events", "Events", "./"], ["index", "Index", "yclb-index"], ["board", "Board", "board"], ["perks", "Perks", "perks"], ["host", "Host", "host"], ["my", "My Page", "my"], ["about", "About", "about"]];
 /* 문구 편집 목록에는 Host 탭도 넣는다(켜기·끄기는 서버 설정 목록에 없어 늘 켜짐). */
-const TEXT_PAGES = PAGES.slice(0, 4).concat([["host", "Host", "host"]], PAGES.slice(4));
+const TEXT_PAGES = PAGES;
 function site() {
   const box = $("hubSite");
   box.innerHTML = `<div class="hub-sec"><h2>페이지 켜기 · 끄기</h2><p class="hub-rule">끈 페이지는 회원 메뉴에서 숨겨지고, 주소로 들어오면 안내문만 보입니다. 관리자에게는 그대로 보입니다.</p><div id="hsPages" class="hub-state">불러오는 중…</div></div>

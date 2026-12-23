@@ -13,7 +13,7 @@ async function route(r) {
   const u = new URL(r.request().url());
   if (u.hostname === 'ep.test') {
     const pd = JSON.parse(r.request().postData() || '{}'); let out = { ok: true };
-    if (pd.op === 'data') out = res;
+    if (pd.op === 'data' || pd.op === 'my') out = res;
     if (pd.op === 'site') out = { ok: true, pages: {}, texts: {} };
     if (pd.op === 'request') { if (mode === 'down') return r.abort(); out = mode === 'limit' ? { ok: false, limit: true, error: LIMIT } : mode === 'err' ? { ok: false, error: '이 회원에게 보낸 요청이 아직 답을 기다리고 있습니다.' } : { ok: true, mailed: true }; }
     if (pd.op === 'reqView') out = { ok: true, req: Object.assign({}, R, { status: pd.r }) };
@@ -39,6 +39,8 @@ let b;
     if (pg !== 'admin') ok(await p.$$eval('.topbar a', a => a.length) > 3, (pg || 'index') + ': 상단 메뉴'); /* 관리자 페이지는 자체 화면 */
     ok(await p.evaluate(() => !!localStorage.getItem('yclb-index-token')), (pg || 'index') + ': 로그인 유지');
     await p.screenshot({ path: path.join(OUT, (pg || 'index') + '.png') });
+    if (pg === 'my') ok(/HOST로 연 모임 2회 · 예정 1회/.test(await p.$eval('.att-host', e => e.textContent).catch(() => '')), 'my: HOST로 연 모임 줄');
+    if (pg !== 'admin') ok(!(await p.$('.foot-r a[href="admin"]')), (pg || 'index') + ': 회원 화면에 관리자 링크 없음');
   }
 
   // 2) 요청하기 대화상자

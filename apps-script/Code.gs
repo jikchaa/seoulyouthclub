@@ -1320,7 +1320,7 @@ function personOf_(id) { var me = null; indexPeople_().forEach(function (p) { if
  *   text.<키>    바꾼 문구        **굵게**, 줄바꿈 가능. 지우면 원래 문구로 돌아간다.
  * ------------------------------------------------------------------ */
 var SITE_SHEET = 'site_settings', SITE_HEADERS = ['키', '값', '수정 시각'];
-var SITE_PAGES = ['events', 'index', 'board', 'perks', 'my', 'about'];
+var SITE_PAGES = ['events', 'index', 'board', 'perks', 'host', 'my', 'about'];
 function siteGet_() {
   var cache = CacheService.getScriptCache(), c = cache.get('site');
   if (c) { try { return JSON.parse(c); } catch (err) { /* 다시 읽는다 */ } }

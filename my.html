@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="assets/icon-180.png" />
 <style>@view-transition{navigation:auto}@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}</style>
 <link rel="stylesheet" href="assets/pretendard/pretendardvariable-dynamic-subset.css" />
-<link rel="stylesheet" href="assets/base.css?v=20261217a" />
+<link rel="stylesheet" href="assets/base.css?v=20261223a" />
 <style>
   /* Board. 로그인·레이아웃은 YCLB Index와 같다. 기능 화면은 assets/club.css · club.js. */
   /* ---------- Index 카드 · 배지 · HOST 기록 · 표시 설정 (yclb-index.html과 같은 규칙) ---------- */
@@ -97,6 +97,9 @@
   .fill-miss button:hover { border-color: var(--accent); color: var(--accent); }
   .att-guide { margin: 1rem 0 .4rem; padding: .85rem 1rem; border: 1px solid var(--line-strong); border-left: 3px solid var(--accent-solid, #C62A2D); border-radius: 2px; font-size: .82rem; }
   .att-guide.ok { border-left-color: var(--sage); }
+  .att-host { display: flex; flex-wrap: wrap; gap: .3rem .8rem; align-items: baseline; margin: .4rem 0; padding: .7rem 1rem; border: 1px solid var(--line-strong); border-radius: 2px; font-size: .82rem; color: var(--text-2); text-decoration: none; }
+  .att-host b { color: var(--text); }
+  .att-host span { margin-left: auto; color: var(--text); font-weight: 700; }
   .att-guide p { margin: 0 0 .4rem; color: var(--text-2); }
   .att-guide b { display: block; }
   .att-guide a { display: inline-block; margin-top: .4rem; font-size: .78rem; color: var(--accent); text-decoration: none; }
@@ -132,13 +135,13 @@
   .hint2 { font-size: .7rem; color: var(--text-3); margin-top: .25rem; }
   @media (max-width: 48rem) { .my-grid, .my-set { grid-template-columns: 1fr; gap: 0; } .my-set { gap: 1rem; } .my-dl div { grid-template-columns: 6.5rem minmax(0, 1fr); } }
 </style>
-<link rel="stylesheet" href="assets/club.css?v=20261217a" />
-<link rel="stylesheet" href="assets/site.css?v=20261217a" />
+<link rel="stylesheet" href="assets/club.css?v=20261223a" />
+<link rel="stylesheet" href="assets/site.css?v=20261223a" />
 </head>
 <body data-page="my">
 <div class="admin-bar" id="adminBar" hidden><b>관리자 모드</b><span>Index에서 켠 관리자 모드입니다.</span><span class="sp"></span><button type="button" id="adminExit">나가기</button></div>
 <div class="shell">
-  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261217a"></script>
+  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261223a"></script>
   <header class="masthead">
     <h1 data-edit="my.title">My Page</h1>
   </header>
@@ -171,12 +174,12 @@
   <div class="notice">
     <span data-edit="my.notice.1">내 정보는 본인과 관리자만 수정할 수 있습니다. 이름·휴대폰·이메일 변경, 탈퇴는 관리자에게 요청해 주세요.</span>
   </div>
-  <footer class="foot"></footer><script src="assets/shell.js?v=20261217a"></script>
+  <footer class="foot"></footer><script src="assets/shell.js?v=20261223a"></script>
   <dialog class="vf" id="verifyDlg" aria-label="회원 인증 화면"></dialog>
   <dialog class="pf" id="formDlg"></dialog>
 </div>
-<script src="assets/site.js?v=20261217a"></script>
-<script src="assets/loc.js?v=20261217a"></script>
-<script src="assets/club.js?v=20261217a"></script>
+<script src="assets/site.js?v=20261223a"></script>
+<script src="assets/loc.js?v=20261223a"></script>
+<script src="assets/club.js?v=20261223a"></script>
 </body>
 </html>
