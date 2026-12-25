@@ -1,5 +1,5 @@
 /* ------------------------------------------------------------------ *
- * 관리자 페이지(admin.html) 탭: 사이트 · 문구 / 회원 기록.  admin.html 에서만 불러온다.
+ * 관리자 페이지(admin.html) 탭: 사이트 · 문구 / 회원 기록 / 이용 현황.  admin.html 에서만 불러온다.
  *
  * 이벤트 · 공지 탭은 admin.html 본문 스크립트가 맡는다.
  * 여기 두 탭은 Apps Script(action 'index')에 관리자 비밀번호(sessionStorage)로 묻는다.
@@ -21,14 +21,14 @@ const stamp = iso => { const d = iso ? new Date(iso) : null; return d && !isNaN(
 const $ = id => document.getElementById(id);
 
 /* ---------- 탭 ---------- */
-const TABS = { events: "hubEvents", site: "hubSite", rec: "hubRec" };
+const TABS = { events: "hubEvents", site: "hubSite", rec: "hubRec", stat: "hubStat" };
 const loaded = {};
 function show(t) {
   if (!TABS[t]) t = "events";
   document.querySelectorAll("[data-hub]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.hub === t)));
   Object.entries(TABS).forEach(([k, id]) => { $(id).hidden = k !== t; });
   if (location.hash.slice(1) !== t) history.replaceState(null, "", t === "events" ? location.pathname : "#" + t);
-  if (!loaded[t]) { loaded[t] = true; if (t === "site") site(); if (t === "rec") rec(); }
+  if (!loaded[t]) { loaded[t] = true; if (t === "site") site(); if (t === "rec") rec(); if (t === "stat") stat(28); }
 }
 
 /* ---------- 사이트 · 문구 ---------- */
@@ -195,6 +195,48 @@ function att(ATT, REFS) {
       rb.textContent = "완료"; $("hrMsg").textContent = `시트를 다시 읽었습니다 (${res.rows}줄). 잠시 뒤 이 탭을 새로 고치면 반영됩니다.`;
     }).catch(err => { rb.disabled = false; rb.textContent = "시트 다시 읽기"; $("hrMsg").textContent = err.message || "실패했습니다."; });
   });
+}
+
+/* ---------- 이용 현황 ----------
+ * assets/stats.js가 모은 숫자의 요약(서버 op 'statAdmin'). 누구인지는 없다. 기기·브라우저가 다르면 다른 방문자로 센다. */
+const PG = { events: "Events", index: "Index", board: "Board", perks: "Perks", host: "Host", my: "My Page", about: "About", respond: "메일 답변 화면" };
+const FROM = { direct: "주소 직접·즐겨찾기", kakao: "카카오톡", instagram: "인스타그램", mail: "메일", search: "검색", calendar: "캘린더", other: "기타" };
+const FEAT = { gate: "로그인 화면을 봄", login: "로그인 성공", form: "구글폼 열기", ev_open: "모임 신청·대기 칸 열기", ev_more: "모임 상세 보기", wait: "대기 신청", wait_answer: "대기 답변·취소", cal: "일정을 캘린더에 추가",
+  cal_sub: "캘린더 구독 열기", news: "새 소식 누르기", notice: "공지 펼치기", index_apply: "Index 참여 신청 열기", search: "Index 검색", facet: "Index 보기 기준 바꾸기", filter: "Index 필터", map: "Index 지도 펼치기", give_more: "회원 카드 더 보기",
+  sns: "회원 SNS 열기", rq_open: "요청하기 열기", rq_send: "요청 보내기", bd_open: "Board 글 펼치기", bd_write: "Board 글쓰기 열기", bd_reply: "Board 답변·신청", pk_link: "혜택 링크 열기", pk_verify: "회원 인증 화면", pk_new: "혜택 등록 열기" };
+const secs = n => n < 60 ? `${n}초` : `${Math.floor(n / 60)}분${n % 60 ? " " + n % 60 + "초" : ""}`;
+const rate = (a, b) => b ? Math.round(a / b * 100) + "%" : "-";
+function stat(days) {
+  const box = $("hubStat");
+  box.innerHTML = `<div class="hub-sec"><h2>이용 현황</h2><div class="hub-state">불러오는 중…</div></div>`;
+  call({ op: "statAdmin", days }).then(res => {
+    if (!res || !res.ok || !res.stat) throw new Error((res && res.error) || "불러오지 못했습니다.");
+    statView(res.stat);
+  }).catch(err => { box.querySelector(".hub-state").textContent = err.message; });
+}
+function statView(R) {
+  const box = $("hubStat"), f = R.funnel, bar = (l, n, max, t) => `<div class="hub-bar"><span>${esc(l)}</span><i><b style="width:${max ? Math.round(n / max * 100) : 0}%"></b></i><em>${t}</em></div>`;
+  const range = `<div class="st-range">${[7, 28, 90].map(d => `<button type="button" class="btn btn-sm" data-days="${d}" aria-pressed="${d === R.days}">최근 ${d}일</button>`).join("")}</div>`;
+  const wire = () => box.querySelectorAll("[data-days]").forEach(b => b.addEventListener("click", () => stat(Number(b.dataset.days))));
+  if (!R.visits) { box.innerHTML = `<div class="hub-sec"><h2>이용 현황</h2>${range}<p class="hub-sum">이 기간에 쌓인 기록이 아직 없습니다.</p></div>`; wire(); return; }
+  const wm = Math.max(1, ...R.weeks.map(w => w.v)), sm = Math.max(1, ...R.sources.map(s => s[1])), flow = k => k.split(">").map(x => PG[x] || x).join(" → ");
+  const step = (l, a, la, b, lb) => `<tr><td>${l}</td><td>${la} ${a}</td><td>${lb} ${b}</td><td>${rate(b, a)}</td></tr>`;
+  const idx = (R.pages.find(p => p.p === "index") || {}).n || 0, evs = (R.pages.find(p => p.p === "events") || {}).n || 0;
+  box.innerHTML = `<div class="hub-sec"><h2>이용 현황</h2>${range}
+      <div class="st-top"><div><b>${R.visitors}</b><span>방문자(기기 기준)</span></div><div><b>${rate(R.returning, R.visitors)}</b><span>다른 날 다시 온 비율</span></div><div><b>${R.visits}</b><span>방문 횟수</span></div>
+        <div><b>${secs(R.sec)}</b><span>한 번에 머문 시간(중앙값)</span></div><div><b>${rate(R.one, R.visits)}</b><span>한 페이지만 보고 나감</span></div><div><b>${rate(R.login, R.visitors)}</b><span>로그인한 방문자</span></div><div><b>${rate(R.mobile, R.visits)}</b><span>휴대폰</span></div></div>
+      ${R.visitors < 30 ? `<p class="hub-rule">방문자가 30명보다 적어 비율은 아직 크게 흔들립니다. 방향만 참고하세요.</p>` : ""}
+      <p class="hub-rule">누구인지는 기록하지 않습니다. 같은 사람이라도 휴대폰과 PC는 따로 셉니다. 관리자 모드로 연 화면은 세지 않습니다. 원본은 시트 site_stats 탭에 180일 보관합니다.</p></div>
+    <div class="hub-sec"><h2>페이지별</h2><div class="st-scroll"><table class="st-tab"><tr><th>페이지</th><th>열린 횟수</th><th>방문자</th><th>머문 시간</th><th>스크롤</th><th>첫 페이지</th><th>마지막 페이지</th></tr>
+      ${R.pages.map(p => `<tr><td>${esc(PG[p.p] || p.p)}</td><td>${p.n}</td><td>${p.v}</td><td>${secs(p.sec)}</td><td>${p.dep}%</td><td>${p.start}</td><td>${p.exit}</td></tr>`).join("")}</table></div></div>
+    <div class="hub-sec"><h2>어디에서 멈추나</h2><div class="st-scroll"><table class="st-tab"><tr><th>흐름</th><th>시작</th><th>도착</th><th>비율</th></tr>
+      ${step("로그인", f.gate, "화면 봄", f.login, "성공")}${step("모임 → 구글폼", evs, "Events", f.form, "폼 열기")}${step("모임 → 대기 신청", evs, "Events", f.wait, "신청")}${step("Index → 요청", idx, "Index", f.rqOpen, "열기")}${step("요청 보내기", f.rqOpen, "열기", f.rqSend, "보내기")}</table></div></div>
+    <div class="hub-sec"><h2>많이 쓰는 기능</h2><div class="st-scroll"><table class="st-tab"><tr><th>기능</th><th>쓴 방문자</th><th>횟수</th></tr>${R.features.filter(x => x.k !== "gate").map(x => `<tr><td>${esc(FEAT[x.k] || x.k)}</td><td>${x.v}</td><td>${x.n}</td></tr>`).join("") || `<tr><td>아직 없음</td><td></td><td></td></tr>`}</table></div>
+      ${(() => { const no = Object.keys(FEAT).filter(k => !R.features.some(x => x.k === k)); return no.length ? `<p class="hub-rule">이 기간에 한 번도 안 쓴 기능: ${no.map(k => FEAT[k]).join(", ")}</p>` : ""; })()}</div>
+    <div class="hub-sec"><h2>이동 경로</h2>${R.flows.length ? `<div class="hub-list">${R.flows.map(x => `<div class="hub-q">${esc(flow(x[0]))}<small>${x[1]}회</small></div>`).join("")}</div>` : `<p class="hub-sum">페이지를 옮겨 다닌 기록이 아직 없습니다.</p>`}</div>
+    <div class="hub-sec"><h2>들어온 곳</h2><div class="hub-bars">${R.sources.map(x => bar(FROM[x[0]] || x[0], x[1], sm, x[1] + "회")).join("")}</div></div>
+    <div class="hub-sec"><h2>주별 방문자</h2><div class="hub-bars">${R.weeks.map(w => bar(w.w ? `${w.w}주 전` : "최근 7일", w.v, wm, `${w.v}명 · 전주에도 ${w.back}명`)).join("")}</div></div>`;
+  wire();
 }
 
 /* ---------- 시작: admin.html 이 비밀번호 확인 뒤 부른다 ---------- */

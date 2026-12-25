@@ -13,4 +13,6 @@ for(let i=0;i<60;i++){const [ind,job]=IND[i%IND.length];
 // 화면 위쪽 카드 몇 장은 배지가 고루 보이게
 const data={members:m,guests:[],hosts:["f0","f3","f9","f14"],insight:["f1","f7"],core:["f2","f5","f8","f11"],coreOn:true,connector:["f4","f10"],pastHosts:["f6","f12"],hostSrc:"notion"};
 const res={ok:true,token:"x."+(Date.now()+7*864e5),me:{id:"f0",name:m[0].name,org:m[0].org},mine:{loc:"work",hasHome:true},host:{list:[{d:"2026-03-14",t:"가상 와인 모임",k:"소모임"},{d:"2026-06-20",t:"가상 북클럽",k:"소모임"},{d:"2099-01-10",t:"가상 신년 모임",k:"소모임"}]},data,board:[],perks:[],perkIds:[],openTags:OPEN};
+/* 최근 등록·수정한 회원(NEW 표시) */
+{const n=new Date(Date.now()-3*864e5);m[20].at=m[23].at=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;m[25].at='2020-01-01';}
 module.exports={res};

@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="assets/icon.png" />
 <link rel="apple-touch-icon" href="assets/icon-180.png" />
 <link rel="stylesheet" href="assets/pretendard/pretendardvariable-dynamic-subset.css" />
-<link rel="stylesheet" href="assets/base.css?v=20261223a" />
+<link rel="stylesheet" href="assets/base.css?v=20261225a" />
 <style>
   /* 요청 답하기 페이지에만 있는 것. */
   .rs { max-width: 36rem; margin: 0 auto; }
@@ -31,15 +31,15 @@
   .rs .done .fine { margin-top: .6rem; }
   .rs .go { font-size: .85rem; margin: .7rem 0 0; color: var(--text-2, inherit); }
 </style>
-<link rel="stylesheet" href="assets/club.css?v=20261223a" />
-<link rel="stylesheet" href="assets/site.css?v=20261223a" />
+<link rel="stylesheet" href="assets/club.css?v=20261225a" />
+<link rel="stylesheet" href="assets/site.css?v=20261225a" />
 </head>
 <body data-page="respond">
 <div class="shell">
-  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261223a"></script>
+  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261225a"></script>
   <header class="masthead"><h1>Request</h1></header>
   <main><div class="rs" id="rs"><p class="state">요청을 불러오는 중…</p></div></main>
-  <footer class="foot"></footer><script src="assets/shell.js?v=20261223a"></script>
+  <footer class="foot"></footer><script src="assets/shell.js?v=20261225a"></script>
 </div>
 <script>
 (() => {
@@ -79,12 +79,32 @@
       }).catch(() => { box.querySelectorAll("[data-act]").forEach(x => x.disabled = false); document.getElementById("rs-m").textContent = "연결이 끊겼습니다. 다시 눌러 주세요."; });
     }));
   }
-  if (!R || !S) { fail("링크가 올바르지 않습니다. 메일의 버튼을 다시 눌러 주세요."); return; }
+  /* 대기 신청 답변(메일의 [참석하기]·[양보하기]). 버튼을 한 번 더 눌러야 전달된다. */
+  const W = q.get("w") || "";
+  const when = ms => { const d = new Date(ms); return `${d.getMonth() + 1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+  function showWait(w) {
+    const h = document.querySelector(".masthead h1"); if (h) h.textContent = "Events";
+    const info = `<dl><dt>모임</dt><dd>${esc(w.title)}</dd><dt>일시</dt><dd>${esc([w.date.replace(/-/g, "."), w.time].filter(Boolean).join(" "))}</dd>${w.place ? `<dt>장소</dt><dd>${esc(w.place)}</dd>` : ""}</dl>`;
+    const T = { "대기": ["아직 대기 중입니다", "자리가 나면 이메일로 알려 드립니다."], "참석": ["참석이 확정됐습니다", "자세한 안내는 관리자가 이어서 드립니다. 사정이 생기면 꼭 미리 알려 주세요."],
+      "양보": ["다음 순번 회원에게 넘겼습니다", "답해 주셔서 감사합니다. 다음 모임에서 뵙겠습니다."], "만료": ["답변 기한이 지났습니다", "자리가 다음 순번 회원에게 넘어갔습니다."], "취소": ["취소된 대기 신청입니다", ""] };
+    if (w.st !== "안내") { const t = T[w.st] || T["취소"]; box.innerHTML = `<div class="rs-k">EVENTS · 대기 신청</div><h2>${t[0]}</h2><p>${t[1]}</p>${info}<p><a href="./">Events로 가기</a></p>`; return; }
+    box.innerHTML = `<div class="rs-k">EVENTS · 대기 신청</div><h2>기다리시던 모임에 자리가 났습니다</h2>${info}<p class="go">${when(w.due)}까지 답해 주세요. 답이 없으면 다음 순번 회원에게 넘어갑니다.</p>
+      <div class="acts"><button type="button" class="red-btn" data-act="accept">참석하기</button><button type="button" class="ghost-btn" data-act="decline">이번에는 양보하기</button></div><div class="msg2" id="rs-m" role="status"></div>`;
+    if (PICK) { const b = box.querySelector(`[data-act="${PICK === "decline" ? "decline" : "accept"}"]`); b.focus(); }
+    const btns = box.querySelectorAll("[data-act]"), on = v => btns.forEach(x => { x.disabled = !v; }), m = document.getElementById("rs-m");
+    btns.forEach(b => b.addEventListener("click", () => {
+      if (b.dataset.act === "decline" && !confirm("이번 자리를 다음 순번 회원에게 넘길까요?")) return;
+      on(false); m.textContent = "보내는 중…";
+      call({ op: "waitAnswer", w: W, act: b.dataset.act }).then(res => { if (!res || !res.ok) { on(true); m.textContent = (res && res.error) || "전달하지 못했습니다."; return; } showWait(res.wait); })
+        .catch(() => { on(true); m.textContent = "연결이 끊겼습니다. 다시 눌러 주세요."; });
+    }));
+  }
+  if ((!R && !W) || !S) { fail("링크가 올바르지 않습니다. 메일의 버튼을 다시 눌러 주세요."); return; }
   fetch("data/config.json?t=" + Date.now()).then(r => r.json()).then(c => {
     EP = (c && c.signupEndpoint) || "";
     if (!EP) throw 0;
-    return call({ op: "reqView" });
-  }).then(res => { if (!res || !res.ok) return fail((res && res.error) || "요청을 찾지 못했습니다."); show(res.req); })
+    return W ? call({ op: "waitSee", w: W }) : call({ op: "reqView" });
+  }).then(res => { if (W && res && res.ok) return showWait(res.wait); if (!res || !res.ok) return fail((res && res.error) || "요청을 찾지 못했습니다."); show(res.req); })
     .catch(() => fail("서버에 연결하지 못했습니다. 잠시 뒤 다시 열어 주세요."));
 })();
 </script>

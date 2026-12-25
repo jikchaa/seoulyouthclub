@@ -48,5 +48,7 @@
       (admin ? '<a href="admin">관리자</a>' : "") + "</span>";
     /* 화면 아래 고정 띠. 페이지 HTML에 따로 쓰지 않는다(새 페이지도 하단 줄만 넣으면 같은 띠가 붙는다). */
     if (!document.querySelector(".dock")) document.body.insertAdjacentHTML("beforeend", '<div class="dock" aria-hidden="true"><span class="bn">SEOUL YOUTH CLUB</span></div>');
+    /* 이용 통계(assets/stats.js)는 화면이 다 뜬 뒤에 불러온다. 관리자 모드에서는 세지 않는다. */
+    if (!admin && here !== "admin") addEventListener("load", function () { var t = document.createElement("script"); t.src = "assets/stats.js" + (me.src.match(/\?.*$/) || [""])[0]; document.body.appendChild(t); });
   }
 })();

@@ -254,6 +254,21 @@
     .grid { grid-template-columns: 1fr; }
   }
 
+  .wait-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .1rem .8rem; align-items: center; padding: .55rem 0; border-top: 1px solid var(--line); font-size: .86rem; }
+  .wait-row span { font-size: .78rem; color: var(--text-2); }
+  .wait-row small { grid-column: 1; font-size: .74rem; color: var(--text-3); }
+  .wait-row .btn { grid-column: 3; grid-row: 1 / 3; }
+  /* ---------- 이용 현황 ---------- */
+  .st-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 1rem; margin: 1rem 0 .4rem; }
+  .st-top b { display: block; font-size: 1.5rem; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .st-top span { font-size: .76rem; color: var(--text-3); }
+  .st-tab { width: 100%; border-collapse: collapse; font-size: .82rem; font-variant-numeric: tabular-nums; }
+  .st-tab th { text-align: right; font-size: .72rem; font-weight: 600; color: var(--text-3); padding: .4rem .5rem; border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
+  .st-tab td { text-align: right; padding: .45rem .5rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .st-tab th:first-child, .st-tab td:first-child { text-align: left; padding-left: 0; }
+  .st-scroll { overflow-x: auto; }
+  .st-range { display: flex; gap: .4rem; }
+  .st-range [aria-pressed="true"] { border-color: var(--brass); color: var(--text); }
   /* ---------- 관리 메뉴(탭) · 사이트 · 회원 기록 (assets/admin-hub.js) ---------- */
   .hub-tabs { display: flex; gap: 1.4rem; border-bottom: 1px solid var(--line); margin-top: .4rem; overflow-x: auto; }
   .hub-tabs button { appearance: none; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: .7rem 0 .65rem; font: inherit; font-size: .92rem; font-weight: 700; color: var(--text-3); cursor: pointer; white-space: nowrap; }
@@ -301,7 +316,7 @@
   .hub-find { display: inline-flex; gap: .3rem; flex: 1 1 16rem; }
   .hub-find input { flex: 1; min-width: 0; font: inherit; font-size: .8rem; padding: .3rem .5rem; background: transparent; color: inherit; border: 1px solid var(--line, #333); border-radius: 2px; }
 </style>
-<link rel="stylesheet" href="assets/site.css?v=20261223a" />
+<link rel="stylesheet" href="assets/site.css?v=20261225a" />
 </head>
 <body>
 
@@ -331,6 +346,7 @@
     <button type="button" role="tab" data-hub="events" aria-selected="true">이벤트 · 공지</button>
     <button type="button" role="tab" data-hub="site" aria-selected="false">사이트 · 문구</button>
     <button type="button" role="tab" data-hub="rec" aria-selected="false">회원 기록</button>
+    <button type="button" role="tab" data-hub="stat" aria-selected="false">이용 현황</button>
   </nav>
 
   <div id="hubEvents">
@@ -439,7 +455,7 @@
               <div class="field" id="capField">
                 <label for="f_capacity">정원 <span class="opt">숫자</span></label>
                 <input id="f_capacity" name="capacity" inputmode="numeric" placeholder="8" />
-                <span class="help">채우면 남은 자리가 표시되고, 다 차면 이후 신청은 대기로 갑니다.</span>
+                <span class="help">채우면 남은 자리가 표시되고, 다 차면 대기 신청으로 바뀝니다.</span>
               </div>
               <div class="field" id="capTextField">
                 <label for="f_capacityText">정원 표기 <span class="opt">선택</span></label>
@@ -469,7 +485,17 @@
                   <option value="open">모집중</option>
                   <option value="waitlist">대기 모집중</option>
                   <option value="closed">마감</option>
+                  <option value="soon">모집 예정</option>
                 </select>
+              </div>
+              <div class="field" id="openAtField" hidden>
+                <label for="f_openAt">모집 시작일 <span class="opt">선택</span></label>
+                <input id="f_openAt" type="date" />
+                <span class="help">이 날짜가 되면 저절로 모집중으로 바뀝니다.</span>
+              </div>
+              <div class="field wide" id="waitField">
+                <label><input type="checkbox" id="f_wait" style="width:auto;margin-right:.4rem" />마감되면 대기 신청 받기 <span class="opt">Index 회원 · 최대 4명</span></label>
+                <span class="help">호스트 전용처럼 대기를 받지 않을 모임은 끄세요.</span>
               </div>
             </div>
           </details>
@@ -515,6 +541,16 @@
         </div>
       </form>
 
+      <section class="signups" id="waitBox" hidden>
+        <h2>대기 신청 <span id="waitCount"></span></h2>
+        <div id="waitList"></div>
+        <div style="display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-top:.7rem">
+          <button type="button" class="btn btn-primary" id="btnOffer">자리 1개 났음 · 다음 대기자에게 안내</button>
+          <span class="help" id="waitMsg" role="status"></span>
+        </div>
+        <p class="help">누르면 맨 앞 대기자에게 메일이 갑니다. 양보하거나 기한이 지나면 다음 순번에게 자동으로 넘어갑니다. 두 자리가 나면 두 번 누르세요.</p>
+      </section>
+
       <section class="signups" id="signupsBox" hidden>
         <h2>신청자 <span id="signupsCount"></span></h2>
         <div class="scroll"><table id="signupsTable"></table></div>
@@ -534,6 +570,7 @@
 
   <section class="hub" id="hubSite" hidden></section>
   <section class="hub" id="hubRec" hidden></section>
+  <section class="hub" id="hubStat" hidden></section>
 </div>
 
 <dialog class="sheet" id="tokenSheet">
@@ -599,7 +636,7 @@
   var K_UNLOCK = "yclub.admin.unlocked";
 
   var DOW = ["일","월","화","수","목","금","토"];
-  var STATUS_LABEL = { open: "모집중", closed: "마감", waitlist: "대기 모집중" };
+  var STATUS_LABEL = { open: "모집중", soon: "모집 예정", closed: "마감", waitlist: "대기 모집중" };
   var STATUS_WEIGHT = { open: 0, waitlist: 1, closed: 2 };
 
   /* published = 저장소에 올라가 있는 그대로. dirty 판정의 기준선이다. */
@@ -658,7 +695,8 @@
   function effectiveStatus(ev) {
     /* 날짜가 지난 모임은 무엇으로 저장돼 있든 마감이다. */
     if (ev.date && ev.date < toISO(todayStart())) return "closed";
-    if (ev.status && ev.status !== "auto") return ev.status;
+    var soonDone = ev.status === "soon" && ev.openAt && ev.openAt <= toISO(todayStart());
+    if (ev.status && ev.status !== "auto" && !soonDone) return ev.status;
     if (ev.kind !== "open" && ev.capacity && roster(ev).going.length >= ev.capacity) return "waitlist";
     return "open";
   }
@@ -702,6 +740,7 @@
 
   function renderList() {
     formHome.appendChild(form);
+    formHome.appendChild(document.getElementById("waitBox"));
     formHome.appendChild(document.getElementById("signupsBox"));
     if (mode === "notices") { renderNoticeList(); return; }
     var g = splitEvents();
@@ -731,7 +770,7 @@
     else if (ev.capacity && status === "closed" && r.going.length < ev.capacity) tail += " · 정원 " + ev.capacity + " (기록 " + r.going.length + "명)";
     else if (ev.capacity) tail += " · " + r.going.length + "/" + ev.capacity;
     else if (r.going.length) tail += " · " + r.going.length + "명";
-    if (r.waiting.length) tail += " · 대기 " + r.waiting.length;
+    var wn = waitsOf(ev).length; if (wn) tail += " · 대기 신청 " + wn;
     sub.appendChild(document.createTextNode(tail));
     if (ev.image) { var pic = el("span", "pic", "  ▣"); sub.appendChild(pic); }
 
@@ -768,9 +807,11 @@
       var body = item.querySelector(".item-body");
       body.hidden = false;
       body.appendChild(form);
+      body.appendChild(document.getElementById("waitBox"));
       body.appendChild(document.getElementById("signupsBox"));
     } else {
       formHome.appendChild(form);
+      formHome.appendChild(document.getElementById("waitBox"));
       formHome.appendChild(document.getElementById("signupsBox"));
     }
   }
@@ -789,7 +830,7 @@
     if (selectedId === id) {
       selectedId = null;
       form.hidden = true;
-      document.getElementById("signupsBox").hidden = true;
+      document.getElementById("waitBox").hidden = document.getElementById("signupsBox").hidden = true;
       showPlaceholder();
       renderList(); renderState();
       return;
@@ -943,6 +984,8 @@
     document.getElementById("f_date").value = ev.date || "";
     document.getElementById("f_capacity").value = ev.capacity ? String(ev.capacity) : "";
     document.getElementById("f_status").value = ev.status || "auto";
+    document.getElementById("f_openAt").value = ev.openAt || "";
+    document.getElementById("f_wait").checked = ev.wait !== false;
     document.getElementById("f_kind").value = ev.kind === "event" || ev.kind === "open" ? ev.kind : "group";
     document.getElementById("f_orgs").value = (ev.orgs || []).join(", ");
     document.getElementById("f_links").value =
@@ -952,7 +995,7 @@
       ev.address || ev.placeUrl || (ev.links && ev.links.length) || (ev.status && ev.status !== "auto"));
 
     applyKind(ev);
-    renderChips(ev); renderPoster(ev); renderSignups(ev);
+    renderChips(ev); renderPoster(ev); renderSignups(ev); renderWaits(ev);
     renderList(); renderKakao();
   }
 
@@ -976,6 +1019,9 @@
     }).filter(Boolean);
     if (links.length) ev.links = links; else delete ev.links;
     ev.status = document.getElementById("f_status").value;
+    var oa = document.getElementById("f_openAt").value;
+    if (ev.status === "soon" && oa) ev.openAt = oa; else delete ev.openAt;
+    if (document.getElementById("f_wait").checked) delete ev.wait; else ev.wait = false;
 
     var kind = document.getElementById("f_kind").value;
     if (kind === "event" || kind === "open") ev.kind = kind; else delete ev.kind;
@@ -994,7 +1040,7 @@
     if (ev) {
       document.getElementById("formTitle").textContent = ev.title || "새 이벤트";
       applyKind(ev);
-      renderSignups(ev);
+      renderSignups(ev); renderWaits(ev);
     }
     state.updated = toISO(new Date());
     refreshRows(); renderKakao(); renderState();
@@ -1013,6 +1059,51 @@
     var d = String(p || "").replace(/[^0-9]/g, "");
     return d ? "···" + d.slice(-4) : "—";
   }
+
+  /* ---------------- 대기 신청 (서버 op waitAdmin · waitOffer · waitDrop) ---------------- */
+  state.waitRows = [];
+  function waitsOf(ev) { return (state.waitRows || []).filter(function (w) { return w.ev === ev.id && (w.st === "대기" || w.st === "안내"); }); }
+  function waitCall(body) {
+    if (!state.endpoint) return Promise.reject(new Error("서버 주소가 없습니다."));
+    return fetch(state.endpoint, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(Object.assign({ action: "index", adminKey: siteKey() || adminKey() }, body)) })
+      .then(function (r) { return r.json(); }).then(function (d) {
+        if (!d || !d.ok) throw new Error((d && d.error) || "처리하지 못했습니다.");
+        state.waitRows = d.list || []; refreshRows();
+        var ev = findEvent(selectedId); if (ev) renderWaits(ev);
+        return d;
+      });
+  }
+  function clock(ms) { var d = new Date(ms); return (d.getMonth() + 1) + "/" + d.getDate() + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+  function renderWaits(ev) {
+    var all = (state.waitRows || []).filter(function (w) { return w.ev === ev.id && w.st !== "취소"; }), live = waitsOf(ev), box = document.getElementById("waitList");
+    document.getElementById("openAtField").hidden = document.getElementById("f_status").value !== "soon";
+    document.getElementById("waitBox").hidden = !all.length;
+    document.getElementById("waitCount").textContent = live.length + " / 4";
+    document.getElementById("btnOffer").disabled = !live.some(function (w) { return w.st === "대기"; });
+    box.textContent = "";
+    var n = 0;
+    all.forEach(function (w) {
+      var line = el("div", "wait-row"), st = w.st === "대기" ? "대기 " + (++n) + "번" : w.st === "안내" ? "안내함 · " + clock(w.due) + "까지" : w.st;
+      line.appendChild(el("b", null, w.name + (w.org ? " · " + w.org : "")));
+      line.appendChild(el("span", null, st));
+      line.appendChild(el("small", null, [w.nick && "카톡 " + w.nick, w.phone, "신청 " + clock(w.at)].filter(Boolean).join(" · ")));
+      if (w.st === "대기" || w.st === "안내") {
+        var x = el("button", "btn btn-sm", "빼기"); x.type = "button";
+        x.addEventListener("click", function () { if (!confirm(w.name + " 님을 대기에서 뺄까요?")) return; run({ op: "waitDrop", id: w.id }); });
+        line.appendChild(x);
+      }
+      box.appendChild(line);
+    });
+  }
+  function run(body) {
+    var msg = document.getElementById("waitMsg"), btn = document.getElementById("btnOffer"); btn.disabled = true; msg.textContent = "처리 중…";
+    waitCall(body).then(function (d) { msg.textContent = d.note || ""; }).catch(function (e) { msg.textContent = e.message; btn.disabled = false; });
+  }
+  document.getElementById("btnOffer").addEventListener("click", function () {
+    var ev = findEvent(selectedId), first = ev && waitsOf(ev).filter(function (w) { return w.st === "대기"; })[0]; if (!first) return;
+    if (confirm(first.name + " 님에게 자리가 났다고 메일을 보낼까요?")) run({ op: "waitOffer", eventId: ev.id });
+  });
 
   function renderSignups(ev) {
     var box = document.getElementById("signupsBox");
@@ -1051,7 +1142,7 @@
       var status = effectiveStatus(ev);
       var r = roster(ev);
       lines.push("<" + (ev.title || "제목 없음") + ">" +
-        (status === "closed" ? "(마감)" : status === "waitlist" ? "(대기 모집중)" : ""));
+        (status === "soon" ? "(모집 예정" + (ev.openAt ? " · " + dateLabel(ev.openAt) + " 시작" : "") + ")" : status === "closed" || status === "waitlist" ? "(마감)" : ""));
       if (ev.host) lines.push("호스트: " + ev.host);
       if (ev.kind !== "open" && (ev.capacity || ev.capacityText)) lines.push("정원: " + (ev.capacityText || ev.capacity + "명"));
       lines.push("일시: " + dateLabel(ev.date) + (ev.time ? " " + ev.time : ""));
@@ -1072,14 +1163,17 @@
           lines.push("참석: " + (pre ? "카톡 확정 " + pre + "명" + (named.length ? ", " : "") : "") + named.join(", ") +
             (status === "closed" ? "" : " (이어주세요)"));
         }
-        if (r.waiting.length) lines.push("대기: " + r.waiting.map(function (a) { return a.name || "카톡 대기"; }).join(", "));
       }
-      if (ev.formUrl && status !== "closed") lines.push("참석 신청하기: " + ev.formUrl);
+      /* 링크는 사이트의 그 모임으로 바로 간다(?e=모임ID, f=k는 카톡에서 왔다는 표시). 구글폼으로 받는 모임만 폼 주소를 준다. */
+      var here = "https://members.seoulyouthclub.com/?e=" + encodeURIComponent(ev.id) + "&f=k";
+      if (status === "open" && ev.kind !== "event" && ev.kind !== "open") lines.push("참석 신청하기: " + (ev.formUrl || here));
+      else if (status === "open" && ev.formUrl) lines.push("참석 신청하기: " + ev.formUrl);
+      else if ((status === "closed" || status === "waitlist") && ev.wait !== false && ev.kind !== "event" && ev.kind !== "open") lines.push("대기 신청(Index 회원): " + here);
       (ev.links || []).forEach(function (l) { if (l && l.url) lines.push((l.label ? l.label + ": " : "") + l.url); });
       lines.push("");
     });
-    /* 맨 아래: 한 줄 띄우고 Index(회원명부) 참여 링크 */
-    return lines.join("\n").trim() + "\n\nYCLB Index(회원명부) 참여하기: https://forms.gle/X382yeoP3pL44kKF9\n";
+    /* 맨 아래: 전체 일정과 Index(회원명부) 참여 링크 */
+    return lines.join("\n").trim() + "\n\n전체 일정: https://members.seoulyouthclub.com/?f=k\nYCLB Index(회원명부) 참여하기: https://forms.gle/X382yeoP3pL44kKF9\n";
   }
   function renderKakao() { document.getElementById("kakaoPreview").textContent = kakaoText(); }
 
@@ -1335,7 +1429,7 @@
     } else {
       selectedId = null;
       form.hidden = true;
-      document.getElementById("signupsBox").hidden = true;
+      document.getElementById("waitBox").hidden = document.getElementById("signupsBox").hidden = true;
     }
     showPlaceholder();
     renderList();
@@ -1380,7 +1474,7 @@
     if (ev.image && state.newPosters[ev.image]) delete state.newPosters[ev.image];
     state.events = state.events.filter(function (e) { return e.id !== selectedId; });
     selectedId = null; form.hidden = true; placeholder.hidden = false;
-    document.getElementById("signupsBox").hidden = true;
+    document.getElementById("waitBox").hidden = document.getElementById("signupsBox").hidden = true;
     afterChange();
     toast("삭제했습니다. [게시]를 눌러야 반영됩니다.");
   });
@@ -1393,7 +1487,7 @@
     selectedId = null; selectedNoticeId = null; form.hidden = true;
     document.getElementById("noticeForm").hidden = true;
     showPlaceholder();
-    document.getElementById("signupsBox").hidden = true;
+    document.getElementById("waitBox").hidden = document.getElementById("signupsBox").hidden = true;
     document.getElementById("banner").hidden = true;
     renderList(); renderKakao(); renderState();
     toast("되돌렸습니다.");
@@ -1473,6 +1567,7 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (c) {
         if (c) state.endpoint = c.signupEndpoint || "";
+        waitCall({ op: "waitAdmin" }).catch(function () { /* 대기 명단이 없어도 편집은 된다 */ });
         return loadSignups();
       })
       .then(function () {
@@ -1534,6 +1629,6 @@
   else document.getElementById("gateInput").focus();
 })();
 </script>
-<script src="assets/admin-hub.js?v=20261223a"></script>
+<script src="assets/admin-hub.js?v=20261225a"></script>
 </body>
 </html>

@@ -175,9 +175,12 @@ function capacities_() {
           status: ev.status || 'auto',
           date: ev.date || '',
           type: ev.type || '',
-          /* 카톡에서 받아 적어 events.json 에 들어간 사람들. 이들이 먼저 신청한
+          kind: ev.kind || '', time: ev.time || '', place: ev.place || '', host: ev.host || '',
+          openAt: ev.openAt || '',        // 모집 예정(status 'soon')인 모임의 모집 시작일
+          noWait: ev.wait === false,      // 대기 신청을 받지 않는 모임(호스트 전용 등)
+          /* 카톡으로 이미 확정된 인원(taken, 예전 형식은 attendees). 이들이 먼저 신청한
              것이므로 순번을 셀 때 반드시 앞에 놓아야 화면과 숫자가 맞는다. */
-          seedCount: (ev.attendees || []).length
+          seedCount: typeof ev.taken === 'number' ? ev.taken : (ev.attendees || []).length
         };
       });
     }
@@ -206,9 +209,8 @@ function rosterOf_(eventId, all) {
 function doGet(e) {
   var params = (e && e.parameter) || {};
   var action = params.action || 'list';
-  var index = indexKeys_();
-
   if (action === 'phones') {
+    var index = indexKeys_();
     /* 예전 신청자 조회 키(ADMIN_KEY) 또는 관리자 비밀번호(INDEX_ADMIN_KEY) 둘 다 받는다. */
     var k = adminKey_(), k2 = prop_('INDEX_ADMIN_KEY'), pk = String(params.key || '');
     if (!pk || !((k && pk === k) || (k2 && pk === k2))) {
@@ -228,6 +230,9 @@ function doGet(e) {
     });
     return json_({ ok: true, signups: full });
   }
+
+  /* 캘린더 구독(구글·애플 캘린더가 주기적으로 읽는다). 공개된 예정 모임만. */
+  if (action === 'ics') return ContentService.createTextOutput(calendarIcs_()).setMimeType(ContentService.MimeType.ICAL);
 
   if (action !== 'list') return json_({ ok: false, error: 'unknown action' });
 
@@ -290,6 +295,9 @@ function doPost(e) {
     if (meta && meta.status === 'closed') {
       return json_({ ok: false, error: '마감된 모임입니다.' });
     }
+    if (meta && meta.status === 'soon' && !(meta.openAt && meta.openAt <= ymd_(new Date()))) {
+      return json_({ ok: false, error: '아직 모집 전입니다.' });
+    }
     if (meta && meta.date) {
       var today = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
       if (meta.date < today) return json_({ ok: false, error: '이미 지난 모임입니다.' });
@@ -307,6 +315,11 @@ function doPost(e) {
       }
     }
 
+    /* 정원이 찼으면 여기서는 받지 않는다. 대기는 Index 회원의 '대기 신청'(op waitJoin)으로만 받는다. */
+    if (meta && meta.capacity > 0 && ((meta.seedCount || 0) + roster.length) >= meta.capacity) {
+      return json_({ ok: false, full: true, error: '방금 정원이 찼습니다. 새로 고침하면 대기 신청을 할 수 있습니다.' });
+    }
+
     sheet_().appendRow([
       new Date(),
       eventId,
@@ -318,14 +331,10 @@ function doPost(e) {
     ]);
 
     var seedCount = (meta && meta.seedCount) || 0;
-    var position = seedCount + roster.length + 1;   // 화면에 찍히는 번호와 같은 기준
-    var capacity = (meta && meta.capacity) || 0;
-    var waitlisted = capacity > 0 && position > capacity;
-
     return json_({
       ok: true,
-      position: waitlisted ? position - capacity : position,
-      waitlisted: waitlisted,
+      position: seedCount + roster.length + 1,   // 화면에 찍히는 번호와 같은 기준
+      waitlisted: false,
       verified: !!indexKeys_()[key_(name, phone)]
     });
   } finally {
@@ -376,7 +385,8 @@ var IDX_PREFS_HEADERS = ['이름', '휴대폰', '위치 표시 (work/home/both)'
 var IDX_LOC = { work: 1, home: 1, both: 1 };
 var IDX_ORGMAP_SHEET = 'org_map';
 var IDX_ORGMAP_HEADERS = ['소속 원문', '표시 소속 (비우면 숨김)', '산업', '추가된 시각'];
-var IDX_TOKEN_DAYS = 7;
+/* 로그인 유지 기간. 쓰는 동안은 하루에 한 번 새 토큰으로 바꿔 주므로(renew_), 이 기간 내내 안 쓴 기기만 로그아웃된다. */
+var IDX_TOKEN_DAYS = 60;
 /* 명부를 서버 캐시에 미리 만들어 두는 시간. 5분마다 도는 트리거(installIndexRefresh)가
    다시 채우므로, 로그인은 시트를 읽지 않고 캐시에서 바로 답한다. */
 var IDX_CACHE_SEC = 600;
@@ -494,7 +504,7 @@ function readSheet_(id, withColors) {
   var sh = SpreadsheetApp.openById(id).getSheets().filter(function (s) {
     var n = s.getName();
     return [IDX_ORGMAP_SHEET, IDX_HOSTS_SHEET, IDX_PREFS_SHEET, IDX_INSIGHT_SHEET, IDX_HOSTLOG_SHEET,
-      IDX_OPEN_SHEET, BOARD_SHEET, REPLY_SHEET, PERK_SHEET, PROPOSE_SHEET].indexOf(n) < 0;
+      IDX_OPEN_SHEET, BOARD_SHEET, REPLY_SHEET, PERK_SHEET, PROPOSE_SHEET, SITE_SHEET, REQ_SHEET, WAIT_SHEET, STAT_SHEET].indexOf(n) < 0;
   })[0];
   if (!sh) return { head: [], rows: [] };
   var last = sh.getLastRow(), width = sh.getLastColumn();
@@ -551,7 +561,7 @@ function indexPeopleFromSheet_() {
     var prev = byKey[key];
     if (prev && new Date(prev._ts) > new Date(g(r, 'ts'))) return;
     byKey[key] = {
-      _ts: g(r, 'ts'), _phone: phone, _email: email,
+      _ts: g(r, 'ts'), at: day_(g(r, 'ts')), _phone: phone, _email: email,   // at: 등록·수정한 날(새 소식·NEW 표시)
       id: personId_(phone, 'e:' + email),
       name: name, nick: nick_(g(r, 'nick'), name), org: clean_(g(r, 'org')),
       dept: priv_(g(r, 'dept')), title: priv_(g(r, 'title')),
@@ -899,6 +909,13 @@ function makeToken_(id) {
   return body + '.' + hmac_('t:' + body);
 }
 
+/* 하루 넘게 지난 토큰이면 새 토큰을 응답에 싣는다(화면이 바꿔 저장한다). checkToken_ 을 통과한 뒤에만 부른다. */
+function renew_(obj, token, id) {
+  var exp = Number(String(token || '').split('.')[1]);
+  if (id && exp && exp - Date.now() < (IDX_TOKEN_DAYS - 1) * 864e5) obj.token = makeToken_(id);
+  return obj;
+}
+
 /* 서명과 만료를 보고, 지금도 동의한 Index 신청자인지 확인한다. */
 function checkToken_(token) {
   var parts = String(token || '').split('.');
@@ -954,6 +971,9 @@ function indexPost_(body) {
   var club = clubPost_(op, body);
   if (club) return club;
   if (op === 'reqView' || op === 'reqAnswer') return reqPublic_(op, body);
+  if (op === 'stat') return statAdd_(body);
+  if (op === 'home' || String(op).indexOf('wait') === 0) return waitPost_(op, body);
+  if (op === 'statAdmin') return json_(adminOk_(body.adminKey) ? { ok: true, stat: statReport_(Number(body.days) || 28) } : ADMIN_FAIL);
 
   if (op === 'login') {
     var name = normName_(body.name), tail = last4_(body.tail);
@@ -1003,7 +1023,7 @@ function indexPost_(body) {
       profile: profileOf_(pM), options: profileOptions_(PM.members || []),
       mine: myLoc_(uidM), host: myHost_(uidM), att: myAtt_(uidM) }, uidM, false, T0);
     outM.perk = (outM.perkIds || []).indexOf(uidM) >= 0;
-    return json_(outM);
+    return json_(renew_(outM, body.token, uidM));
   }
 
   /* 관리자 페이지 [게시]: 이벤트 데이터(data/events.json)와 새 포스터(posters/…)를 저장소에 쓴다.
@@ -1116,7 +1136,7 @@ function indexPost_(body) {
     (PC.members || []).forEach(function (m) { if (m.id === uidC) meC = { id: m.id, name: m.name, org: m.org || '' }; });
     var outC = withClub_({ ok: true, me: meC, admin: admC }, uidC, admC, T0);
     outC.hostIds = (outC.perks || []).map(function (k) { return k.a; }).filter(function (a, i, arr) { return a && hostC[a] && arr.indexOf(a) === i; });
-    return json_(outC);
+    return json_(renew_(outC, body.token, uidC));
   }
 
   if (op === 'data') {
@@ -1130,7 +1150,7 @@ function indexPost_(body) {
       return json_(ADMIN_FAIL);   // 관리자 실패를 '로그인 만료'로 보내면 화면이 회원 로그인까지 지운다
     } else {
       var who = checkToken_(body.token);
-      if (who) { var dataM = indexPayload_(); return json_(withClub_({ ok: true, me: who, mine: myLoc_(who), host: myHost_(who), data: dataM }, who, false, T0)); }
+      if (who) { var dataM = indexPayload_(); return json_(renew_(withClub_({ ok: true, me: who, mine: myLoc_(who), host: myHost_(who), data: dataM }, who, false, T0), body.token, who)); }
     }
     return json_({ ok: false, expired: true, error: '다시 본인 확인을 해 주세요.' });
   }
@@ -1258,6 +1278,8 @@ function refreshIndexCache() {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) return;   // 이미 다른 새로 고침이 돌고 있다
   try {
+    try { waitTick_(); } catch (err) { /* 대기 안내는 다음 차례에 */ }
+    try { statTrim_(); } catch (err) { /* 다음 날 다시 */ }
     if (prop_('NOTION_TOKEN')) syncHostLog();
     bigPut_('indexPeople', indexPeopleFromSheet_());
     /* 참석 DB: 하루 한 번 신청 시트를 모두 다시 읽는다(이름 칸 색·sources 탭에 추가한 행사 반영). 그 사이엔 집계만. */
@@ -2273,4 +2295,314 @@ function attAdmin_() {
     queue: queue, outside: outside.slice(0, 200),
     roster: people.map(function (p) { return { id: p.id, name: p.name, org: p.org }; })
   };
+}
+
+/* ================================================================== *
+ * 대기 신청 (2026-12): 마감된 모임의 취소표를 기다린다. Index 회원만, 모임마다 최대 4명.
+ *
+ *   회원   waitJoin {eventId} → 대기 순번. waitCancel {id}
+ *   관리자 waitAdmin → 모임별 명단. waitOffer {eventId} = '자리 1개 났음' → 맨 앞 대기자에게 메일.
+ *   답변   메일 버튼(respond?w=…, 서명 링크) 또는 Events 화면에서 [참석하기]/[양보하기] (waitAnswer)
+ *   양보하거나 기한이 지나면 다음 순번에게 자동으로 넘어간다(5분 트리거 waitTick_).
+ *   기록은 시트 event_waitlist 탭. 상태: 대기 → 안내 → 참석·양보·만료 / 취소
+ * 전화번호·이메일은 이 탭에 적지 않는다(명부에서 그때그때 찾는다).
+ * ================================================================== */
+var WAIT_SHEET = 'event_waitlist', WAIT_HEADERS = ['대기ID', '신청 시각', '이벤트ID', '모임', '모임 날짜', '회원ID', '이름', '상태', '안내 시각', '답변 기한', '처리 시각'];
+var WAIT_MAX = 4;
+function day_(v) { var d = v ? new Date(v) : null; return d && !isNaN(d.getTime()) ? ymd_(d) : ''; }
+function ms_(v) { var t = v ? new Date(v).getTime() : 0; return isNaN(t) ? 0 : t; }
+function waitRows_() {
+  return rowsOf_(WAIT_SHEET, WAIT_HEADERS).rows.map(function (r, i) {
+    return { row: i + 2, id: String(r[0]), at: ms_(r[1]), ev: String(r[2]), title: String(r[3]), date: r[4] instanceof Date ? ymd_(r[4]) : String(r[4]),
+      uid: String(r[5]), name: String(r[6]), st: String(r[7]), offAt: ms_(r[8]), due: ms_(r[9]) };
+  }).filter(function (w) { return w.id; });
+}
+/* 화면용 사본(캐시). 바꿀 때는 늘 waitRows_ 로 시트를 다시 읽는다. */
+function waitCached_() { var hit = bigGet_('waits'); if (hit) return hit; var l = waitRows_(); bigPut_('waits', l); return l; }
+function waitSave_(w, st, extra) {
+  var sh = tab_(WAIT_SHEET, WAIT_HEADERS), o = extra || {};
+  if (o.offAt) { w.offAt = o.offAt; w.due = o.due; }
+  w.st = st;
+  sh.getRange(w.row, 8, 1, 4).setValues([[st, w.offAt ? new Date(w.offAt) : '', w.due ? new Date(w.due) : '', new Date()]]);
+  bigDel_('waits');
+}
+function waitLive_(rows, ev) { return rows.filter(function (w) { return w.ev === ev && (w.st === '대기' || w.st === '안내'); }).sort(function (a, b) { return a.at - b.at; }); }
+/* 모임 시작 시각(한국시간, ms). 시간이 없거나 못 읽으면 저녁 6시로 본다. */
+function eventStart_(date, time) {
+  var t = String(time || '').toLowerCase().replace(/\s+/g, ''), m = t.match(/(\d{1,2})(?::(\d{2}))?(am|pm)?/), h = 18, mi = 0;
+  if (/점심/.test(t)) h = 12;
+  else if (m) {
+    h = Number(m[1]); mi = Number(m[2] || 0);
+    var ap = m[3] || (/pm/.test(t) || /오후|저녁/.test(t) ? 'pm' : /am/.test(t) || /오전/.test(t) ? 'am' : h < 10 ? 'pm' : '');
+    if (ap === 'pm' && h < 12) h += 12; if (ap === 'am' && h === 12) h = 0;
+  }
+  return new Date(date + 'T00:00:00+09:00').getTime() + (h * 60 + mi) * 6e4;
+}
+/* 답변 기한: 남은 시간의 1/4(1~24시간). 네 명까지 차례가 돌아갈 수 있게 한다. 밤(22~9시)에 끝나면 여유가 있을 때만 아침 10시로 미룬다. */
+function waitDue_(now, start) {
+  var left = start - now, due = now + Math.max(36e5, Math.min(864e5, left / 4));
+  var k = new Date(due + 9 * 36e5), h = k.getUTCHours();
+  if (h >= 22 || h < 9) {
+    var m = Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate() + (h >= 22 ? 1 : 0), 10) - 9 * 36e5;
+    if (m < start - 6 * 36e5) due = m;
+  }
+  return due;
+}
+function dueText_(ms) { return Utilities.formatDate(new Date(ms), 'Asia/Seoul', 'M월 d일 HH:mm'); }
+function waitOpen_(meta) {
+  if (!meta || !meta.date || meta.kind === 'event' || meta.kind === 'open' || meta.noWait) return false;
+  if (eventStart_(meta.date, meta.time) - Date.now() < 36e5) return false;
+  if (meta.status === 'closed' || meta.status === 'waitlist') return true;
+  return meta.status === 'auto' && meta.capacity > 0;   // 자동: 정원이 찼는지는 waitJoin 에서 신청 명단과 함께 센다
+}
+function waitSig_(id) { return hmac_('wl:' + id).slice(0, 22); }
+function waitEvRows_(w, meta) {
+  return [['모임', w.title], ['일시', [w.date, meta && meta.time].filter(String).join(' ')], ['장소', (meta && meta.place) || '']].filter(function (r) { return r[1]; });
+}
+/* 맨 앞 대기자에게 자리를 안내한다. 잠금을 잡은 곳에서만 부른다. 반환: 안내한 줄 또는 null */
+function waitOfferNext_(ev) {
+  var meta = capacities_()[ev], next = waitLive_(waitRows_(), ev).filter(function (w) { return w.st === '대기'; })[0];
+  if (!next) return null;
+  var start = eventStart_(next.date, meta && meta.time), now = Date.now();
+  if (start - now < 36e5) return null;   // 시작 1시간 전부터는 자동 안내를 멈춘다
+  var due = Math.min(waitDue_(now, start), start - 18e5), p = personOf_(next.uid);
+  if (!p || !p._email) { waitSave_(next, '만료'); return waitOfferNext_(ev); }
+  var link = SITE_URL + '/respond?w=' + encodeURIComponent(next.id) + '&s=' + waitSig_(next.id);
+  next.mailed = card_({ to: p._email, subject: '[YCLB] ' + next.title + ' 자리가 났습니다', tag: 'EVENTS · 대기 신청',
+    title: '기다리시던 모임에 자리가 났습니다', text: dueText_(due) + '까지 답해 주세요. 답이 없으면 다음 순번 회원에게 넘어갑니다.',
+    rows: waitEvRows_(next, meta).concat([['답변 기한', dueText_(due)]]),
+    btns: [['참석하기', link + '&a=accept', true], ['이번에는 양보하기', link + '&a=decline', false]], foot: MEMBER_FOOT });
+  waitSave_(next, '안내', { offAt: now, due: due });
+  waitNote_(next, next.name + ' 님에게 자리를 안내했습니다', '답변 기한: ' + dueText_(due) + (next.mailed ? '' : '\n주의: 메일이 나가지 않았습니다. 카카오톡으로 직접 알려 주세요.'));
+  return next;
+}
+/* 관리자(스크립트 주인)에게 가는 기록 메일. */
+function waitNote_(w, title, text) {
+  try {
+    var to = Session.getEffectiveUser().getEmail(); if (!to) return;
+    var rows = [['모임', w.title + ' · ' + w.date], ['회원', whoLines_(personOf_(w.uid)) || w.name]], foot = '관리자에게만 가는 기록 메일입니다. 전체 기록: 시트 ' + WAIT_SHEET + ' 탭';
+    MailApp.sendEmail({ to: to, name: 'YCLB 대기 신청', subject: '[YCLB 대기] ' + title + ' · ' + w.title,
+      body: reqText_(title, rows, text, [], foot), htmlBody: reqHtml_(title, rows, text, [], foot, '관리자 기록 · 대기') });
+  } catch (err) { /* 기록 메일이 안 나가도 대기는 그대로 */ }
+}
+/* 답변 처리. 잠금을 잡은 곳에서만 부른다. */
+function waitDecide_(w, act) {
+  if (w.st !== '안내') return w.st;
+  if (w.due && w.due < Date.now()) { waitSave_(w, '만료'); waitNote_(w, w.name + ' 님의 답변 기한이 지났습니다', ''); waitPass_(w); return '만료'; }
+  if (act === 'accept') {
+    waitSave_(w, '참석');
+    waitNote_(w, w.name + ' 님이 참석합니다', '참석 명단(단톡방·인원수)에 넣어 주세요.');
+    var p = personOf_(w.uid);
+    if (p && p._email) card_({ to: p._email, subject: '[YCLB] ' + w.title + ' 참석이 확정됐습니다', tag: 'EVENTS · 대기 신청', title: '참석이 확정됐습니다',
+      text: '회비·단톡방 등 자세한 안내는 관리자가 이어서 드립니다. 사정이 생기면 꼭 미리 알려 주세요.', rows: waitEvRows_(w, capacities_()[w.ev]), btns: [], foot: MEMBER_FOOT });
+    return '참석';
+  }
+  waitSave_(w, '양보'); waitNote_(w, w.name + ' 님이 자리를 양보했습니다', ''); waitPass_(w);
+  return '양보';
+}
+function waitPass_(w) {
+  if (!waitOfferNext_(w.ev)) waitNote_(w, '더 기다리는 회원이 없습니다', '자리가 아직 비어 있습니다. 카카오톡 공지로 채워 주세요.');
+}
+/* 5분마다: 기한이 지난 안내를 닫고 다음 순번으로. 안내 중인 줄이 없으면 시트를 읽지 않는다. */
+function waitTick_() {
+  var now = Date.now();
+  if (!waitCached_().some(function (w) { return w.st === '안내' && w.due < now; })) return;
+  waitRows_().filter(function (w) { return w.st === '안내' && w.due < now; }).forEach(function (w) { waitDecide_(w, ''); });
+}
+/* 회원 화면용: 모임별 대기 인원과 내 순번. */
+function waitView_(uid) {
+  var out = {}, today = ymd_(new Date());
+  waitCached_().forEach(function (w) {
+    if (w.date < today) return;
+    var o = out[w.ev] = out[w.ev] || { n: 0 };
+    if (w.st === '대기' || w.st === '안내') o.n++;
+    if (w.uid === uid && (w.st === '대기' || w.st === '안내' || w.st === '참석')) o.my = { id: w.id, st: w.st, due: w.due || 0, at: w.at };
+  });
+  Object.keys(out).forEach(function (ev) {
+    var my = out[ev].my; if (!my || my.st !== '대기') return;
+    my.pos = 1 + waitCached_().filter(function (w) { return w.ev === ev && w.st === '대기' && w.at < my.at; }).length;
+  });
+  return out;
+}
+function waitPost_(op, body) {
+  var lock = LockService.getScriptLock();
+  /* 관리자 */
+  if (op === 'waitAdmin' || op === 'waitOffer' || op === 'waitDrop') {
+    if (!adminOk_(body.adminKey)) return json_(ADMIN_FAIL);
+    var note = '';
+    if (op !== 'waitAdmin') {
+      lock.waitLock(20000);
+      try {
+        if (op === 'waitOffer') {
+          var of = waitOfferNext_(String(body.eventId || ''));
+          note = of ? of.name + ' 님에게 안내했습니다. 답변 기한 ' + dueText_(of.due) + (of.mailed ? '' : ' (메일이 나가지 않았습니다. 카카오톡으로 직접 알려 주세요.)') : '안내할 대기자가 없거나 모임 시작 1시간 안입니다.';
+        } else {
+          var dr = waitRows_().filter(function (w) { return w.id === String(body.id || ''); })[0];
+          if (dr) { waitSave_(dr, '취소'); note = dr.name + ' 님을 대기에서 뺐습니다.'; }
+        }
+      } finally { lock.releaseLock(); }
+    }
+    var today = ymd_(new Date()), list = waitCached_().filter(function (w) { return w.date >= today; }).sort(function (a, b) { return a.at - b.at; }).map(function (w) {
+      var p = personOf_(w.uid) || {};
+      return { id: w.id, ev: w.ev, title: w.title, name: w.name, org: p.org || '', nick: p.nick || '', phone: p._phone ? phoneFmt_(p._phone) : '', at: w.at, st: w.st, due: w.due };
+    });
+    return json_({ ok: true, note: note, list: list, max: WAIT_MAX });
+  }
+  /* 메일 링크(서명) 또는 로그인한 본인 */
+  if (op === 'waitSee' || op === 'waitAnswer') {
+    var wid = String(body.w || ''), bySig = !!body.s && waitSig_(wid) === String(body.s), me0 = bySig ? '' : checkToken_(body.token);
+    if (!wid || (!bySig && !me0)) return json_({ ok: false, error: '링크가 올바르지 않습니다. 메일의 버튼을 다시 눌러 주세요.' });
+    lock.waitLock(20000);
+    try {
+      var w = waitRows_().filter(function (x) { return x.id === wid && (bySig || x.uid === me0); })[0];
+      if (!w) return json_({ ok: false, error: '대기 신청을 찾지 못했습니다.' });
+      var act = String(body.act || '');
+      if (op === 'waitAnswer') {
+        if (act !== 'accept' && act !== 'decline') return json_({ ok: false, error: '참석 또는 양보를 골라 주세요.' });
+        waitDecide_(w, act);
+      }
+      var mt = capacities_()[w.ev] || {}, late = w.st === '안내' && w.due < Date.now();
+      return json_({ ok: true, wait: { title: w.title, date: w.date, time: mt.time || '', place: mt.place || '', st: late ? '만료' : w.st, due: w.due }, waits: me0 ? waitView_(me0) : undefined });
+    } finally { lock.releaseLock(); }
+  }
+  /* 아래는 로그인한 회원만 */
+  var uid = checkToken_(body.token);
+  if (!uid) return json_({ ok: false, expired: true, error: '다시 본인 확인을 해 주세요.' });
+  if (op === 'home') return json_(renew_({ ok: true, waits: waitView_(uid), max: WAIT_MAX, news: news_(uid) }, body.token, uid));
+  var p = personOf_(uid);
+  if (!p) return json_({ ok: false, error: '본인 정보를 찾지 못했습니다.' });
+  if (op === 'waitJoin') {
+    var ev = String(body.eventId || ''), meta = capacities_()[ev];
+    if (!waitOpen_(meta)) return json_({ ok: false, error: '지금은 대기 신청을 받지 않는 모임입니다.' });
+    if (tooMany_('wait:' + uid, 10)) return json_({ ok: false, error: '오늘은 더 신청할 수 없습니다.' });
+    lock.waitLock(20000);
+    try {
+      if (meta.status === 'auto' && meta.seedCount + rosterOf_(ev).length < meta.capacity) return json_({ ok: false, error: '아직 자리가 있습니다. 새로 고침한 뒤 참석 신청을 해 주세요.' });
+      var live = waitLive_(waitRows_(), ev);
+      if (live.some(function (x) { return x.uid === uid; })) return json_({ ok: false, error: '이미 대기 중입니다.', waits: waitView_(uid) });
+      if (live.length >= WAIT_MAX) return json_({ ok: false, error: '대기 인원(' + WAIT_MAX + '명)이 모두 찼습니다.', waits: waitView_(uid) });
+      var nw = { id: newId_('w'), at: Date.now(), ev: ev, title: meta.title, date: meta.date, uid: uid, name: p.name };
+      tab_(WAIT_SHEET, WAIT_HEADERS).appendRow([nw.id, new Date(nw.at), ev, cell_(meta.title), "'" + meta.date, uid, p.name, '대기', '', '', '']);
+      SpreadsheetApp.flush(); bigDel_('waits');
+      waitNote_(nw, p.name + ' 님이 대기를 신청했습니다', '대기 ' + (live.length + 1) + '번. 자리가 나면 관리자 페이지 이벤트에서 [자리 났음]을 눌러 주세요.');
+    } finally { lock.releaseLock(); }
+    bump_('wait:' + uid, 86400);
+    return json_({ ok: true, waits: waitView_(uid) });
+  }
+  if (op === 'waitCancel') {
+    lock.waitLock(20000);
+    try {
+      var c = waitRows_().filter(function (x) { return x.id === String(body.id || '') && x.uid === uid; })[0];
+      if (!c) return json_({ ok: false, error: '대기 신청을 찾지 못했습니다.' });
+      if (c.st === '안내') waitDecide_(c, 'decline'); else if (c.st === '대기') waitSave_(c, '취소');
+    } finally { lock.releaseLock(); }
+    return json_({ ok: true, waits: waitView_(uid) });
+  }
+  return json_({ ok: false, error: 'unknown op' });
+}
+
+/* 새 소식(Events 첫 화면). 최근 30일. 무엇이 '지난 방문 이후'인지는 화면이 고른다. 회원 수는 보내지 않는다. */
+function news_(uid) {
+  var from = Date.now() - 30 * 864e5, since = ymd_(new Date(from)), out = { members: [], posts: [], replies: [], perks: [] };
+  indexPeople_().forEach(function (p) { if (p.id !== uid && p.at && p.at >= since) out.members.push({ name: p.name, org: p.org || '', at: p.at }); });
+  out.members.sort(function (a, b) { return a.at < b.at ? 1 : -1; }); out.members = out.members.slice(0, 12);
+  try {
+    board_().forEach(function (p) {
+      if (p.a !== uid && p.ts >= from) out.posts.push({ id: p.id, t: p.title, ts: p.ts });
+      if (p.a === uid) p.re.forEach(function (r) { if (r.a !== uid && r.ts >= from) out.replies.push({ id: p.id, t: p.title, ts: r.ts }); });
+    });
+    perksAll_().forEach(function (k) { if (k.st === '공개' && k.a !== uid && ms_(k.at) >= from) out.perks.push({ n: k.name, v: k.value, ts: ms_(k.at) }); });
+  } catch (err) { /* 탭이 없으면 빈 목록 */ }
+  out.posts = out.posts.slice(0, 5); out.replies = out.replies.slice(-5); out.perks = out.perks.slice(-3);
+  return out;
+}
+
+/* ---------- 캘린더 구독(ICS) ---------- */
+function icsText_(v) { return String(v || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
+function calendarIcs_() {
+  var caps = capacities_(), from = ymd_(new Date(Date.now() - 7 * 864e5)), z = function (ms) { return new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, ''); };
+  var L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SEOUL YOUTH CLUB//Events//KO', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:SEOUL YOUTH CLUB', 'X-WR-TIMEZONE:Asia/Seoul', 'REFRESH-INTERVAL;VALUE=DURATION:PT12H', 'X-PUBLISHED-TTL:PT12H'];
+  Object.keys(caps).forEach(function (id) {
+    var e = caps[id]; if (!e.date || e.date < from) return;
+    var st = eventStart_(e.date, e.time);
+    L.push('BEGIN:VEVENT', 'UID:' + id + '@seoulyouthclub', 'DTSTAMP:' + z(Date.now()), 'DTSTART:' + z(st), 'DTEND:' + z(st + 2 * 36e5),
+      'SUMMARY:' + icsText_((e.status === 'soon' ? '[모집 예정] ' : e.status === 'closed' ? '[마감] ' : '') + e.title));
+    if (e.place) L.push('LOCATION:' + icsText_(e.place));
+    L.push('DESCRIPTION:' + icsText_((e.host ? '호스트: ' + e.host + '\n' : '') + SITE_URL + '/?e=' + encodeURIComponent(id) + '&f=c'), 'END:VEVENT');
+  });
+  L.push('END:VCALENDAR');
+  return L.join('\r\n');
+}
+
+/* ================================================================== *
+ * 이용 통계 (관리자 페이지 '이용 현황')
+ *
+ * 어느 페이지에 얼마나 머물고 어떤 기능을 쓰는지만 센다. assets/stats.js 가 페이지를 떠날 때 한 번 보낸다.
+ * 회원이 누구인지는 받지도 남기지도 않는다: 방문은 브라우저가 스스로 만든 임의 번호로만 구분하고,
+ * 토큰·이름·검색어·누구의 카드를 봤는지는 보내지 않는다. IP 주소도 Apps Script 에서는 볼 수 없다.
+ * 원본은 site_stats 탭에 180일 두고 지운다.
+ * ================================================================== */
+var STAT_SHEET = 'site_stats', STAT_HEADERS = ['시각', '브라우저 번호', '방문 번호', '페이지', '들어온 곳', '처음', '머문 초', '스크롤 %', '로그인', '기기', '기능'];
+var STAT_PAGES = { events: 1, index: 1, board: 1, perks: 1, host: 1, my: 1, about: 1, respond: 1 };
+var STAT_FROM = { direct: 1, kakao: 1, instagram: 1, mail: 1, search: 1, calendar: 1, other: 1 };
+var STAT_DAYS = 180, STAT_DAY_MAX = 5000;
+function statRow_(b) {
+  var id = /^[a-z0-9]{8,20}$/, num = function (v, max) { v = Math.round(Number(v)); return v > 0 ? Math.min(v, max) : 0; };
+  if (!id.test(String(b.v)) || !id.test(String(b.s)) || STAT_PAGES[b.p] !== 1) return null;
+  var from = STAT_PAGES[b.f] === 1 || STAT_FROM[b.f] === 1 ? b.f : 'other', x = b.x && typeof b.x === 'object' ? b.x : {};
+  var feats = Object.keys(x).filter(function (k) { return /^[a-z][a-z_]{1,19}$/.test(k) && num(x[k], 99); }).slice(0, 25).map(function (k) { return k + ':' + num(x[k], 99); }).join(',');
+  return [new Date(), 'b' + b.v, 's' + b.s, b.p, from, b.n ? 1 : 0, num(b.t, 1800), num(b.d, 100), b.l ? 1 : 0, b.m ? 'm' : 'pc', feats];
+}
+function statAdd_(b) {
+  var row = statRow_(b);
+  var dk = 'stat:' + ymd_(new Date());
+  if (!row || tooMany_(dk, STAT_DAY_MAX)) return json_({ ok: false });
+  bump_(dk, 21600);
+  tab_(STAT_SHEET, STAT_HEADERS).appendRow(row);
+  return json_({ ok: true });
+}
+function statTrim_() {
+  var today = ymd_(new Date()); if (prop_('STAT_TRIM_AT') === today) return;
+  PropertiesService.getScriptProperties().setProperty('STAT_TRIM_AT', today);
+  var R = rowsOf_(STAT_SHEET, STAT_HEADERS), cut = Date.now() - STAT_DAYS * 864e5, n = 0;
+  while (n < R.rows.length && ms_(R.rows[n][0]) < cut) n++;   // 시간순으로 쌓인다
+  if (n) R.sh.deleteRows(2, n);
+}
+function statReport_(days) { return statSum_(rowsOf_(STAT_SHEET, STAT_HEADERS).rows, Math.max(1, Math.min(STAT_DAYS, days)), Date.now()); }
+function median_(a) { if (!a.length) return 0; a = a.slice().sort(function (x, y) { return x - y; }); var m = a.length >> 1; return a.length % 2 ? a[m] : Math.round((a[m - 1] + a[m]) / 2); }
+/* 시트 줄 → 요약. 한 페이지를 여러 번 나눠 보내도(탭 전환) '처음'이 1인 줄만 방문으로 세고, 머문 시간은 더한다. */
+function statSum_(rows, days, now) {
+  var cut = now - days * 864e5, V = {}, S = {}, P = {}, F = {}, X = {}, SRC = {}, W = {}, D = {};
+  var add = function (o, k, n) { o[k] = (o[k] || 0) + (n || 1); }, size = function (o) { return Object.keys(o).length; };
+  rows.forEach(function (r) {
+    var t = ms_(r[0]); if (!t) return;
+    var v = String(r[1]), wk = Math.floor((now - t) / (7 * 864e5)), day = day_(t);
+    if (wk < 9 && wk >= 0) { W[wk] = W[wk] || {}; W[wk][v] = 1; }
+    if (t < cut || t > now) return;
+    var s = String(r[2]), p = String(r[3]), first = Number(r[5]) === 1;
+    var vv = V[v] = V[v] || { days: {}, login: 0 }; vv.days[day] = 1; if (Number(r[8])) vv.login = 1;
+    var ss = S[s] = S[s] || { t: 0, path: [], m: r[9] === 'm', x: {} };
+    var pp = P[p] = P[p] || { n: 0, v: {}, sec: {}, dep: {} };
+    pp.v[v] = 1; var key = s + '|' + p;
+    pp.sec[key] = (pp.sec[key] || 0) + Number(r[6] || 0); pp.dep[key] = Math.max(pp.dep[key] || 0, Number(r[7] || 0)); ss.t += Number(r[6] || 0);
+    if (first) {
+      pp.n++; ss.path.push([t, p]);
+      if (STAT_FROM[r[4]] === 1) { if (ss.path.length === 1) add(SRC, String(r[4])); } else add(F, r[4] + '>' + p);
+    }
+    String(r[10] || '').split(',').forEach(function (kv) {
+      var a = kv.split(':'), n = Number(a[1]); if (!a[0] || !n) return;
+      var x = X[a[0]] = X[a[0]] || { n: 0, v: {} }; x.n += n; x.v[v] = 1; ss.x[a[0]] = 1;
+    });
+  });
+  var vs = Object.keys(V), ses = Object.keys(S).map(function (k) { return S[k]; }), exits = {}, starts = {};
+  ses.forEach(function (s) { if (!s.path.length) return; s.path.sort(function (a, b) { return a[0] - b[0]; }); add(starts, s.path[0][1]); add(exits, s.path[s.path.length - 1][1]); });
+  var has = function (k) { return ses.filter(function (s) { return s.x[k]; }).length; };
+  return { days: days, visitors: vs.length, visits: ses.length, returning: vs.filter(function (v) { return size(V[v].days) >= 2; }).length, login: vs.filter(function (v) { return V[v].login; }).length,
+    mobile: ses.filter(function (s) { return s.m; }).length, sec: median_(ses.map(function (s) { return s.t; })), one: ses.filter(function (s) { return s.path.length === 1; }).length,
+    pages: Object.keys(P).map(function (k) { var p = P[k]; return { p: k, n: p.n, v: size(p.v), sec: median_(Object.keys(p.sec).map(function (x) { return p.sec[x]; })), dep: median_(Object.keys(p.dep).map(function (x) { return p.dep[x]; })), start: starts[k] || 0, exit: exits[k] || 0 }; }).sort(function (a, b) { return b.n - a.n; }),
+    flows: Object.keys(F).map(function (k) { return [k, F[k]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 12),
+    sources: Object.keys(SRC).map(function (k) { return [k, SRC[k]]; }).sort(function (a, b) { return b[1] - a[1]; }),
+    features: Object.keys(X).map(function (k) { return { k: k, n: X[k].n, v: size(X[k].v) }; }).sort(function (a, b) { return b.v - a.v || b.n - a.n; }),
+    funnel: { gate: has('gate'), login: has('login'), form: has('form'), wait: has('wait'), rqOpen: has('rq_open'), rqSend: has('rq_send') },
+    weeks: [7, 6, 5, 4, 3, 2, 1, 0].map(function (k) { var a = Object.keys(W[k] || {}), b = W[k + 1] || {}; return { w: k, v: a.length, back: a.filter(function (x) { return b[x]; }).length }; }) };
 }

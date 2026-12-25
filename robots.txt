@@ -1,2 +1,9 @@
+# 검색 엔진에는 올리지 않는다. 카카오톡·메신저 링크 미리보기만 허용한다.
+User-agent: kakaotalk-scrap
+User-agent: facebookexternalhit
+User-agent: Twitterbot
+User-agent: Slackbot-LinkExpanding
+Allow: /
+
 User-agent: *
 Disallow: /

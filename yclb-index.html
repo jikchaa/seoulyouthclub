@@ -7,13 +7,17 @@
 <meta name="robots" content="noindex, nofollow" />
 <meta name="color-scheme" content="dark" />
 <title>YCLB Index · SEOUL YOUTH CLUB</title>
+<meta property="og:type" content="website" />
+<meta property="og:title" content="YCLB Index" />
+<meta property="og:description" content="서로 도움을 주고받는 유스클럽 회원 명부" />
+<meta property="og:image" content="https://members.seoulyouthclub.com/assets/og.png" />
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png" />
 <link rel="icon" type="image/png" sizes="512x512" href="assets/icon.png" />
 <link rel="apple-touch-icon" href="assets/icon-180.png" />
 <!-- Pretendard (SIL OFL 1.1). 한글·라틴을 한 글꼴로 그려 윈도우·맥·모바일에서 같은 모양으로 보인다. 필요한 글자 묶음만 받는다. -->
 <style>@view-transition{navigation:auto}@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}</style>
 <link rel="stylesheet" href="assets/pretendard/pretendardvariable-dynamic-subset.css" />
-<link rel="stylesheet" href="assets/base.css?v=20261223a" />
+<link rel="stylesheet" href="assets/base.css?v=20261225a" />
 <style>
   /* YCLB Index. 본인 확인 → 산업 분포 → 검색·필터 → 회원 카드. 데이터는 Apps Script가 확인한 사람에게만 내려준다. */
   .meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 1rem; margin-top: 1.1rem; font-size: .8rem; color: var(--text-3); font-variant-numeric: tabular-nums; }
@@ -35,6 +39,12 @@
   /* 분포 */
   /* 근무지 지도: 구마다 회원 수만큼 붉게 칠한다. 구를 누르면 그 구의 회원 목록이 지도 아래에 펼쳐진다. */
   .geo { padding: 1.4rem 0 1.2rem; }
+  .geo-box { border-bottom: 1px solid var(--line); margin-bottom: 1.2rem; }
+  .geo-box > summary { cursor: pointer; padding: .7rem 0; font-size: .82rem; font-weight: 700; color: var(--text-2); }
+  .geo-box > summary:hover { color: var(--text); }
+  .nm .new { margin-left: .4rem; font-size: .6rem; font-weight: 800; letter-spacing: .08em; color: var(--accent); vertical-align: .15em; }
+  .gate .gate-list, .gate-list { display: block; margin: 0; padding: 0 0 0 1.1rem; list-style: disc; color: var(--text); font-size: .9rem; line-height: 1.9; }
+  .gate-list li, .gate .gate-list li { display: list-item; border: 0; padding: 0; }
   .geo-map { position: relative; max-width: 32rem; margin: 0 auto; }
   .geo-map svg { display: block; width: 100%; height: auto; }
   .geo .gu { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.4; transition: fill .15s, opacity .15s; }
@@ -240,13 +250,13 @@
   .rq-row .fix { color: var(--text-3); font-size: .78rem; }
   .rq-ct .hint { font-size: .7rem; color: var(--text-3); }
 </style>
-<link rel="stylesheet" href="assets/club.css?v=20261223a" />
-<link rel="stylesheet" href="assets/site.css?v=20261223a" />
+<link rel="stylesheet" href="assets/club.css?v=20261225a" />
+<link rel="stylesheet" href="assets/site.css?v=20261225a" />
 </head>
 <body>
 <div class="admin-bar" id="adminBar" hidden><b>관리자 모드</b><span id="adminMsg">카드의 체크 칸을 누르면 바로 저장됩니다.</span><a href="admin#rec" style="color:inherit;font-weight:700">HOST·참석 기록은 관리자 페이지 →</a><span class="sp"></span><button type="button" id="adminSort" aria-pressed="false">참여 많은 순</button><button type="button" id="adminExit">나가기</button></div>
 <div class="shell">
-  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261223a"></script>
+  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261225a"></script>
   <header class="masthead">
     <h1 data-edit="index.title">YCLB Index</h1>
   </header>
@@ -256,6 +266,7 @@
         <div class="gate-copy">
           <p data-edit="index.gate.1">YCLB Index는 참여와 공개에 동의한 회원간 공유되는 회원 명부입니다.</p>
           <p data-edit="index.gate.2">로그인을 위해 최초 Index 신청서에 작성한 이름, 휴대폰 뒷자리, 이메일의 정보를 확인하고 있습니다. 로그인시 입력한 데이터는 저장되지 않습니다.</p>
+          <ul class="gate-list" data-edit="index.gate.list"><li>회원 카드: 소속, 하는 일, 도움 줄 수 있는 것</li><li>지역·업종·목적별로 찾고 커피챗이나 소개 요청 보내기</li><li>마감된 모임 대기 신청</li></ul>
         </div>
         <form class="gate-form" id="gateForm" novalidate>
           <h2 data-edit="index.gate.h">본인 확인</h2>
@@ -273,26 +284,29 @@
     <p class="state" id="view-state" hidden></p>
     <section id="view-board" hidden>
       <div class="pane" id="pane-dir">
+      <div class="tools">
+        <input class="search" id="q" type="search" placeholder="키워드 검색하기" aria-label="키워드 검색">
+        <div class="facet" role="group" aria-label="보기 기준">
+          <button type="button" data-facet="work" aria-pressed="true">지역별</button><button type="button" data-facet="ind" aria-pressed="false">업종별</button><button type="button" data-facet="want" aria-pressed="false">목적별</button><button type="button" data-facet="open" aria-pressed="false">연락 가능</button>
+        </div>
+        <div class="filters" id="indFilters" role="group" aria-label="필터"></div>
+        <div class="active" id="active" role="status"></div>
+      </div>
+      <details class="geo-box" id="geoBox"><summary>지도와 산업 분포로 보기</summary>
       <div class="geo" id="geo" aria-label="근무지·거주지 지도">
         <div class="geo-map" id="geoMap"></div>
         <div class="geo-hint" id="geoHint" hidden>붉게 칠한 구를 누르면 그곳 회원을 볼 수 있어요.</div>
         <div class="geo-out" id="geoOut" hidden></div>
         <div class="geo-pick" id="geoPick" role="region" aria-live="polite" hidden></div>
-        <a class="my-link" id="myLink" href="my" hidden>내 위치·연락 가능 상태·정보 수정은 My Page에서 →</a>
       </div>
       <div class="dist">
         <button type="button" class="dist-toggle" id="distToggle" aria-expanded="false" aria-controls="barsInd">데이터가 확인된 산업</button>
         <div class="bars" id="barsInd" hidden></div>
       </div>
-      <div class="tools">
-        <input class="search" id="q" type="search" placeholder="키워드 검색하기" aria-label="키워드 검색">
-        <div class="facet" role="group" aria-label="보기 기준">
-          <button type="button" data-facet="work" aria-pressed="true">지역별</button><button type="button" data-facet="ind" aria-pressed="false">업종별</button><button type="button" data-facet="open" aria-pressed="false">연락 가능</button>
-        </div>
-        <div class="filters" id="indFilters" role="group" aria-label="필터"></div>
-        <div class="active" id="active" role="status"></div>
-      </div>
+      </details>
       <div class="cards" id="cards"></div>
+      <a class="my-link" id="myLink" href="my" hidden>내 위치·연락 가능 상태·정보 수정은 My Page에서 →</a>
+
       <div class="badge-legend" id="badgeLegend">
         <div><span class="host">HOST</span><span data-edit="legend.host">최근 1년 안에 유스클럽에서 모임을 연 회원</span></div>
         <div><span class="host mentor">MENTOR</span><span data-edit="legend.insight">인사이트 세션 연사로 경험을 나눈 회원</span></div>
@@ -308,17 +322,17 @@
     <span data-edit="index.notice.1">이 명부는 참여와 공개에 동의한 회원에게만 접근이 허용됩니다. 외부 공유는 자제 부탁드리겠습니다.</span>
     <span data-edit="index.notice.2">내 정보 수정은 <a href="my">My Page</a>에서 할 수 있습니다. 삭제는 관리자에게 요청해 주세요.</span>
   </div>
-  <footer class="foot"></footer><script src="assets/shell.js?v=20261223a"></script>
+  <footer class="foot"></footer><script src="assets/shell.js?v=20261225a"></script>
 <dialog class="pf" id="formDlg"></dialog>
 </div>
-<script src="assets/site.js?v=20261223a"></script>
-<script src="assets/loc.js?v=20261223a"></script>
+<script src="assets/site.js?v=20261225a"></script>
+<script src="assets/loc.js?v=20261225a"></script>
 <script>
 "use strict";
 /* ------------------------------------------------------------------ *
  * 이 파일에는 회원 데이터가 없다. Apps Script(data/config.json 의
  * signupEndpoint)가 본인 확인을 마친 사람에게만 명부를 돌려준다.
- *   로그인: 이름 + 휴대폰 뒷자리 + 이메일 → 7일짜리 토큰(이 기기 localStorage)
+ *   로그인: 이름 + 휴대폰 뒷자리 + 이메일 → 60일 토큰(이 기기 localStorage, 쓰는 동안 자동 연장)
  *   관리자: 비밀번호를 서버가 확인한다(스크립트 속성 INDEX_ADMIN_KEY).
  * ------------------------------------------------------------------ */
 let ENDPOINT = "";
@@ -337,7 +351,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 const SEAL = '<span class="vb" role="img" aria-label="YCLB Index 인증"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="seal" d="M12.00 0.80 L14.48 2.73 L17.60 2.30 L18.79 5.21 L21.70 6.40 L21.27 9.52 L23.20 12.00 L21.27 14.48 L21.70 17.60 L18.79 18.79 L17.60 21.70 L14.48 21.27 L12.00 23.20 L9.52 21.27 L6.40 21.70 L5.21 18.79 L2.30 17.60 L2.73 14.48 L0.80 12.00 L2.73 9.52 L2.30 6.40 L5.21 5.21 L6.40 2.30 L9.52 2.73Z"/><path class="tick" d="M7.4 12.3 L10.6 15.4 L16.8 8.9"/></svg></span>';
 const count = arr => { const c = {}; arr.forEach(x => { if (x) c[x] = (c[x] || 0) + 1; }); return Object.entries(c).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ko")); };
 let inds = [];
-const state = { q: "", ind: "", work: "", job: "", open: "" };
+const state = { q: "", ind: "", work: "", job: "", open: "", want: "" };
 function bars(id, list, key) {
   const max = list.length ? list[0][1] : 1;
   document.getElementById(id).innerHTML = list.map(([k, n]) =>
@@ -386,7 +400,7 @@ function card(m, i) {
   const long = m.give.length > 90;
   return `<article class="card" data-mid="${m.id}">
     <div class="card-top">
-      <div class="who"><h3 class="nm">${esc(m.name)}${SEAL}${hostTag(m.id)}${m.nick ? `<span class="nk">${esc(m.nick)}</span>` : ""}</h3>
+      <div class="who"><h3 class="nm">${esc(m.name)}${SEAL}${isNew(m) ? `<span class="new" title="최근 30일 안에 등록하거나 정보를 고친 회원">NEW</span>` : ""}${hostTag(m.id)}${m.nick ? `<span class="nk">${esc(m.nick)}</span>` : ""}</h3>
         <div class="org">${esc(m.org)}</div>${pos ? `<div class="pos">${esc(pos)}</div>` : ""}${subTags(m.id)}${hostCk(m.id)}</div></div>
     <div class="pills"><span class="pill ind">${esc(m.ind)}</span><span class="pill">${esc(m.job)}</span>${m.work ? `<span class="pill">${esc(LOC.guOf(m.work) || m.work)}</span>` : ""}</div>
     ${m.give ? `<p class="give${long ? " clamp" : ""}" id="gv${i}">${esc(m.give)}</p>${long ? `<button type="button" class="give-more" data-t="gv${i}">더 보기</button>` : ""}` : ""}
@@ -399,7 +413,7 @@ function card(m, i) {
 /* '연락 가능' 보기에서는 연락 가능 상태를 켠 Index 회원만 보인다(그 외 가입자는 상태를 켤 수 없다). */
 const openView = () => facet === "open";
 function hitGuest(g) {
-  if (openView() || state.work || state.job || state.open) return false;
+  if (openView() || state.work || state.job || state.open || state.want) return false;
   if (state.ind && g.ind !== state.ind) return false;
   if (!state.q) return true;
   return [g.mask, g.org, g.ind, badgeText(g.id)].join(" ").toLowerCase().includes(state.q.toLowerCase());
@@ -425,11 +439,16 @@ function hit(m) {
   if (state.ind && m.ind !== state.ind) return false;
   if (state.work && !locs(m).some(l => l.area === state.work)) return false;
   if (state.job && m.job !== state.job) return false;
+  if (state.want && !m.want.includes(state.want)) return false;
   if (state.open && !(m.open || []).includes(state.open)) return false;
   if (openView() && !(m.open || []).length) return false;
   if (!state.q) return true;
   return [(m.open || []).join(" "), m.name, m.nick, m.org, m.dept, m.title, m.ind, m.job, m.work, m.ig, m.give, m.want.join(" "), badgeText(m.id)].join(" ").toLowerCase().includes(state.q.toLowerCase());
 }
+/* NEW: 최근 30일 안에 등록했거나 정보를 고친 회원(서버가 주는 at = 마지막 응답 날짜). 명단 맨 앞에 최근 순으로 둔다. */
+const newFrom = (() => { const d = new Date(Date.now() - 30 * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })();
+const isNew = m => !!m.at && m.at >= newFrom;
+const freshFirst = (a, b) => (isNew(b) - isNew(a)) || (isNew(a) && isNew(b) ? (a.at < b.at ? 1 : a.at > b.at ? -1 : 0) : 0);
 const isLatin = s => /^[A-Za-z]/.test(s);
 // latinFirst=false: 가나다 → A-Z, true: A-Z → 가나다
 function byName(a, b, latinFirst) {
@@ -443,7 +462,7 @@ function guestOrder(a, b) {
 function draw() {
   // 한 명단: Index 인증 회원(상세 카드)이 먼저, 그 뒤로 나머지 회원(성·소속·산업).
   const act = SORT_ACT && document.body.classList.contains("is-admin");
-  const vs = M.filter(hit).sort((a, b) => (act ? actTotal(b.id) - actTotal(a.id) : 0) || byName(a.name, b.name, false));
+  const vs = M.filter(hit).sort((a, b) => (act ? actTotal(b.id) - actTotal(a.id) : freshFirst(a, b)) || byName(a.name, b.name, false));
   const gs = G.filter(hitGuest).sort((a, b) => (act ? actTotal(b.id) - actTotal(a.id) : 0) || guestOrder(a, b)), list = vs.concat(gs);
   const cards = document.getElementById("cards");
   cards.innerHTML = list.length ? vs.map(card).join("") + gs.map(gcard).join("") : `<p class="empty">조건에 맞는 회원이 없습니다.</p>`;
@@ -460,17 +479,17 @@ function draw() {
   if (geoReady) dimGeo();
   document.querySelectorAll(".bar").forEach(b => b.setAttribute("aria-pressed", String(state[b.dataset.key] === b.dataset.val)));
   document.querySelectorAll("#indFilters button").forEach(b => b.setAttribute("aria-pressed", String((state[b.dataset.key] || "") === b.dataset.val)));
-  const parts = [state.ind && `산업 <b>${esc(state.ind)}</b>`, state.work && `지역 <b>${esc(state.work)}</b>`, state.job && `직무 <b>${esc(state.job)}</b>`, state.open && `연락 <b>${esc(state.open)}</b>`, state.q && `검색 <b>${esc(state.q)}</b>`].filter(Boolean);
+  const parts = [state.ind && `산업 <b>${esc(state.ind)}</b>`, state.work && `지역 <b>${esc(state.work)}</b>`, state.job && `직무 <b>${esc(state.job)}</b>`, state.open && `연락 <b>${esc(state.open)}</b>`, state.want && `찾는 연결 <b>${esc(state.want)}</b>`, state.q && `검색 <b>${esc(state.q)}</b>`].filter(Boolean);
   document.getElementById("active").innerHTML = (parts.length ? parts.map(p => `<span>${p}</span>`).join("") + `<button type="button" class="clear" id="clear">조건 지우기</button>` : "");
   const c = document.getElementById("clear");
-  if (c) c.addEventListener("click", () => { state.q = state.ind = state.work = state.job = state.open = ""; document.getElementById("q").value = ""; draw(); });
+  if (c) c.addEventListener("click", () => { state.q = state.ind = state.work = state.job = state.open = state.want = ""; document.getElementById("q").value = ""; draw(); });
 }
 function setupFilters() {
   inds = count(M.map(m => m.ind).concat(G.map(g => g.ind)));
   bars("barsInd", inds, "ind");
 
   document.querySelectorAll(".bar").forEach(b => b.addEventListener("click", () => {
-    if (facet !== "ind") { facet = "ind"; state.work = ""; renderFacet(); }
+    if (facet !== "ind") { facet = "ind"; state.work = state.open = state.want = ""; renderFacet(); }
     state[b.dataset.key] = state[b.dataset.key] === b.dataset.val ? "" : b.dataset.val; draw();
     document.getElementById("q").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }));
@@ -478,10 +497,10 @@ function setupFilters() {
 /* 필터 줄: 업종별이면 산업, 지역별이면 근무지·거주지 지역. 기준을 바꾸면 기존 조건은 지운다. */
 let facet = "work";   // 기본은 지역별
 function renderFacet() {
-  const key = facet === "work" ? "work" : facet === "open" ? "open" : "ind";
-  const list = key === "ind" ? inds : key === "open" ? count(M.flatMap(m => m.open || [])) : count(M.flatMap(m => locs(m).map(l => l.area)));
+  const key = facet === "work" ? "work" : facet === "open" ? "open" : facet === "want" ? "want" : "ind";
+  const list = key === "ind" ? inds : key === "open" ? count(M.flatMap(m => m.open || [])) : key === "want" ? count(M.flatMap(m => m.want)).slice(0, 12) : count(M.flatMap(m => locs(m).map(l => l.area)));
   const box = document.getElementById("indFilters");
-  box.setAttribute("aria-label", key === "ind" ? "업종" : key === "open" ? "연락 가능 상태" : "지역");
+  box.setAttribute("aria-label", key === "ind" ? "업종" : key === "open" ? "연락 가능 상태" : key === "want" ? "찾는 연결" : "지역");
   box.innerHTML = `<button type="button" data-key="${key}" data-val="" aria-pressed="true">전체</button>` +
     list.map(([k]) => `<button type="button" data-key="${key}" data-val="${esc(k)}" aria-pressed="false">${esc(k)}</button>`).join("");
   box.querySelectorAll("button").forEach(b => b.addEventListener("click", () => { state[key] = b.dataset.val; draw(); }));
@@ -489,7 +508,7 @@ function renderFacet() {
 }
 document.querySelectorAll(".facet button").forEach(b => b.addEventListener("click", () => {
   if (facet === b.dataset.facet) return;
-  facet = b.dataset.facet; state.ind = state.work = state.open = ""; renderFacet(); draw();
+  facet = b.dataset.facet; state.ind = state.work = state.open = state.want = ""; renderFacet(); draw();
 }));
 document.getElementById("distToggle").addEventListener("click", e => {
   const open = e.currentTarget.getAttribute("aria-expanded") !== "true";
@@ -504,7 +523,11 @@ function call(body) {
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" },   // preflight 없이
     body: JSON.stringify(Object.assign({ action: "index" }, body)),
-  }).then(r => r.json());
+  }).then(r => r.json()).then(res => {
+    /* 쓰는 동안은 서버가 하루에 한 번 새 토큰을 준다(로그인 유지). 그 사이 로그아웃했으면 저장하지 않는다. */
+    if (res && res.token && body.token && store.get(localStorage, TOKEN_KEY)) store.set(localStorage, TOKEN_KEY, res.token);
+    return res;
+  });
 }
 
 function view(which, text) {
@@ -573,19 +596,21 @@ function pickArea(area, keep) {
   box.querySelector("[data-x]").onclick = () => pickArea("", true);
   box.querySelectorAll("[data-go]").forEach(b => b.onclick = () => goCard(b.dataset.go));
   box.querySelector("[data-flt]").onclick = () => {
-    if (facet !== "work") { facet = "work"; state.ind = state.open = ""; renderFacet(); }
+    if (facet !== "work") { facet = "work"; state.ind = state.open = state.want = ""; renderFacet(); }
     state.work = area; draw();
     document.querySelectorAll('#indFilters [data-key="work"]').forEach(b => b.setAttribute("aria-pressed", b.dataset.val === area));
     document.getElementById("cards").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
 }
+const geoBox = document.getElementById("geoBox");
+geoBox.addEventListener("toggle", () => { if (geoBox.open && !geoReady && M.length) { setupGeo(); geoReady = true; dimGeo(); } });
 function resetGeo() { document.getElementById("geoMap").innerHTML = ""; geoReady = false; }
 addEventListener("resize", () => {
   const w = document.getElementById("geoMap").clientWidth;
   if (geoReady && Math.abs(w - geoW) > 80) { resetGeo(); setupGeo(); geoReady = true; dimGeo(); }
 });
 function goCard(id) {
-  if (state.q || state.ind || state.work || state.open) { state.q = state.ind = state.work = state.open = ""; document.getElementById("q").value = ""; draw(); }
+  if (state.q || state.ind || state.work || state.open || state.want) { state.q = state.want = state.ind = state.work = state.open = ""; document.getElementById("q").value = ""; draw(); }
   const c = document.querySelector(`#cards [data-mid="${id}"]`); if (!c) return;
   c.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   c.classList.add("flash"); setTimeout(() => c.classList.remove("flash"), 1600);
@@ -616,7 +641,7 @@ function show(data, res) {
   renderFacet();
   view("board");
   if (geoReady) resetGeo();
-  setupGeo(); geoReady = true;
+  if (geoBox.open) { setupGeo(); geoReady = true; }   // 지도는 펼쳤을 때만 그린다
   document.getElementById("myLink").hidden = !ME || isAdmin();
   showClub(res);
   draw();

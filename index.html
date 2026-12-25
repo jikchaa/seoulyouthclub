@@ -6,6 +6,10 @@
 <!-- 회원 이름이 검색에 걸리지 않게 한다. 주소를 아는 사람만 본다. -->
 <meta name="robots" content="noindex, nofollow" />
 <title>Upcoming Events · SEOUL YOUTH CLUB</title>
+<meta property="og:type" content="website" />
+<meta property="og:title" content="SEOUL YOUTH CLUB · Events" />
+<meta property="og:description" content="다가오는 모임을 보고 참석·대기를 신청하세요." />
+<meta property="og:image" content="https://members.seoulyouthclub.com/assets/og.png" />
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png" />
 <link rel="icon" type="image/png" sizes="512x512" href="assets/icon.png" />
 <link rel="apple-touch-icon" href="assets/icon-180.png" />
@@ -192,6 +196,26 @@
   }
   .apply:hover { background: rgba(198, 42, 45, 0.14); color: var(--accent); }
   .apply::after { content: "\2192"; }
+  /* ---------- 새 소식 · 대기 · 캘린더 구독 ---------- */
+  .news { border: 1px solid var(--line-strong); border-radius: 2px; background: var(--surface); padding: 1rem 1.1rem; margin: 1.4rem 0 1.8rem; }
+  .news[hidden], .cal-box[hidden] { display: none; }
+  .news h2 { margin: 0 0 0.5rem; font-size: 0.78rem; font-weight: 700; color: var(--text-2); }
+  .news ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+  .news li a { display: grid; grid-template-columns: 5.4rem minmax(0, 1fr); gap: 0.7rem; font-size: 0.86rem; line-height: 1.5; color: var(--text); text-decoration: none; }
+  .news li a:hover { color: var(--accent); }
+  .news li span { color: var(--text-3); font-size: 0.76rem; padding-top: 0.1rem; }
+  .news li.hot a { color: var(--accent); font-weight: 700; }
+  .news li.hot span { color: var(--accent); }
+  .list-tools { margin: 0.9rem 0 0; font-size: 0.78rem; color: var(--text-3); }
+  .cal-sub { appearance: none; background: none; border: 0; padding: 0.3rem 0; font: inherit; color: var(--text-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .cal-sub:hover { color: var(--text); }
+  .cal-box { margin-top: 0.4rem; line-height: 1.7; }
+  .cal-box a { color: var(--accent); margin-right: 1rem; }
+  .row-new { display: inline-block; margin-left: 0.45rem; font-size: 0.6rem; font-weight: 800; letter-spacing: 0.08em; color: var(--accent); vertical-align: 0.15em; }
+  .row.is-target .rd-n { color: var(--accent); }
+  .row-panel > .signup { border-top: 0; padding-top: 0; }
+  .wait-msg { font-size: 0.86rem; line-height: 1.65; color: var(--text); }
+  .wait-acts { display: flex; flex-wrap: wrap; gap: 0.5rem; }
   /* ---------- 상세 ---------- */
   .detail-grid[data-noimage="true"] { grid-template-columns: 1fr; }
   .detail-figure img {
@@ -406,12 +430,12 @@
   .verify-note { margin: 1.2rem 0 0; font-size: 0.78rem; color: var(--text-2); }
   .foot { margin-top: 3rem; padding-top: 1.4rem; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 1rem; font-size: 0.75rem; color: var(--text-3); }
 </style>
-<link rel="stylesheet" href="assets/site.css?v=20261223a" />
+<link rel="stylesheet" href="assets/site.css?v=20261225a" />
 </head>
 <body>
 
 <div class="shell">
-  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261223a"></script>
+  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261225a"></script>
 
   <header class="masthead">
     <div class="masthead-top">
@@ -424,10 +448,15 @@
   </section>
 
   <main>
+    <section class="news" id="news" aria-label="새 소식" hidden></section>
     <p class="section-label section-members" data-edit="events.label">Members Only</p>
     <section class="featured" id="featured" aria-label="대형 모임" hidden></section>
     <div class="filters" id="filters" role="group" aria-label="모임 종류" hidden></div>
     <div class="list" id="upcomingList"></div>
+    <div class="list-tools" id="calTools" hidden>
+      <button type="button" class="cal-sub" id="calSub" aria-expanded="false" aria-controls="calBox">모임 일정을 내 캘린더에서 자동으로 받기</button>
+      <div class="cal-box" id="calBox" hidden><a id="calApple">iPhone · Mac 캘린더</a><a id="calGoogle" target="_blank" rel="noopener noreferrer">구글 캘린더</a><br>한 번만 추가하면 새 모임이 자동으로 들어옵니다. 반영까지 하루 정도 걸릴 수 있습니다. 구글 캘린더는 PC에서 추가해 주세요.</div>
+    </div>
 
     <section class="past" id="pastWrap" hidden>
       <h2 class="past-title" data-edit="events.past">Past Events</h2>
@@ -437,14 +466,14 @@
     <p class="verify-note"><span id="statVerified" class="legend" hidden></span></p>
   </main>
 
-  <footer class="foot"></footer><script src="assets/shell.js?v=20261223a"></script>
+  <footer class="foot"></footer><script src="assets/shell.js?v=20261225a"></script>
 </div>
 
 
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/site.js?v=20261223a"></script>
+<script src="assets/site.js?v=20261225a"></script>
 <script>
 (function () {
   "use strict";
@@ -472,10 +501,10 @@
 
   var MONTHS = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
   var DOW = ["일","월","화","수","목","금","토"];
-  var STATUS_LABEL = { open: "모집중", closed: "마감", waitlist: "대기 모집중" };
-  var STATUS_WEIGHT = { open: 0, waitlist: 1, closed: 2 };
+  var STATUS_LABEL = { open: "모집중", soon: "모집 예정", closed: "마감", waitlist: "대기 모집중" };
+  var STATUS_WEIGHT = { open: 0, soon: 1, waitlist: 2, closed: 3 };
 
-  var state = { events: [], notices: [], updated: "", signups: {} };
+  var state = { events: [], notices: [], updated: "", signups: {}, waits: null, waitMax: 4, news: null };
 
   /* ---------------- 날짜 ---------------- */
 
@@ -543,7 +572,9 @@
   function effectiveStatus(ev) {
     /* 날짜가 지난 모임은 무엇으로 저장돼 있든 마감이다. */
     if (ev.date && ev.date < toISO(todayStart())) return "closed";
-    if (ev.status && ev.status !== "auto") return ev.status;
+    /* 모집 예정: 모집 시작일이 되면 저절로 자동(모집중)으로 바뀐다. */
+    var soonDone = ev.status === "soon" && ev.openAt && ev.openAt <= toISO(todayStart());
+    if (ev.status && ev.status !== "auto" && !soonDone) return ev.status;
     /* 대형 이벤트는 명단으로 마감을 판단하지 않는다 — 정원 개념이 다르다. */
     if (isBigEvent(ev)) return "open";
     var r = roster(ev);
@@ -702,15 +733,141 @@
   var TOKEN_KEY = "yclb-index-token";
   function lsGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
   function loggedIn() { return !!lsGet(TOKEN_KEY); }
-  function loginBox() {
+  function loginBox(wait) {
     var box = el("div", "signup");
-    box.appendChild(el("div", "hint", "참석 신청은 YCLB Index 회원 로그인 후 할 수 있습니다. 한 번 로그인하면 이 기기에서 계속 유지됩니다."));
-    var a = el("a", "apply", "로그인하고 신청하기 →");
+    box.appendChild(el("div", "hint", wait
+      ? "마감된 모임입니다. 대기 신청은 YCLB Index 회원만 할 수 있고, 취소 자리가 나면 순서대로 먼저 연락드립니다."
+      : "참석 신청은 YCLB Index 회원 로그인 후 할 수 있습니다. 로그인은 이 기기에서 유지됩니다."));
+    var acts = el("div", "wait-acts");
+    var a = el("a", "apply", wait ? "로그인하고 대기 신청하기" : "로그인하고 신청하기");
     a.href = "my";
-    a.addEventListener("click", function () { try { sessionStorage.setItem("yclb-back", location.pathname + location.search); } catch (_) {} });
-    box.appendChild(a);
+    a.addEventListener("click", function () { try { sessionStorage.setItem("yclb-back", location.pathname + "?e=" + encodeURIComponent(box.dataset.ev || "")); } catch (_) {} });
+    acts.appendChild(a);
+    if (wait) { var j = el("a", "apply", "Index 참여 신청"); j.href = "https://forms.gle/X382yeoP3pL44kKF9"; j.target = "_blank"; j.rel = "noopener noreferrer"; acts.appendChild(j); }
+    box.appendChild(acts);
     return box;
   }
+
+  /* ---------------- 대기 신청 ----------------
+     마감된 모임의 취소표를 기다린다. Index 회원만, 모임마다 최대 4명. 순번·안내·답변 기한은 서버(op wait…)가 정한다. */
+  function canWait(ev) {
+    var st = effectiveStatus(ev);
+    return !isBigEvent(ev) && !isOpenMeet(ev) && ev.wait !== false && daysUntil(ev.date) >= 0 && (st === "closed" || st === "waitlist");
+  }
+  function waitOf(ev) { return (state.waits && state.waits[ev.id]) || { n: 0 }; }
+  function waitLabel(ev) {
+    var w = waitOf(ev), my = w.my;
+    if (my && my.st === "참석") return "참석 확정";
+    if (my && my.st === "안내") return "자리 났음";
+    if (my) return "대기 " + my.pos + "번";
+    return w.n >= state.waitMax ? "대기 마감" : "대기 신청";
+  }
+  function dueLabel(ms) { var d = new Date(ms); return (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+  function api(body) {
+    return fetch(SIGNUP_ENDPOINT, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(Object.assign({ action: "index", token: lsGet(TOKEN_KEY) }, body)) }).then(function (r) { return r.json(); }).then(function (d) {
+        if (d && d.token && loggedIn()) try { localStorage.setItem(TOKEN_KEY, d.token); } catch (_) {}
+        if (d && d.expired) { try { ["yclb-index-token", "yclb-index-snap", "yclb-club-snap", "yclb-my-snap"].forEach(function (k) { localStorage.removeItem(k); }); } catch (_) {} state.waits = null; render(); }
+        return d || {};
+      });
+  }
+  function buildWait(ev) {
+    if (!loggedIn()) return loginBox(true);
+    var w = waitOf(ev), my = w.my, box = el("div", "signup"), acts = el("div", "wait-acts"), msg = el("div", "hint");
+    var btn = function (cls, text, kind, body) {
+      var b = el("button", "btn" + cls, text); b.type = "button"; b.dataset.wait = kind;
+      b.addEventListener("click", function () {
+        if (kind === "cancel" && !confirm("대기를 취소할까요? 다시 신청하면 맨 뒤 순번이 됩니다.")) return;
+        if (kind === "decline" && !confirm("이번 자리를 다음 순번 회원에게 넘길까요?")) return;
+        acts.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
+        msg.className = "hint"; msg.textContent = "처리 중…";
+        api(body).then(function (d) {
+          if (d.waits) { state.waits = d.waits; openPanel[ev.id] = true; render(); }
+          if (!d.ok) { toast(d.error || "처리하지 못했습니다."); if (!d.waits) throw new Error(d.error || "처리하지 못했습니다."); return; }
+          var nw = waitOf(ev).my;
+          toast(kind === "join" && nw ? "대기 " + nw.pos + "번으로 신청됐습니다." : kind === "accept" ? (nw && nw.st === "참석" ? "참석이 확정됐습니다." : "답변 기한이 지났습니다.") : kind === "decline" ? "다음 순번 회원에게 넘겼습니다." : "대기를 취소했습니다.");
+        }).catch(function (e) { acts.querySelectorAll("button").forEach(function (x) { x.disabled = false; }); msg.className = "err"; msg.textContent = (e && e.message && !/fetch/i.test(e.message)) ? e.message : "연결이 끊겼습니다. 다시 눌러 주세요."; });
+      });
+      acts.appendChild(b);
+    };
+    var say = function (t) { box.appendChild(el("div", "wait-msg", t)); };
+    if (state.waits === null) { say("대기 현황을 불러오는 중입니다…"); return box; }
+    if (my && my.st === "안내") {
+      say("자리가 났습니다. " + dueLabel(my.due) + "까지 답해 주세요. 그때까지 답이 없으면 다음 순번으로 넘어갑니다.");
+      btn(" btn-primary", "참석하기", "accept", { op: "waitAnswer", w: my.id, act: "accept" });
+      btn("", "이번에는 양보하기", "decline", { op: "waitAnswer", w: my.id, act: "decline" });
+    } else if (my && my.st === "참석") { say("참석이 확정됐습니다. 자세한 안내는 관리자가 이어서 드립니다."); return box; }
+    else if (my) {
+      say("대기 " + my.pos + "번입니다. 자리가 나면 Index에 적은 이메일로 알려 드립니다. 답변 기한이 있으니 메일을 확인해 주세요.");
+      btn("", "대기 취소", "cancel", { op: "waitCancel", id: my.id });
+    } else if (w.n >= state.waitMax) { say("대기 인원 " + state.waitMax + "명이 모두 찼습니다."); return box; }
+    else {
+      say("취소 자리가 나면 대기 순서대로 이메일로 먼저 알려 드립니다. 현재 대기 " + w.n + "명 · 최대 " + state.waitMax + "명.");
+      btn(" btn-primary", "대기 신청하기", "join", { op: "waitJoin", eventId: ev.id });
+    }
+    box.appendChild(acts); box.appendChild(msg);
+    return box;
+  }
+  /* 로그인한 회원: 내 대기 현황과 새 소식을 한 번에 받는다. */
+  function loadHome() {
+    if (!SIGNUP_ENDPOINT || !loggedIn()) return;
+    api({ op: "home" }).then(function (d) {
+      if (!d.ok) { if (!d.expired) { state.waits = {}; render(); } return; }
+      state.waits = d.waits || {}; state.waitMax = d.max || 4; state.news = d.news || null; render();
+    }).catch(function () { state.waits = {}; render(); });
+  }
+
+  /* ---------------- 새 소식 ----------------
+     지난 방문 이후 바뀐 것만 보인다. 기준 시각은 방문(탭)마다 한 번 정하고, 새 모임은 이 기기에서 본 적 없는 모임으로 센다. */
+  var NEWS_BASE = (function () {
+    try {
+      var b = sessionStorage.getItem("yclb-news-base"), last = Number(localStorage.getItem("yclb-seen")) || 0;
+      if (b === null) { b = String(last); sessionStorage.setItem("yclb-news-base", b); }
+      localStorage.setItem("yclb-seen", String(Date.now()));
+      return Number(b);
+    } catch (_) { return 0; }
+  })();
+  var newEv = null;
+  function markNewEvents() {
+    if (newEv) return; newEv = {};
+    var ids = state.events.map(function (e) { return e.id; });
+    try {
+      var k = sessionStorage.getItem("yclb-ev-base"); if (k === null) { k = localStorage.getItem("yclb-ev-seen") || ""; sessionStorage.setItem("yclb-ev-base", k); }
+      if (k) { var seen = JSON.parse(k); ids.forEach(function (id) { if (seen.indexOf(id) < 0) newEv[id] = 1; }); }
+      localStorage.setItem("yclb-ev-seen", JSON.stringify(ids));
+    } catch (_) {}
+  }
+  function renderNews() {
+    var box = document.getElementById("news"), items = [], up = splitEvents().upcoming;
+    var base = NEWS_BASE || Date.now() - 14 * 864e5, N = state.news || {};
+    var add = function (k, t, href, hot) { items.push([k, t, href, hot]); };
+    up.forEach(function (ev) { var my = waitOf(ev).my; if (my && my.st === "안내") add("자리 났음", ev.title + " · " + dueLabel(my.due) + "까지 답해 주세요", "?e=" + encodeURIComponent(ev.id), true); });
+    up.forEach(function (ev) { if (newEv && newEv[ev.id]) add("새 모임", ev.title, "?e=" + encodeURIComponent(ev.id)); });
+    var seenRe = {}; (N.replies || []).forEach(function (p) { if (p.ts > base && !seenRe[p.id]) { seenRe[p.id] = 1; add("내 글에 답", p.t, "board#post-" + p.id); } });
+    (N.posts || []).filter(function (p) { return p.ts > base; }).slice(0, 2).forEach(function (p) { add("Board", p.t, "board#post-" + p.id); });
+    var day = toISO(new Date(base)), ms = (N.members || []).filter(function (m) { return m.at >= day; });
+    if (ms.length) add("Index", ms.slice(0, 3).map(function (m) { return m.name + (m.org ? "(" + m.org + ")" : ""); }).join(" · ") + (ms.length > 3 ? " 외" : "") + " 님이 등록하거나 프로필을 고쳤습니다", "yclb-index");
+    (N.perks || []).filter(function (p) { return p.ts > base; }).slice(0, 1).forEach(function (p) { add("새 혜택", p.n + " · " + p.v, "perks"); });
+    box.hidden = !items.length; box.textContent = "";
+    if (!items.length) return;
+    box.appendChild(el("h2", null, NEWS_BASE ? "지난 방문 이후 새 소식" : "최근 소식"));
+    var ul = el("ul");
+    items.slice(0, 6).forEach(function (it) {
+      var li = el("li", it[3] ? "hot" : ""), a = el("a"); a.href = it[2]; a.appendChild(el("span", null, it[0])); a.appendChild(document.createTextNode(it[1]));
+      if (it[2].charAt(0) === "?") a.addEventListener("click", function (e) { e.preventDefault(); goEvent(decodeURIComponent(it[2].slice(3))); });
+      li.appendChild(a); ul.appendChild(li);
+    });
+    box.appendChild(ul);
+  }
+  /* 모임 바로가기(?e=모임ID): 그 줄로 가서 신청·대기 칸을 펼친다. 카톡 공지·메일의 링크가 이 주소를 쓴다. */
+  var openPanel = {}, target = (location.search.match(/[?&]e=([^&]+)/) || [])[1] || "";
+  try { target = decodeURIComponent(target); } catch (_) { target = ""; }
+  if (target) openPanel[target] = true;
+  function goEvent(id) {
+    openPanel[id] = true; target = id; render();
+    var row = document.getElementById("ev-" + id); if (row) row.scrollIntoView({ block: "center" });
+  }
+
   /* 로그인할 때 받아 둔 내 이름·카톡 닉네임으로 신청 칸을 미리 채운다(고칠 수 있다). */
   function myInfo() {
     var o = { name: "", nick: "" };
@@ -728,7 +885,8 @@
 
   function buildSignup(ev) {
     var status = effectiveStatus(ev);
-    if (status === "closed" || daysUntil(ev.date) < 0) return null;
+    if (canWait(ev)) return buildWait(ev);   // 마감·만석: 참석 신청 대신 대기 신청
+    if (status === "closed" || status === "soon" || daysUntil(ev.date) < 0) return null;
 
     /* 구글폼 주소를 넣어둔 이벤트는 그쪽으로 보낸다 — 관리자가 일부러 지정한 경로다.
        비어 있을 때만 페이지 안의 신청 폼을 쓴다. */
@@ -739,9 +897,6 @@
     if (!SIGNUP_ENDPOINT) return null;
     if (!loggedIn()) return loginBox();
     var mine = myInfo();
-
-    var r = roster(ev);
-    var full = ev.capacity && r.going.length >= ev.capacity;
 
     var box = el("div", "signup");
     var row = el("div", "signup-row");
@@ -763,15 +918,13 @@
     kakao.maxLength = 30;
     kakao.value = mine.nick;
 
-    var btn = el("button", "btn btn-primary", full ? "대기 신청" : "참석 신청");
+    var btn = el("button", "btn btn-primary", "참석 신청");
     btn.type = "button";
 
     row.appendChild(name); row.appendChild(phone); row.appendChild(kakao); row.appendChild(btn);
     box.appendChild(row);
 
-    var msg = el("div", "hint", full
-      ? "정원이 찼습니다. 신청하면 대기 순번으로 올라갑니다. 휴대폰 뒷자리는 동명이인 구분에만 쓰입니다."
-      : "휴대폰 뒷자리는 동명이인 구분에만 쓰입니다. 뒷자리와 닉네임은 주최자만 보고, 명단에는 이름만 보입니다.");
+    var msg = el("div", "hint", "휴대폰 뒷자리는 동명이인 구분에만 쓰입니다. 뒷자리와 닉네임은 주최자만 보고, 명단에는 이름만 보입니다.");
     box.appendChild(msg);
 
     btn.addEventListener("click", function () {
@@ -786,9 +939,7 @@
       msg.className = "hint"; msg.textContent = "신청 중…";
 
       submitSignup(ev.id, nv, pv, kv).then(function (res) {
-        var done = res.waitlisted
-          ? nv + "님, 대기 " + res.position + "번으로 접수됐습니다."
-          : nv + "님, 신청됐습니다 — " + res.position + "번째입니다.";
+        var done = nv + "님, 신청됐습니다 — " + res.position + "번째입니다.";
         msg.className = "ok";
         msg.textContent = done;
         name.value = ""; phone.value = ""; kakao.value = "";
@@ -1068,6 +1219,8 @@
 
     var row = el("article", "row");
     row.dataset.state = status;
+    row.id = "ev-" + ev.id;
+    if (ev.id === target) row.classList.add("is-target");
     if (past) row.classList.add("is-past");
 
     var main = el("div", "row-main");
@@ -1086,13 +1239,14 @@
     var tt = el("div", "row-title");
     var h = el("h3");
     h.appendChild(el("span", "row-name", ev.title));
+    if (!past && newEv && newEv[ev.id]) h.appendChild(el("span", "row-new", "NEW"));
     tt.appendChild(h);
     var metaText = [ev.time, ev.place, ev.fee].filter(Boolean).join(" · ");
     if (metaText) tt.appendChild(el("div", "row-meta", metaText));
     if (!big) {
       if (going) {
         tt.appendChild(el("div", "row-names", "참석 " + r.going.length + "명"));
-      } else if (!past && !openMeet && status !== "closed") {
+      } else if (!past && !openMeet && status !== "closed" && status !== "soon") {
         tt.appendChild(el("div", "row-meta", "첫 번째 참석자가 되어보세요"));
       }
       if (r.waiting.length) tt.appendChild(el("div", "row-meta", "대기 " + r.waiting.length + "명"));
@@ -1116,7 +1270,10 @@
     /* 신청 링크로 받는 모임은 자리 수 대신 접수 중임만 알린다. 마감된 모임은 꽉 찬 것으로 보인다. */
     var closedFull = status === "closed";
     var viaForm = !closedFull && !!safeUrl(ev.formUrl);
-    if (!big && !openMeet && !past && viaForm) {
+    if (status === "soon" && !past) {
+      var oa = ev.openAt ? parseDate(ev.openAt) : null;
+      seat.appendChild(el("small", null, oa ? (oa.getMonth() + 1) + "월 " + oa.getDate() + "일 모집 시작" : "곧 모집을 시작합니다"));
+    } else     if (!big && !openMeet && !past && viaForm) {
       seat.appendChild(el("small", null, "참석 신청 접수 중"));
     } else if (!big && !openMeet && !past && ev.capacity) {
       var cap = ev.capacity, left = closedFull ? 0 : Math.max(0, cap - going);
@@ -1142,10 +1299,12 @@
       action = extra ? toggleButton(extra, "row-btn") : el("span", "row-btn off", past ? "종료" : "정보 준비 중");
     } else if (past) {
       action = el("span", "row-btn off", "종료");
-    } else if (status === "closed" || !signup) {
+    } else if (status === "soon") {
+      action = el("span", "row-btn off", "모집 예정");
+    } else if (!signup) {
       action = el("span", "row-btn off", "모집 마감");
     } else {
-      action = el("button", "row-btn", status === "waitlist" ? "대기 신청" : "참석 신청");
+      action = el("button", "row-btn", canWait(ev) ? waitLabel(ev) : "참석 신청");
       action.type = "button";
     }
     seat.appendChild(action);
@@ -1156,11 +1315,13 @@
     /* 참석 신청 칸은 버튼을 눌러야 펼쳐진다. */
     if (signup) {
       var panel = el("div", "row-panel");
-      panel.hidden = true;
+      panel.hidden = !openPanel[ev.id];
+      if (signup.classList) signup.dataset.ev = ev.id;
       panel.appendChild(signup);
       row.appendChild(panel);
       action.addEventListener("click", function () {
         panel.hidden = !panel.hidden;
+        openPanel[ev.id] = !panel.hidden;
         var first = panel.querySelector("input.phone") || panel.querySelector("input");
         if (!panel.hidden && first) first.focus();
       });
@@ -1225,6 +1386,7 @@
   function render() {
     var g = splitEvents();
     renderNotices();
+    markNewEvents(); renderNews();
     renderFeatured();
 
     var normalUp = g.upcoming.filter(function (ev) { return !isBigEvent(ev); });
@@ -1272,6 +1434,16 @@
     toastTimer = window.setTimeout(function () { toastEl.classList.remove("show"); }, 2800);
   }
 
+  /* ---------------- 캘린더 구독 ---------------- */
+  function setupCalSub() {
+    if (!SIGNUP_ENDPOINT) return;
+    var feed = SIGNUP_ENDPOINT.replace(/^https?:/, "webcal:") + "?action=ics", b = document.getElementById("calSub"), box = document.getElementById("calBox");
+    document.getElementById("calApple").href = feed;
+    document.getElementById("calGoogle").href = "https://calendar.google.com/calendar/render?cid=" + encodeURIComponent(feed);
+    document.getElementById("calTools").hidden = false;
+    b.addEventListener("click", function () { box.hidden = !box.hidden; b.setAttribute("aria-expanded", String(!box.hidden)); });
+  }
+
   /* ---------------- 부팅 ---------------- */
 
   loadConfig()
@@ -1284,7 +1456,10 @@
       state.events = Array.isArray(d.events) ? d.events : [];
       state.notices = Array.isArray(d.notices) ? d.notices : [];
       state.updated = d.updated || "";
+      if (loggedIn() && !SIGNUP_ENDPOINT) state.waits = {};
       render();
+      if (target) { var tr = document.getElementById("ev-" + target); if (tr) tr.scrollIntoView({ block: "center" }); }
+      setupCalSub(); loadHome();
       return refreshSignups();
     })
     .catch(function (e) {
