@@ -91,5 +91,13 @@ go(0, {}); go(0, { n: 0, t: 20, d: 100, x: {} }); T.C.now += 6e4; T.ctx.indexPos
 ok(T.ctx.indexPost_({ op: 'statAdmin', adminKey: 'no' }).adminFail, '요약은 관리자만');
 const R = T.adm({ op: 'statAdmin', days: 28 }).stat, ev = R.pages.find(p => p.p === 'events'); ok(R.visitors === 2 && R.returning === 1 && R.visits === 3 && R.one === 2 && ev.n === 2 && ev.sec === 40, '방문·재방문·머문 시간 ' + JSON.stringify(R.pages));
 ok(R.flows[0][0] === 'events>index' && R.sources.length === 2 && R.funnel.login === 1 && R.funnel.rqOpen === 1 && R.features.find(f => f.k === 'rq_open').n === 2, '경로·기능');
+const dl = R.daily; ok(dl.length === 28 && dl[27].d === '2027-01-05' && dl[27].v === 1 && dl[27].b === 0 && dl[26].b === 1 && dl[23].v === 1 && dl[23].b === 0 && dl[23].p.events === 1 && dl[24].v === 0, '날짜별 추이(빈 날 0, 다시 온 방문자)');
+// 10) 레터: 두 조건을 모두 채운 날만, 관리자에게만, 14일에 한 번
+const LV = [1, 5, 9].map(i => ({ id: 'l' + i, title: '모임' + i, date: '2027-01-1' + i, time: '7pm', status: 'closed' })).concat([{ id: 'o1', title: '모집1', date: '2027-01-30', status: 'open' }]);
+let Q = make(LV); Q.ctx.letterTick_(); ok(!Q.admin.length && Q.ctx.letterCheck_().soon.length === 3 && Q.ctx.letterCheck_().open.length === 1, '모집 중 1개면 시안 없음');
+LV.push({ id: 'o2', title: '<b>모집2', date: '2027-02-08', status: 'soon', openAt: '2027-01-01' }, { id: 'far', title: '먼 모임', date: '2027-02-20', status: 'open' }); Q = make(LV); Q.ctx.letterTick_(); Q.ctx.letterTick_();
+ok(Q.admin.length === 1 && Q.admin[0].to === 'owner@x.com' && !Q.mails.length && /시안입니다/.test(Q.admin[0].body) && /&lt;b&gt;모집2/.test(Q.admin[0].htmlBody) && !/먼 모임/.test(Q.admin[0].body), '조건이 되면 관리자에게만 시안 한 통');
+ok(!/@x\.com|010111/.test(Q.admin[0].htmlBody), '시안에 회원 이메일·번호 없음');
+Q.C.now += DAY; Q.ctx.letterTick_(); ok(Q.admin.length === 1, '14일 안에는 다시 보내지 않음'); ok(Q.ctx.indexPost_({ op: 'letterAdmin', send: true, adminKey: 'x' }).adminFail && Q.admin.length === 1, '시안 요청은 관리자만');
 T.C.now += 178 * DAY; T.ctx.statTrim_(); ok(T.tabs.site_stats.length === 3, '180일 지난 기록만 삭제 ' + T.tabs.site_stats.length);
 done('대기·통계(서버)');

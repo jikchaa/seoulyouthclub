@@ -267,7 +267,22 @@
   .st-tab td { text-align: right; padding: .45rem .5rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
   .st-tab th:first-child, .st-tab td:first-child { text-align: left; padding-left: 0; }
   .st-scroll { overflow-x: auto; }
-  .st-range { display: flex; gap: .4rem; }
+  .st-range { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .tr { margin: 1rem 0 0; min-width: 0; }
+  .tr figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem 1rem; font-size: .8rem; color: var(--text-2); min-height: 1.6rem; }
+  .tr figcaption b { color: var(--text); }
+  .tr figcaption i { display: inline-block; width: .6rem; height: .6rem; border-radius: 2px; margin-right: .35rem; }
+  .tr-tip { font-style: normal; margin-left: auto; color: var(--text); font-variant-numeric: tabular-nums; }
+  .tr-svg { display: block; width: 100%; min-width: 34rem; height: auto; }
+  .tr-svg.sm { min-width: 0; }
+  .tr-svg line { stroke: var(--line); stroke-width: 1; }
+  .tr-svg text { fill: var(--text-3); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .tr-svg.sm text { font-size: 20px; }
+  .tr-c { outline: none; }
+  .tr-c:hover rect, .tr-c:focus-visible rect { fill: rgba(236, 231, 220, .08); }
+  .tr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: .4rem 1.6rem; }
+  .tr-tab { margin-top: 1rem; font-size: .82rem; color: var(--text-2); }
+  .tr-tab > summary { cursor: pointer; }
   .st-range [aria-pressed="true"] { border-color: var(--brass); color: var(--text); }
   /* ---------- 관리 메뉴(탭) · 사이트 · 회원 기록 (assets/admin-hub.js) ---------- */
   .hub-tabs { display: flex; gap: 1.4rem; border-bottom: 1px solid var(--line); margin-top: .4rem; overflow-x: auto; }
@@ -316,7 +331,7 @@
   .hub-find { display: inline-flex; gap: .3rem; flex: 1 1 16rem; }
   .hub-find input { flex: 1; min-width: 0; font: inherit; font-size: .8rem; padding: .3rem .5rem; background: transparent; color: inherit; border: 1px solid var(--line, #333); border-radius: 2px; }
 </style>
-<link rel="stylesheet" href="assets/site.css?v=20261225a" />
+<link rel="stylesheet" href="assets/site.css?v=20261226a" />
 </head>
 <body>
 
@@ -564,6 +579,7 @@
         </div>
         <pre id="kakaoPreview"></pre>
       </section>
+      <section class="preview" id="letterBox" hidden></section>
     </div>
   </div>
   </div>
@@ -1629,6 +1645,6 @@
   else document.getElementById("gateInput").focus();
 })();
 </script>
-<script src="assets/admin-hub.js?v=20261225a"></script>
+<script src="assets/admin-hub.js?v=20261226a"></script>
 </body>
 </html>

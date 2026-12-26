@@ -48,6 +48,7 @@
 | 대기 신청(마감 모임, Index 회원, 최대 4명) | `index.html`(`buildWait`), `respond.html`(`showWait`), `admin.html`(`renderWaits`) | 대기 블록: `waitPost_`, `waitOfferNext_`, `waitDue_`, `waitTick_`. 시트 `event_waitlist` |
 | 새 소식·모임 바로가기(`/?e=모임ID`)·캘린더 구독 | `index.html`(`renderNews`, `goEvent`, `setupCalSub`) | `news_`(op home), `calendarIcs_`(`?action=ics`) |
 | 방문 통계(누구인지는 받지 않는다. 이름·토큰·검색어 전송 금지) | `assets/stats.js`, `assets/admin-hub.js`(`stat`) | `statAdd_`, `statSum_`. 시트 `site_stats` |
+| 레터 시안(조건이 되면 관리자에게만 메일. 회원 발송 기능은 아직 없음) | `assets/admin-hub.js`(`letter`) | `letterCheck_`, `letterDraft_`, `letterTick_`, 기준 `LETTER` |
 | 회원 간 요청하기 | `yclb-index.html`(`reqForm`), `respond.html` | 요청 블록: `reqSend_`, `reqPublic_`, `reqMail*_`, `reqAdmin_`(관리자 기록 메일) |
 | 페이지 켜기·끄기·문구 | `assets/site.js` | `siteGet_`, `siteSave_` |
 | 관리자 페이지 | `admin.html`, `assets/admin-hub.js` | `adminOk_`(INDEX_ADMIN_KEY) |

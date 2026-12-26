@@ -973,6 +973,10 @@ function indexPost_(body) {
   if (op === 'reqView' || op === 'reqAnswer') return reqPublic_(op, body);
   if (op === 'stat') return statAdd_(body);
   if (op === 'home' || String(op).indexOf('wait') === 0) return waitPost_(op, body);
+  if (op === 'letterAdmin') {   // 관리자: 레터 조건 확인. send 면 조건과 상관없이 시안을 관리자 메일로 보낸다
+    if (!adminOk_(body.adminKey)) return json_(ADMIN_FAIL);
+    var lc = letterCheck_(); return json_({ ok: true, letter: lc, sent: body.send ? letterDraft_(lc) : false });
+  }
   if (op === 'statAdmin') return json_(adminOk_(body.adminKey) ? { ok: true, stat: statReport_(Number(body.days) || 28) } : ADMIN_FAIL);
 
   if (op === 'login') {
@@ -1279,6 +1283,7 @@ function refreshIndexCache() {
   if (!lock.tryLock(30000)) return;   // 이미 다른 새로 고침이 돌고 있다
   try {
     try { waitTick_(); } catch (err) { /* 대기 안내는 다음 차례에 */ }
+    try { letterTick_(); } catch (err) { /* 다음 날 다시 */ }
     try { statTrim_(); } catch (err) { /* 다음 날 다시 */ }
     if (prop_('NOTION_TOKEN')) syncHostLog();
     bigPut_('indexPeople', indexPeopleFromSheet_());
@@ -1791,15 +1796,18 @@ function reqHtml_(title, rows, text, btns, foot, tag) {
     return '<a href="' + esc_(x[1]) + '" style="display:block;text-align:center;padding:14px 16px;margin:0 0 10px;text-decoration:none;font-weight:700;font-size:15px;border-radius:6px;' +
       (x[2] ? 'background:#C62A2D;color:#ffffff' : 'background:#ffffff;color:#111111;border:1px solid #d0d0d0') + '">' + esc_(x[0]) + '</a>';
   }).join('');
-  return '<div style="background:#f4f3ef;padding:28px 14px;margin:0;font-family:' + MAIL_FONT + ';-webkit-font-smoothing:antialiased"><div style="max-width:540px;margin:0 auto">' +
-    '<div style="font-size:12px;font-weight:900;letter-spacing:.2em;color:#111111;padding:0 4px 8px">SEOUL YOUTH CLUB</div>' +
-    '<div style="height:2px;background:#111111;margin:0 0 14px;font-size:0;line-height:0">&nbsp;</div>' +
-    '<div style="background:#ffffff;border-radius:10px;padding:26px 22px 16px;color:#111111">' +
-    (tag ? '<div style="font-size:11px;font-weight:800;letter-spacing:.16em;color:#C62A2D">' + esc_(tag) + '</div>' : '') +
+  return mailWrap_((tag ? '<div style="font-size:11px;font-weight:800;letter-spacing:.16em;color:#C62A2D">' + esc_(tag) + '</div>' : '') +
     '<h1 style="font-size:21px;line-height:1.4;margin:8px 0 10px;letter-spacing:-.02em;font-weight:800;color:#111111">' + esc_(title) + '</h1>' +
     (text ? '<p style="margin:0 0 18px;color:#444444;font-size:15px;line-height:1.65">' + esc_(text).replace(/\n/g, '<br>') + '</p>' : '') +
     (tr ? '<div style="background:#f6f6f4;border-radius:8px;padding:6px 16px;margin:0 0 20px"><table style="border-collapse:collapse;width:100%">' + tr + '</table></div>' : '') +
-    (b ? '<div style="margin:0 0 6px">' + b + '</div>' : '') + '</div>' +
+    (b ? '<div style="margin:0 0 6px">' + b + '</div>' : ''), foot);
+}
+/* 모든 안내 메일의 바깥 틀(제목 줄 · 흰 카드 · 꼬리말). inner 는 이미 이스케이프된 HTML. */
+function mailWrap_(inner, foot) {
+  return '<div style="background:#f4f3ef;padding:28px 14px;margin:0;font-family:' + MAIL_FONT + ';-webkit-font-smoothing:antialiased"><div style="max-width:540px;margin:0 auto">' +
+    '<div style="font-size:12px;font-weight:900;letter-spacing:.2em;color:#111111;padding:0 4px 8px">SEOUL YOUTH CLUB</div>' +
+    '<div style="height:2px;background:#111111;margin:0 0 14px;font-size:0;line-height:0">&nbsp;</div>' +
+    '<div style="background:#ffffff;border-radius:10px;padding:26px 22px 16px;color:#111111">' + inner + '</div>' +
     '<p style="font-size:12px;color:#999999;line-height:1.6;margin:14px 4px 0">' + esc_(foot || '').replace(/\n/g, '<br>') + '</p></div></div>';
 }
 function reqText_(title, rows, text, btns, foot) {
@@ -2573,13 +2581,16 @@ function median_(a) { if (!a.length) return 0; a = a.slice().sort(function (x, y
 /* 시트 줄 → 요약. 한 페이지를 여러 번 나눠 보내도(탭 전환) '처음'이 1인 줄만 방문으로 세고, 머문 시간은 더한다. */
 function statSum_(rows, days, now) {
   var cut = now - days * 864e5, V = {}, S = {}, P = {}, F = {}, X = {}, SRC = {}, W = {}, D = {};
-  var add = function (o, k, n) { o[k] = (o[k] || 0) + (n || 1); }, size = function (o) { return Object.keys(o).length; };
+  var add = function (o, k, n) { o[k] = (o[k] || 0) + (n || 1); }, size = function (o) { return Object.keys(o).length; }, FIRST = {};
+  rows.forEach(function (r) { var t = ms_(r[0]), v = String(r[1]); if (t && (!FIRST[v] || t < FIRST[v])) FIRST[v] = t; });
   rows.forEach(function (r) {
     var t = ms_(r[0]); if (!t) return;
     var v = String(r[1]), wk = Math.floor((now - t) / (7 * 864e5)), day = day_(t);
     if (wk < 9 && wk >= 0) { W[wk] = W[wk] || {}; W[wk][v] = 1; }
     if (t < cut || t > now) return;
     var s = String(r[2]), p = String(r[3]), first = Number(r[5]) === 1;
+    var dd = D[day] = D[day] || { v: {}, s: {}, b: {}, l: {}, p: {} };
+    dd.v[v] = 1; dd.s[s] = 1; if (day_(FIRST[v]) < day) dd.b[v] = 1; if (Number(r[8])) dd.l[v] = 1; if (first) add(dd.p, p);
     var vv = V[v] = V[v] || { days: {}, login: 0 }; vv.days[day] = 1; if (Number(r[8])) vv.login = 1;
     var ss = S[s] = S[s] || { t: 0, path: [], m: r[9] === 'm', x: {} };
     var pp = P[p] = P[p] || { n: 0, v: {}, sec: {}, dep: {} };
@@ -2596,8 +2607,11 @@ function statSum_(rows, days, now) {
   });
   var vs = Object.keys(V), ses = Object.keys(S).map(function (k) { return S[k]; }), exits = {}, starts = {};
   ses.forEach(function (s) { if (!s.path.length) return; s.path.sort(function (a, b) { return a[0] - b[0]; }); add(starts, s.path[0][1]); add(exits, s.path[s.path.length - 1][1]); });
+  /* 날짜별 추이: 방문이 없던 날도 0으로 채운다. v 방문자, b 그중 전에도 온 방문자, s 방문, l 로그인한 방문자, p 페이지별 열린 횟수 */
+  var daily = [];
+  for (var i = days - 1; i >= 0; i--) { var k0 = ymd_(new Date(now - i * 864e5)), x = D[k0]; daily.push(x ? { d: k0, v: size(x.v), b: size(x.b), s: size(x.s), l: size(x.l), p: x.p } : { d: k0, v: 0, b: 0, s: 0, l: 0, p: {} }); }
   var has = function (k) { return ses.filter(function (s) { return s.x[k]; }).length; };
-  return { days: days, visitors: vs.length, visits: ses.length, returning: vs.filter(function (v) { return size(V[v].days) >= 2; }).length, login: vs.filter(function (v) { return V[v].login; }).length,
+  return { days: days, daily: daily, visitors: vs.length, visits: ses.length, returning: vs.filter(function (v) { return size(V[v].days) >= 2; }).length, login: vs.filter(function (v) { return V[v].login; }).length,
     mobile: ses.filter(function (s) { return s.m; }).length, sec: median_(ses.map(function (s) { return s.t; })), one: ses.filter(function (s) { return s.path.length === 1; }).length,
     pages: Object.keys(P).map(function (k) { var p = P[k]; return { p: k, n: p.n, v: size(p.v), sec: median_(Object.keys(p.sec).map(function (x) { return p.sec[x]; })), dep: median_(Object.keys(p.dep).map(function (x) { return p.dep[x]; })), start: starts[k] || 0, exit: exits[k] || 0 }; }).sort(function (a, b) { return b.n - a.n; }),
     flows: Object.keys(F).map(function (k) { return [k, F[k]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 12),
@@ -2605,4 +2619,65 @@ function statSum_(rows, days, now) {
     features: Object.keys(X).map(function (k) { return { k: k, n: X[k].n, v: size(X[k].v) }; }).sort(function (a, b) { return b.v - a.v || b.n - a.n; }),
     funnel: { gate: has('gate'), login: has('login'), form: has('form'), wait: has('wait'), rqOpen: has('rq_open'), rqSend: has('rq_send') },
     weeks: [7, 6, 5, 4, 3, 2, 1, 0].map(function (k) { var a = Object.keys(W[k] || {}), b = W[k + 1] || {}; return { w: k, v: a.length, back: a.filter(function (x) { return b[x]; }).length }; }) };
+}
+
+/* ================================================================== *
+ * 레터 시안 — 조건이 되면 관리자에게만 시안을 메일로 보낸다. 회원에게는 보내지 않는다.
+ *
+ * 조건(2026-12 결정, 둘 다 만족할 때):
+ *   앞으로 LETTER.soonDays 일 안에 예정된 모임이 LETTER.soon 개 이상
+ *   앞으로 LETTER.openDays 일 안의 모임 중 지금 모집 중인 것이 LETTER.open 개 이상
+ * 하루 한 번(아침 9시 이후) 확인하고, 시안을 보냈으면 LETTER.gap 일 동안 다시 보내지 않는다.
+ * ================================================================== */
+var LETTER = { soonDays: 14, soon: 3, openDays: 30, open: 2, gap: 14 };
+function letterCheck_() {
+  var caps = capacities_(), now = Date.now(), today = ymd_(new Date(now)), to = function (n) { return ymd_(new Date(now + n * 864e5)); }, soon = [], open = [];
+  Object.keys(caps).forEach(function (id) {
+    var e = caps[id]; if (!e.date || e.date < today) return;
+    var st = e.status, rec;
+    if (st === 'soon' && e.openAt && e.openAt <= today) st = 'auto';
+    rec = st === 'open' || (st === 'auto' && !(e.capacity && e.seedCount + rosterOf_(id).length >= e.capacity));
+    var x = { id: id, t: e.title, d: e.date, time: e.time, place: e.place, st: rec ? '모집 중' : st === 'soon' ? '모집 예정' : waitOpen_(e) ? '마감 · 대기 신청 가능' : '마감' };
+    if (e.date <= to(LETTER.soonDays)) soon.push(x);
+    if (rec && e.date <= to(LETTER.openDays)) open.push(x);
+  });
+  var by = function (a, b) { return a.d < b.d ? -1 : 1; };
+  return { ok: soon.length >= LETTER.soon && open.length >= LETTER.open, soon: soon.sort(by), open: open.sort(by), need: LETTER, last: prop_('LETTER_AT') || '' };
+}
+/* 시안에 들어갈 묶음. 각 줄 [제목, 설명, 링크]. 내용이 없는 묶음은 빠진다. */
+function letterParts_(c) {
+  var DOW = ['일', '월', '화', '수', '목', '금', '토'], cut = Date.now() - 14 * 864e5, since = ymd_(new Date(cut)), seen = {}, parts = [];
+  var when = function (e) { var d = e.d.split('-').map(Number); return d[1] + '월 ' + d[2] + '일 ' + DOW[new Date(Date.UTC(d[0], d[1] - 1, d[2])).getUTCDay()] + (e.time ? ' ' + e.time : ''); };
+  var line = function (e) { seen[e.id] = 1; return [e.t, [when(e), e.place, e.st].filter(String).join(' · '), SITE_URL + '/?e=' + encodeURIComponent(e.id) + '&f=m']; };
+  var who = function (p) { return [p.name, p.org].filter(String).join(' · '); };
+  parts.push(['지금 신청할 수 있는 모임', c.open.map(line)]);
+  parts.push(['2주 안에 열리는 모임', c.soon.filter(function (e) { return !seen[e.id]; }).map(line)]);
+  try { parts.push(['Board에 새로 올라온 글', board_().filter(function (p) { return p.ts >= cut; }).slice(0, 3).map(function (p) { return [p.title, [p.n, p.org].filter(String).join(' · '), SITE_URL + '/board#post-' + p.id]; })]); } catch (err) { /* 탭이 없으면 뺀다 */ }
+  var P = indexPeople_(), G = P.filter(function (p) { return p.give && p.give.length >= 8; }), k = Math.floor(Date.now() / (14 * 864e5));
+  /* '도움 줄 수 있는 것'은 2주마다 두 명씩 돌아가며 */
+  parts.push(['회원이 줄 수 있는 도움', G.length ? [0, 1].slice(0, G.length).map(function (i) { var p = G[(k * 2 + i) % G.length]; return [p.give.replace(/\s+/g, ' ').slice(0, 70) + (p.give.length > 70 ? '…' : ''), who(p), SITE_URL + '/yclb-index']; }) : []]);
+  parts.push(['새로 등록하거나 소개를 고친 회원', P.filter(function (p) { return p.at && p.at >= since; }).sort(function (a, b) { return a.at < b.at ? 1 : -1; }).slice(0, 3).map(function (p) { return [who(p), [p.ind, p.job].filter(function (x) { return x; }).join(' · '), SITE_URL + '/yclb-index']; })]);
+  return parts.filter(function (x) { return x[1].length; });
+}
+function letterDraft_(c) {
+  var to = Session.getEffectiveUser().getEmail(); if (!to) return false;
+  var parts = letterParts_(c), title = c.open.length ? '지금 신청할 수 있는 모임 ' + c.open.length + '개' : '다가오는 모임 ' + c.soon.length + '개';
+  var note = '시안입니다. 회원에게는 보내지 않았습니다. 2주 안의 모임 ' + c.soon.length + '개(기준 ' + LETTER.soon + ') · 한 달 안의 모집 중 모임 ' + c.open.length + '개(기준 ' + LETTER.open + ')';
+  var html = '<div style="font-size:11px;font-weight:800;letter-spacing:.16em;color:#C62A2D">SEOUL YOUTH CLUB LETTER</div>' +
+    '<h1 style="font-size:21px;line-height:1.4;margin:8px 0 18px;letter-spacing:-.02em;font-weight:800;color:#111111">' + esc_(title) + '</h1>' +
+    parts.map(function (s) {
+      return '<div style="border-top:1px solid #e7e6e1;padding:16px 0 4px"><div style="font-size:12px;font-weight:800;color:#C62A2D;margin:0 0 10px">' + esc_(s[0]) + '</div>' + s[1].map(function (x) {
+        return '<div style="margin:0 0 14px"><a href="' + esc_(x[2]) + '" style="font-size:15px;font-weight:700;line-height:1.5;color:#111111;text-decoration:none">' + esc_(x[0]) + '</a><div style="font-size:13px;color:#666666;line-height:1.6">' + esc_(x[1]) + '</div></div>';
+      }).join('') + '</div>';
+    }).join('') + '<a href="' + SITE_URL + '/?f=m" style="display:block;text-align:center;padding:14px 16px;margin:6px 0 10px;text-decoration:none;font-weight:700;font-size:15px;border-radius:6px;background:#C62A2D;color:#ffffff">모임 전체 보기</a>';
+  MailApp.sendEmail({ to: to, name: 'YCLB 레터 시안', subject: '[레터 시안] ' + title, body: note + '\n\n' + parts.map(function (s) { return '[' + s[0] + ']\n' + s[1].map(function (x) { return x[0] + '\n  ' + x[1] + '\n  ' + x[2]; }).join('\n'); }).join('\n\n'),
+    htmlBody: '<div style="padding:12px 16px;font-size:13px;line-height:1.6;color:#444444;background:#fff6d9">' + esc_(note) + '</div>' + mailWrap_(html, 'SEOUL YOUTH CLUB 회원에게 보내는 소식입니다.\n수신을 원하지 않으시면 이 메일에 답장해 주세요.') });
+  PropertiesService.getScriptProperties().setProperty('LETTER_AT', ymd_(new Date()));
+  return true;
+}
+function letterTick_() {
+  var now = new Date(), today = ymd_(now); if (Utilities.formatDate(now, 'Asia/Seoul', 'HH') < '09' || prop_('LETTER_CHECK_AT') === today) return;
+  PropertiesService.getScriptProperties().setProperty('LETTER_CHECK_AT', today);
+  var last = prop_('LETTER_AT'); if (last && last > ymd_(new Date(now.getTime() - LETTER.gap * 864e5))) return;
+  var c = letterCheck_(); if (c.ok) letterDraft_(c);
 }

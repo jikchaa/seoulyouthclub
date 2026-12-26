@@ -16,7 +16,7 @@ const EVS = [{ id: 'full', title: '가상 와인 모임', date: day(4), time: '7
 let evs = [], WT = { n: 2 }, sent = [], stats = [], homeErr = '';
 const NEWS = { members: [{ name: '한서연', org: '누리컨설팅', at: day(0) }, { name: '박준호', org: '', at: day(-1) }], posts: [{ id: 'p1', t: '<i>공간</i> 추천 부탁드려요', ts: Date.now() }], replies: [], perks: [] };
 const waits = () => ({ waits: { full: WT }, max: 4 });
-const SUM = { days: 28, visitors: 42, visits: 80, returning: 17, login: 20, mobile: 60, sec: 75, one: 30, pages: [{ p: 'events', n: 70, v: 40, sec: 40, dep: 63, start: 60, exit: 35 }, { p: 'index', n: 30, v: 20, sec: 95, dep: 40, start: 10, exit: 20 }], flows: [['events>index', 14]],
+const SUM = { days: 28, daily: Array.from({ length: 28 }, (_, i) => { const v = Math.round(3 + 2 * Math.sin(i / 3) + i / 6); return { d: day(i - 27), v, b: Math.floor(v * i / 60), s: v + 1, l: 1, p: { events: v, index: Math.floor(v / 2) } }; }), visitors: 42, visits: 80, returning: 17, login: 20, mobile: 60, sec: 75, one: 30, pages: [{ p: 'events', n: 70, v: 40, sec: 40, dep: 63, start: 60, exit: 35 }, { p: 'index', n: 30, v: 20, sec: 95, dep: 40, start: 10, exit: 20 }], flows: [['events>index', 14]],
   sources: [['kakao', 50], ['direct', 30]], features: [{ k: 'form', n: 12, v: 10 }, { k: 'gate', n: 9, v: 9 }], funnel: { gate: 9, login: 6, form: 12, wait: 3, rqOpen: 2, rqSend: 1 }, weeks: [{ w: 1, v: 20, back: 5 }, { w: 0, v: 30, back: 9 }] };
 let wrows = [{ id: 'w1', ev: 'full', title: '가상 와인 모임', name: '한서연', org: '누리컨설팅', nick: 'yuna', phone: '010-0000-0000', at: Date.now(), st: '대기', due: 0 }];
 const LIMIT = '요청은 하루 1건까지 보낼 수 있습니다.';
@@ -34,6 +34,7 @@ async function route(r) {
     if (pd.op === 'waitAdmin') out = { ok: true, list: wrows, max: 4 };
     if (pd.op === 'waitOffer') { wrows = [Object.assign({}, wrows[0], { st: '안내', due: Date.now() + 36e5 })]; out = { ok: true, list: wrows, note: '한서연 님에게 메일을 보냈습니다.' }; }
     if (pd.op === 'statAdmin') out = { ok: true, stat: Object.assign({}, SUM, { days: pd.days }) };
+    if (pd.op === 'letterAdmin') out = { ok: true, sent: !!pd.send, letter: { ok: false, soon: [{ d: day(4), t: '가상 와인 모임' }], open: [], need: { soonDays: 14, soon: 3, openDays: 30, open: 2 }, last: '' } };
     if (pd.op === 'site') out = { ok: true, pages: {}, texts: {} };
     if (pd.op === 'request') { if (mode === 'down') return r.abort(); out = mode === 'limit' ? { ok: false, limit: true, error: LIMIT } : mode === 'err' ? { ok: false, error: '이 회원에게 보낸 요청이 아직 답을 기다리고 있습니다.' } : { ok: true, mailed: true }; }
     if (pd.op === 'reqView') out = { ok: true, req: Object.assign({}, R, { status: pd.r }) };
@@ -155,7 +156,10 @@ let b;
   ok(/한서연/.test(await T(a, '#waitList')) && await a.$eval('#f_wait', x => x.checked), '관리자: 대기 명단'); await a.click('#btnOffer'); await wait(a, 400); ok(/메일을 보냈/.test(await T(a, '#waitMsg')) && /안내함/.test(await T(a, '#waitList')), '관리자: 자리 났음 안내');
   await a.locator('#waitBox').screenshot({ path: path.join(OUT, 'admin-wait.png') });
   await a.selectOption('#f_status', 'soon'); await wait(a, 200); ok(await a.$eval('#openAtField', x => !x.hidden), '모집 예정을 고르면 시작일 칸');
-  await a.click('[data-hub=stat]'); await wait(a, 500); ok(/40%/.test(await T(a, '#hubStat')) && /Events → Index/.test(await T(a, '#hubStat')), '이용 현황 요약'); await a.screenshot({ path: path.join(OUT, 'admin-stat.png'), fullPage: true });
+  await a.click('[data-hub=stat]'); await wait(a, 500); ok(/40%/.test(await T(a, '#hubStat')) && /Events → Index/.test(await T(a, '#hubStat')), '이용 현황 요약'); ok((await a.$$('#hubStat .tr')).length === 3 && (await a.$$('#hubStat .tr:first-of-type .tr-c')).length >= 28, '추이 그래프'); await a.hover('#hubStat .tr .tr-c:nth-of-type(20)'); ok(/처음 온 방문자/.test(await T(a, '#hubStat .tr-tip')), '그래프 값 표시');
+  await e.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'http://site.test' }).catch(() => {}); await a.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: t => { window.__c = t; return Promise.resolve(); } } }); }); await a.click('#stCopy');
+  ok(/## 날짜별/.test(await a.evaluate(() => window.__c)) && /한 번도 안 쓴 기능/.test(await a.evaluate(() => window.__c)), 'AI 분석용 복사'); await a.screenshot({ path: path.join(OUT, 'admin-stat.png'), fullPage: true });
+  await a.click('[data-hub=events]'); ok(/1 \/ 3/.test(await T(a, '#letterBox')) && /0 \/ 2/.test(await T(a, '#letterBox')), '레터 조건 표시'); await a.click('#btnLetter'); await wait(a, 300); ok(/보냈습니다/.test(await T(a, '#btnLetter')), '시안 받기'); await a.locator('#letterBox').screenshot({ path: path.join(OUT, 'admin-letter.png') });
 
   ok(errs.length === 0, '페이지 오류: ' + errs.join(' | '));
   await b.close(); done('화면');

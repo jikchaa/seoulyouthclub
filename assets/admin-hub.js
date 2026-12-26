@@ -197,6 +197,22 @@ function att(ATT, REFS) {
   });
 }
 
+/* ---------- 레터 조건 ----------
+ * 조건이 되면 서버가 시안을 관리자 메일로 보낸다(letterTick_). 여기서는 지금 상태를 보고 시안을 미리 받는다. */
+function letter(send) {
+  const box = $("letterBox"); if (!box) return;
+  call({ op: "letterAdmin", send: !!send }).then(res => {
+    const L = res && res.letter; if (!L) return;
+    const names = a => a.map(x => `${md(x.d)} ${x.t}`).join(", ") || "없음";
+    box.hidden = false;
+    box.innerHTML = `<div class="preview-head"><h2>레터</h2><span class="spacer"></span><button type="button" class="btn btn-sm" id="btnLetter">시안 메일로 받기</button></div>
+      <p class="hub-rule"><b>${L.ok ? "발송을 검토할 조건이 됐습니다." : "아직 조건이 아닙니다."}</b> 조건이 되면 시안이 관리자 메일로 옵니다. 회원에게는 보내지 않습니다.</p>
+      <p class="hub-rule">${L.need.soonDays}일 안의 모임 ${L.soon.length} / ${L.need.soon} · ${esc(names(L.soon))}<br>${L.need.openDays}일 안의 모집 중 모임 ${L.open.length} / ${L.need.open} · ${esc(names(L.open))}${L.last ? `<br>마지막 시안 ${esc(L.last)}` : ""}</p>`;
+    const b = $("btnLetter"); if (send) b.textContent = res.sent ? "보냈습니다" : "보내지 못했습니다";
+    b.addEventListener("click", () => { b.disabled = true; b.textContent = "보내는 중…"; letter(true); });
+  }).catch(() => {});
+}
+
 /* ---------- 이용 현황 ----------
  * assets/stats.js가 모은 숫자의 요약(서버 op 'statAdmin'). 누구인지는 없다. 기기·브라우저가 다르면 다른 방문자로 센다. */
 const PG = { events: "Events", index: "Index", board: "Board", perks: "Perks", host: "Host", my: "My Page", about: "About", respond: "메일 답변 화면" };
@@ -214,19 +230,65 @@ function stat(days) {
     statView(res.stat);
   }).catch(err => { box.querySelector(".hub-state").textContent = err.message; });
 }
+/* 추이 그래프(SVG 막대). rows: [{d, 값…}], keys: [[값 이름, 색, 라벨]] 아래부터 쌓는다. max 를 주면 여러 그래프의 눈금을 맞춘다. */
+const md = d => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`;
+function trend(rows, keys, o = {}) {
+  const W = 720, H = o.h || 170, L = o.small ? 44 : 30, B = o.small ? 34 : 22, T = o.small ? 18 : 10, n = rows.length, sum = x => keys.reduce((t, k) => t + x[k[0]], 0);
+  const top = Math.max(1, o.max || 0, ...rows.map(sum)), step = o.small ? Math.max(1, Math.ceil(top / 2)) : top <= 4 ? 1 : top <= 10 ? 2 : Math.ceil(top / 4 / 5) * 5, lim = Math.ceil(top / step) * step;
+  const y = v => T + (H - T - B) * (1 - v / lim), bw = (W - L) / n, w = Math.max(2, Math.min(16, bw - 2));
+  const grid = []; for (let v = 0; v <= lim; v += step) grid.push(`<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + (o.small ? 7 : 4)}" text-anchor="end">${v}</text>`);
+  const every = Math.max(1, Math.ceil(n / (o.small ? 4 : 7)));
+  const bars = rows.map((x, i) => {
+    let at = 0; const cx = L + bw * i + (bw - w) / 2, on = keys.filter(k => x[k[0]]);
+    const seg = on.map((k, j) => {
+      const y1 = y(at) - (j ? 2 : 0), y0 = y(at += x[k[0]]), h = Math.max(1, y1 - y0), e = j === on.length - 1 ? Math.min(4, w / 2, h) : 0;
+      return `<path fill="${k[1]}" d="M${cx},${y1}v${-(h - e)}q0,${-e} ${e},${-e}h${w - 2 * e}q${e},0 ${e},${e}v${h - e}z"/>`;
+    }).join("");
+    const tip = `${md(x.d)} · ${keys.map(k => `${k[2]} ${x[k[0]]}`).join(" · ")}`;
+    return `<g class="tr-c" tabindex="0" role="img" aria-label="${esc(tip)}" data-tip="${esc(tip)}">${seg}<rect x="${L + bw * i}" y="${T}" width="${bw}" height="${H - T - B}" fill="transparent"/></g>${(n - 1 - i) % every ? "" : `<text x="${i === n - 1 ? W : cx + w / 2}" y="${H - 6}" text-anchor="${i === n - 1 ? "end" : "middle"}">${md(x.d)}</text>`}`;
+  }).join("");
+  return `<figure class="tr"><figcaption><b>${esc(o.title)}</b>${keys.length > 1 ? keys.map(k => `<span><i style="background:${k[1]}"></i>${k[2]}</span>`).join("") : ""}<em class="tr-tip" aria-live="polite">${o.note || ""}</em></figcaption><div class="st-scroll"><svg viewBox="0 0 ${W} ${H}" class="tr-svg${o.small ? " sm" : ""}">${grid.join("")}${bars}</svg></div></figure>`;
+}
+const C1 = "#B8862B", C2 = "#4C86D0";
+/* 요약을 글로: Claude·GPT에 붙여 넣어 분석할 때 쓴다. 사람을 알 수 있는 값은 없다. */
+function statText(R) {
+  const row = a => `| ${a.join(" | ")} |`, table = (h, rows) => [row(h), row(h.map(() => "---"))].concat(rows.map(row)).join("\n");
+  return [`# members.seoulyouthclub.com 이용 현황 (최근 ${R.days}일, ${stamp(new Date().toISOString())} 기준)`,
+    "서울유스클럽 회원 사이트의 익명 방문 기록입니다. 방문자는 브라우저 기준(같은 사람도 휴대폰·PC는 따로)이고, 추적 거부 브라우저와 관리자 화면은 빠집니다. 숫자가 작으면 비율을 단정하지 말고 방향만 봐 주세요.",
+    `방문자 ${R.visitors} · 방문 ${R.visits} · 다른 날 다시 온 방문자 ${R.returning}(${rate(R.returning, R.visitors)}) · 로그인한 방문자 ${R.login} · 휴대폰 방문 ${R.mobile} · 머문 시간 중앙값 ${R.sec}초 · 한 페이지만 본 방문 ${R.one}`,
+    "## 날짜별", table(["날짜", "방문자", "그중 전에도 온", "방문", "로그인", "페이지별 열림"], (R.daily || []).map(x => [x.d, x.v, x.b, x.s, x.l, Object.keys(x.p).map(k => `${k} ${x.p[k]}`).join(", ") || "-"])),
+    "## 주별", table(["주", "방문자", "전주에도 온"], R.weeks.map(w => [w.w ? `${w.w}주 전` : "최근 7일", w.v, w.back])),
+    "## 페이지별", table(["페이지", "열림", "방문자", "머문 초(중앙값)", "스크롤 %", "첫 페이지", "마지막 페이지"], R.pages.map(p => [p.p, p.n, p.v, p.sec, p.dep, p.start, p.exit])),
+    "## 기능", table(["기능", "쓴 방문자", "횟수"], R.features.map(f => [FEAT[f.k] || f.k, f.v, f.n])),
+    `한 번도 안 쓴 기능: ${Object.keys(FEAT).filter(k => !R.features.some(f => f.k === k)).map(k => FEAT[k]).join(", ") || "없음"}`,
+    "## 들어온 곳", table(["곳", "방문"], R.sources.map(x => [FROM[x[0]] || x[0], x[1]])),
+    "## 이동", table(["경로", "횟수"], R.flows.map(x => [x[0], x[1]])),
+    "## 단계", table(["단계", "방문"], [["로그인 화면 봄", R.funnel.gate], ["로그인 성공", R.funnel.login], ["구글폼 열기", R.funnel.form], ["대기 신청", R.funnel.wait], ["요청하기 열기", R.funnel.rqOpen], ["요청 보내기", R.funnel.rqSend]]),
+    "## 부탁", "1) 눈에 띄는 변화와 가능한 이유 2) 회원이 멈추는 지점 3) 다음에 바꿀 것 한 가지와 그 효과를 확인할 숫자를 알려 주세요."].join("\n\n");
+}
 function statView(R) {
   const box = $("hubStat"), f = R.funnel, bar = (l, n, max, t) => `<div class="hub-bar"><span>${esc(l)}</span><i><b style="width:${max ? Math.round(n / max * 100) : 0}%"></b></i><em>${t}</em></div>`;
-  const range = `<div class="st-range">${[7, 28, 90].map(d => `<button type="button" class="btn btn-sm" data-days="${d}" aria-pressed="${d === R.days}">최근 ${d}일</button>`).join("")}</div>`;
-  const wire = () => box.querySelectorAll("[data-days]").forEach(b => b.addEventListener("click", () => stat(Number(b.dataset.days))));
+  const range = `<div class="st-range">${[7, 28, 90].map(d => `<button type="button" class="btn btn-sm" data-days="${d}" aria-pressed="${d === R.days}">최근 ${d}일</button>`).join("")}${R.visits ? `<button type="button" class="btn btn-sm" id="stCopy">AI 분석용 복사</button>` : ""}</div>`;
+  const wire = () => {
+    box.querySelectorAll("[data-days]").forEach(b => b.addEventListener("click", () => stat(Number(b.dataset.days))));
+    const cp = $("stCopy"); if (cp) cp.addEventListener("click", () => navigator.clipboard.writeText(statText(R)).then(() => { cp.textContent = "복사했습니다"; }, () => { cp.textContent = "복사하지 못했습니다"; }).then(() => setTimeout(() => { cp.textContent = "AI 분석용 복사"; }, 1800)));
+    box.querySelectorAll(".tr").forEach(f => { const t = f.querySelector(".tr-tip"), base = t.textContent, show = e => { const g = e.target.closest(".tr-c"); t.textContent = g ? g.dataset.tip : base; };
+      f.addEventListener("pointerover", show); f.addEventListener("focusin", show); f.addEventListener("click", show); f.addEventListener("pointerleave", () => { t.textContent = base; }); });
+  };
   if (!R.visits) { box.innerHTML = `<div class="hub-sec"><h2>이용 현황</h2>${range}<p class="hub-sum">이 기간에 쌓인 기록이 아직 없습니다.</p></div>`; wire(); return; }
   const wm = Math.max(1, ...R.weeks.map(w => w.v)), sm = Math.max(1, ...R.sources.map(s => s[1])), flow = k => k.split(">").map(x => PG[x] || x).join(" → ");
   const step = (l, a, la, b, lb) => `<tr><td>${l}</td><td>${la} ${a}</td><td>${lb} ${b}</td><td>${rate(b, a)}</td></tr>`;
   const idx = (R.pages.find(p => p.p === "index") || {}).n || 0, evs = (R.pages.find(p => p.p === "events") || {}).n || 0;
+  const D = (R.daily || []).map(x => Object.assign({}, x, { nw: x.v - x.b })), top4 = R.pages.slice(0, 4).map(p => p.p), pm = Math.max(1, ...D.flatMap(x => top4.map(k => x.p[k] || 0)));
+  const charts = D.length ? `<div class="hub-sec"><h2>추이</h2>${trend(D, [["b", C1, "다시 온 방문자"], ["nw", C2, "처음 온 방문자"]], { title: "날짜별 방문자" })}
+      <div class="tr-grid">${top4.map(k => trend(D.map(x => ({ d: x.d, n: x.p[k] || 0 })), [["n", C1, "열린 횟수"]], { title: PG[k] || k, max: pm, h: 190, small: 1 })).join("")}</div>
+      <details class="tr-tab"><summary>날짜별 표로 보기</summary><div class="st-scroll"><table class="st-tab"><tr><th>날짜</th><th>방문자</th><th>다시 온</th><th>방문</th><th>로그인</th>${top4.map(k => `<th>${esc(PG[k] || k)}</th>`).join("")}</tr>${D.slice().reverse().map(x => `<tr><td>${x.d}</td><td>${x.v}</td><td>${x.b}</td><td>${x.s}</td><td>${x.l}</td>${top4.map(k => `<td>${x.p[k] || 0}</td>`).join("")}</tr>`).join("")}</table></div></details></div>` : "";
   box.innerHTML = `<div class="hub-sec"><h2>이용 현황</h2>${range}
       <div class="st-top"><div><b>${R.visitors}</b><span>방문자(기기 기준)</span></div><div><b>${rate(R.returning, R.visitors)}</b><span>다른 날 다시 온 비율</span></div><div><b>${R.visits}</b><span>방문 횟수</span></div>
         <div><b>${secs(R.sec)}</b><span>한 번에 머문 시간(중앙값)</span></div><div><b>${rate(R.one, R.visits)}</b><span>한 페이지만 보고 나감</span></div><div><b>${rate(R.login, R.visitors)}</b><span>로그인한 방문자</span></div><div><b>${rate(R.mobile, R.visits)}</b><span>휴대폰</span></div></div>
       ${R.visitors < 30 ? `<p class="hub-rule">방문자가 30명보다 적어 비율은 아직 크게 흔들립니다. 방향만 참고하세요.</p>` : ""}
       <p class="hub-rule">누구인지는 기록하지 않습니다. 같은 사람이라도 휴대폰과 PC는 따로 셉니다. 관리자 모드로 연 화면은 세지 않습니다. 원본은 시트 site_stats 탭에 180일 보관합니다.</p></div>
+    ${charts}
     <div class="hub-sec"><h2>페이지별</h2><div class="st-scroll"><table class="st-tab"><tr><th>페이지</th><th>열린 횟수</th><th>방문자</th><th>머문 시간</th><th>스크롤</th><th>첫 페이지</th><th>마지막 페이지</th></tr>
       ${R.pages.map(p => `<tr><td>${esc(PG[p.p] || p.p)}</td><td>${p.n}</td><td>${p.v}</td><td>${secs(p.sec)}</td><td>${p.dep}%</td><td>${p.start}</td><td>${p.exit}</td></tr>`).join("")}</table></div></div>
     <div class="hub-sec"><h2>어디에서 멈추나</h2><div class="st-scroll"><table class="st-tab"><tr><th>흐름</th><th>시작</th><th>도착</th><th>비율</th></tr>
@@ -245,7 +307,7 @@ window.YCLB_HUB = {
   start() {
     if (started) return; started = true;
     document.querySelectorAll("[data-hub]").forEach(b => b.addEventListener("click", () => show(b.dataset.hub)));
-    show(location.hash.slice(1));
+    show(location.hash.slice(1)); letter();
   },
 };
 /* 이미 로그인된 탭이면 admin.html 이 이 파일보다 먼저 boot()를 부른다. */
