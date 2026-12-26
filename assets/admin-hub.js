@@ -85,14 +85,41 @@ function recRows(list) {
 }
 function rec() {
   const box = $("hubRec");
-  box.innerHTML = `<div class="hub-sec" id="hrQ"><h2>명부 품질</h2><div class="hub-state">불러오는 중…</div></div><div class="hub-sec" id="hrHost"><h2>HOST 이름 연결</h2><div class="hub-state">불러오는 중…</div></div><div class="hub-sec" id="hrAtt"><h2>참석 DB</h2><div class="hub-state">불러오는 중…</div></div>
+  box.innerHTML = `<div class="hub-sec" id="hrNames"><h2>참석 이름 확인</h2><div class="hub-state">불러오는 중…</div></div><div class="hub-sec" id="hrQ"><h2>명부 품질</h2><div class="hub-state">불러오는 중…</div></div><div class="hub-sec" id="hrHost"><h2>HOST 이름 연결</h2><div class="hub-state">불러오는 중…</div></div><div class="hub-sec" id="hrAtt"><h2>참석 DB</h2><div class="hub-state">불러오는 중…</div></div>
     <p class="hub-rule">카드마다 HOST·MENTOR 표시와 참여 횟수는 <a href="yclb-index">Index를 관리자로 보기</a>에서 바로 체크합니다.</p>`;
+  call({ op: "attNames" }).then(res => names(res.names, res.error)).catch(err => { $("hrNames").querySelector(".hub-state").textContent = err.message; });
   call({ op: "data" }).then(res => {
     if (!res || !res.ok) throw new Error((res && res.error) || "불러오지 못했습니다.");
     MEMBERS = (res.data && res.data.members) || [];
     quality(MEMBERS, res.att || null);
     host(res.hostAdmin || null); att(res.att || null, res.refs || []);
   }).catch(err => { box.querySelectorAll(".hub-state").forEach(x => { x.textContent = err.message; }); });
+}
+/* 참석 이름 확인: 카톡 명단의 이름 → 회원. 회원이 먼저 답한 것이 위로 오고, 후보를 누르면 바로 확정된다. */
+let NM_ALL = false;
+const cleanNames = t => String(t || "").split(/[\n,/]+/).map(x => x.replace(/^[\s\d.)\-•·*✅☑️]+/u, "").replace(/[\p{Extended_Pictographic}\uFE0F]/gu, "").trim()).filter(x => /^[가-힣A-Za-z][가-힣A-Za-z .]{1,14}(\s*[(（+].*)?$/.test(x) && !/참석|명단|모집|마감|대기|확정/.test(x));
+function names(N, err, msg) {
+  const box = $("hrNames"); if (!N) { box.querySelector(".hub-state").textContent = err || "불러오지 못했습니다."; return; }
+  const ORD = { "겹침": 0, "본인 확인": 1, "확인 필요": 2 }, L = N.rows.slice().sort((a, b) => ORD[a.st] - ORD[b.st] || (b.c.length === 1) - (a.c.length === 1) || !!b.c.length - !!a.c.length), self = L.filter(x => x.st === "본인 확인").length;
+  const row = (x, i) => `<div class="hub-q" data-nm="${i}"><div><span class="st ${x.st === "겹침" ? "dup" : x.st === "본인 확인" ? "ok" : "wait"}">${x.st === "확인 필요" ? (x.c.length > 1 ? "같은 이름" : x.c.length ? "후보 1명" : "못 찾음") : x.st}</span><b>${esc(x.n)}</b><small>${md(x.d)} ${esc(x.t)}</small></div>
+    <div class="hub-fix">${x.c.map(c => `<button type="button" class="btn btn-sm" data-pick="${esc(c.id)}">${esc(c.l)}${c.w === "self" ? " · 본인이 답함" : c.w === "known" ? " · 전에 확인" : c.x ? "" : " · Index 미가입"}</button>`).join("")}
+      <span class="hub-find"><input type="search" list="nmPool" placeholder="다른 회원 찾기" aria-label="${esc(x.n)} 회원 찾기"><button type="button" class="btn btn-sm" data-find1>연결</button></span><button type="button" class="btn btn-sm btn-quiet" data-pick="none">회원 아님</button></div></div>`;
+  box.innerHTML = `<h2>참석 이름 확인</h2><p class="hub-sum">남은 이름 ${L.length}개 · 확정 ${N.done}개</p>
+    <p class="hub-rule">카톡 명단의 이름을 회원과 잇습니다. 누르면 바로 확정됩니다. 확정하기 전에는 로그인한 회원이 My Page에서 먼저 답할 수 있고, 두 명이 같은 이름을 자기라고 하면 '겹침'으로 올라옵니다. 한 번 확정한 카톡 이름은 다음에 맨 앞 후보로 나옵니다.</p>
+    <div class="hub-acts">${self ? `<button type="button" class="btn btn-primary" id="nmSelf">본인이 답한 ${self}개 모두 확정</button>` : ""}<button type="button" class="btn" id="nmNew">카톡 명단 넣기</button><span class="hub-msg" id="nmMsg" role="status">${esc(msg || "")}</span></div>
+    <div id="nmForm" hidden><div class="hub-fix"><select id="nmEv" aria-label="모임">${N.events.map(e => `<option value="${esc(e.id)}">${md(e.d)} ${esc(e.t)}${e.has ? " (명단 있음)" : ""}</option>`).join("")}</select></div>
+      <textarea id="nmTxt" rows="7" placeholder="카톡 공지의 참석자 명단을 붙여 넣으세요" aria-label="카톡 명단"></textarea><div class="hub-acts"><button type="button" class="btn btn-primary" id="nmSave" disabled>저장</button><span class="hub-msg" id="nmPrev"></span></div></div>
+    <datalist id="nmPool">${N.pool.map(p => `<option value="${esc(p.l)}">`).join("")}</datalist>
+    <div class="hub-list">${(NM_ALL ? L : L.slice(0, 8)).map(row).join("") || `<div class="hub-state">확인할 이름이 없습니다.</div>`}</div>${L.length > 8 && !NM_ALL ? `<button type="button" class="btn btn-sm" id="nmAll">나머지 ${L.length - 8}개 보기</button>` : ""}`;
+  const send = body => { box.querySelectorAll("button").forEach(b => { b.disabled = true; }); $("nmMsg").textContent = "저장 중…";
+    call(body).then(res => { if (!res.ok) throw new Error(res.error); names(res.names, "", res.note || "저장했습니다."); }).catch(e => names(N, "", e.message || "저장하지 못했습니다.")); };
+  box.querySelectorAll("[data-nm]").forEach(r => { const x = L[Number(r.dataset.nm)], set = id => send({ op: "attSet", row: x.row, n: x.n, eid: x.eid, id });
+    r.querySelectorAll("[data-pick]").forEach(b => b.addEventListener("click", () => set(b.dataset.pick)));
+    r.querySelector("[data-find1]").addEventListener("click", () => { const p = N.pool.find(y => y.l === r.querySelector("input").value); if (p) set(p.id); else $("nmMsg").textContent = "목록에서 회원을 골라 주세요."; }); });
+  const on = (id, f) => { const b = $(id); if (b) b.addEventListener("click", f); };
+  on("nmSelf", () => send({ op: "attSelfAll" })); on("nmAll", () => { NM_ALL = true; names(N, "", ""); }); on("nmNew", () => { $("nmForm").hidden = !$("nmForm").hidden; });
+  $("nmTxt").addEventListener("input", () => { const c = cleanNames($("nmTxt").value); $("nmSave").disabled = !c.length; $("nmPrev").textContent = c.length ? `${c.length}명: ${c.join(", ")}` : "이름을 찾지 못했습니다."; });
+  on("nmSave", () => send({ op: "attAdd", eventId: $("nmEv").value, names: cleanNames($("nmTxt").value) }));
 }
 /* 명부 품질: Index 회원 카드의 항목별 채움 비율. 마이 페이지 '프로필 완성도'와 같은 8개 항목. */
 function quality(ms, ATT) {
@@ -180,7 +207,7 @@ function att(ATT, REFS) {
   const per = ATT.per || {}, people = Object.keys(per).length, core = Object.values(per).filter(p => p.core).length, out = ATT.outside || [];
   box.innerHTML = `<h2>참석 DB</h2>
     <p class="hub-sum">기록된 사람 ${people}명 · CORE 조건 충족 ${core}명 · 마지막으로 시트를 읽은 시각 ${stamp(ATT.builtAt)}</p>
-    <p class="hub-rule">네트워킹·인사이트·유스미식회 신청서(구글폼·사이트)만 셉니다. 소모임과 카톡 확인은 본인 확인이 안 돼 세지 않습니다. 휴대폰 번호(없으면 인스타그램 아이디)가 일치할 때만 같은 사람으로 봅니다. 사이트 신청은 행사가 끝나면 참석으로 보고, 오지 않은 사람은 signups 탭 이름 칸을 빨강으로 칠합니다. 형태는 참석 DB sources 탭에서 고칩니다.</p>
+    <p class="hub-rule">CORE는 네트워킹·인사이트·유스미식회만 셉니다. 소모임은 기록에만 남습니다. 휴대폰 번호(없으면 인스타그램 아이디)가 일치할 때만 같은 사람으로 봅니다. 사이트 신청은 행사가 끝나면 참석으로 보고, 오지 않은 사람은 signups 탭 이름 칸을 빨강으로 칠합니다. 형태는 참석 DB sources 탭에서 고칩니다.</p>
     <div class="hub-acts"><button type="button" class="btn" id="hrRebuild">시트 다시 읽기</button><span class="hub-msg" id="hrMsg" role="status"></span></div>
     ${out.length ? `<button type="button" class="btn btn-sm" data-tg="hrOut">Index 밖 참석자 ${out.length}명 보기 (2회 이상)</button>
       <div class="hub-list" id="hrOut" hidden>${out.map(o => `<div class="hub-q"><b>${esc(o.name)}</b><small>${o.total}회 · 최근 ${esc(String(o.last || "").replace(/-/g, "."))}</small></div>`).join("")}</div>` : ""}
@@ -204,6 +231,7 @@ function letter(send) {
   call({ op: "letterAdmin", send: !!send }).then(res => {
     const L = res && res.letter; if (!L) return;
     const names = a => a.map(x => `${md(x.d)} ${x.t}`).join(", ") || "없음";
+    if (res.picks) picksBox(res.picks);
     box.hidden = false;
     box.innerHTML = `<div class="preview-head"><h2>레터</h2><span class="spacer"></span><button type="button" class="btn btn-sm" id="btnLetter">시안 메일로 받기</button></div>
       <p class="hub-rule"><b>${L.ok ? "발송을 검토할 조건이 됐습니다." : "아직 조건이 아닙니다."}</b> 조건이 되면 시안이 관리자 메일로 옵니다. 회원에게는 보내지 않습니다.</p>
@@ -213,13 +241,22 @@ function letter(send) {
   }).catch(() => {});
 }
 
+/* 회원이 올린 모임 아이디어 · 추천 장소. 누른 회원의 이름은 여기에서만 보인다. */
+function picksBox(L) {
+  const box = $("picksBox"); box.hidden = false;
+  box.innerHTML = `<div class="preview-head"><h2>모임 아이디어 · 추천 장소</h2></div>${L.length ? L.map(x => `<div class="hub-q"><div><span class="st ${x.k === "IDEA" ? "ok" : "wait"}">${x.k === "IDEA" ? "아이디어" : "장소"}</span><b>${esc(x.t)}</b><small>${esc(x.w)}${x.k === "IDEA" ? ` · ${x.who.length}명` : ""}</small><button type="button" class="linkish" data-pdel="${esc(x.id)}">삭제</button></div><div class="al">${esc(x.who.join(", "))}${x.b ? " · " + esc(x.b) : ""}</div></div>`).join("") : `<p class="hub-rule">아직 없습니다.</p>`}`;
+  box.querySelectorAll("[data-pdel]").forEach(b => b.addEventListener("click", () => { if (!confirm("삭제할까요?")) return; b.disabled = true; call({ op: "pickDel", id: b.dataset.pdel }).then(r => { if (r.ok) picksBox(r.picks); else b.disabled = false; }).catch(() => { b.disabled = false; }); }));
+}
+
 /* ---------- 이용 현황 ----------
  * assets/stats.js가 모은 숫자의 요약(서버 op 'statAdmin'). 누구인지는 없다. 기기·브라우저가 다르면 다른 방문자로 센다. */
 const PG = { events: "Events", index: "Index", board: "Board", perks: "Perks", host: "Host", my: "My Page", about: "About", respond: "메일 답변 화면" };
 const FROM = { direct: "주소 직접·즐겨찾기", kakao: "카카오톡", instagram: "인스타그램", mail: "메일", search: "검색", calendar: "캘린더", other: "기타" };
 const FEAT = { gate: "로그인 화면을 봄", login: "로그인 성공", form: "구글폼 열기", ev_open: "모임 신청·대기 칸 열기", ev_more: "모임 상세 보기", wait: "대기 신청", wait_answer: "대기 답변·취소", cal: "일정을 캘린더에 추가",
   cal_sub: "캘린더 구독 열기", news: "새 소식 누르기", notice: "공지 펼치기", index_apply: "Index 참여 신청 열기", search: "Index 검색", facet: "Index 보기 기준 바꾸기", filter: "Index 필터", map: "Index 지도 펼치기", give_more: "회원 카드 더 보기",
-  sns: "회원 SNS 열기", rq_open: "요청하기 열기", rq_send: "요청 보내기", bd_open: "Board 글 펼치기", bd_write: "Board 글쓰기 열기", bd_reply: "Board 답변·신청", pk_link: "혜택 링크 열기", pk_verify: "회원 인증 화면", pk_new: "혜택 등록 열기" };
+  sns: "회원 SNS 열기", rq_open: "요청하기 열기", rq_send: "요청 보내기", bd_open: "Board 글 펼치기", bd_write: "Board 글쓰기 열기", bd_reply: "Board 답변·신청", pk_link: "혜택 링크 열기", pk_verify: "회원 인증 화면", pk_new: "혜택 등록 열기",
+  idea_tab: "모임 아이디어 탭", idea_vote: "열리면 갈게요", idea_new: "아이디어 올리기 열기", idea_host: "아이디어로 모임 열어 보기", place_tab: "장소 탭", place_new: "장소 추천 열기", place_map: "지도 앱 열기",
+  now_write: "요즘 찾는 것 올리기", now_open: "카드의 요즘 찾는 것 누르기", att_me: "참석 확인 답하기", host_new: "모임 제안 열기" };
 const secs = n => n < 60 ? `${n}초` : `${Math.floor(n / 60)}분${n % 60 ? " " + n % 60 + "초" : ""}`;
 const rate = (a, b) => b ? Math.round(a / b * 100) + "%" : "-";
 function stat(days) {

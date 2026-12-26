@@ -206,6 +206,37 @@
   .news li span { color: var(--text-3); font-size: 0.76rem; padding-top: 0.1rem; }
   .news li.hot a { color: var(--accent); font-weight: 700; }
   .news li.hot span { color: var(--accent); }
+  /* 탭: 예정된 모임 · 모임 아이디어 · 장소 */
+  .ev-tabs { display: flex; gap: 1.5rem; border-bottom: 1px solid var(--line-strong); }
+  .ev-tabs button { appearance: none; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 0.5rem 0 0.7rem; font: inherit; font-size: 0.95rem; font-weight: 700; color: var(--text-3); cursor: pointer; }
+  .ev-tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+  #paneEvents[hidden], #paneIdeas[hidden], #panePlaces[hidden] { display: none; }
+  .pk-top { display: flex; gap: 1rem; align-items: flex-start; justify-content: space-between; margin: 1.2rem 0 1rem; }
+  .pk-top p { margin: 0; font-size: 0.84rem; line-height: 1.65; color: var(--text-2); word-break: keep-all; }
+  .pk-top .btn { flex: none; }
+  .pk-form { display: grid; gap: 0.7rem; border: 1px solid var(--line-strong); border-radius: 2px; padding: 1rem; margin: 0 0 1rem; }
+  .pk-form .btn { justify-self: start; }
+  .pk-form > input { width: 100%; }
+  .pk-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .pk-chips input { position: absolute; opacity: 0; width: 1px; height: 1px; padding: 0; }
+  .pk-chips span { display: block; border: 1px solid var(--line-strong); border-radius: 99px; padding: 0.35rem 0.8rem; font-size: 0.8rem; color: var(--text-2); cursor: pointer; }
+  .pk-chips input:checked + span { background: var(--text); color: var(--ink); font-weight: 700; }
+  .pk-chips input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .pk-row { display: flex; gap: 1rem; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); padding: 0.95rem 0; }
+  .pk-row > div { min-width: 0; }
+  .pk-row b { display: block; font-size: 1rem; line-height: 1.45; overflow-wrap: anywhere; }
+  .pk-row small { display: block; font-size: 0.78rem; line-height: 1.6; color: var(--text-2); }
+  .pk-vote { flex: none; display: flex; align-items: center; gap: 0.5rem; appearance: none; background: none; border: 1px solid var(--line-strong); border-radius: 2px; padding: 0.6rem 0.8rem; font: inherit; font-size: 0.8rem; font-weight: 700; color: var(--text); cursor: pointer; }
+  .pk-vote em { font-style: normal; font-variant-numeric: tabular-nums; color: var(--accent); }
+  .pk-vote[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--ink); }
+  .pk-vote[aria-pressed="true"] em { color: var(--accent-solid); }
+  .pk-vote:disabled { cursor: default; }
+  .pk-x, .pk-host { appearance: none; background: none; border: 0; padding: 0; font: inherit; font-size: 0.76rem; color: var(--text-3); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .pk-map { flex: none; display: flex; gap: 0.7rem; font-size: 0.78rem; }
+  .pk-map a { color: var(--text-2); padding: 0.4rem 0; }
+  .pk-h { margin: 1.6rem 0 0.6rem; font-size: 0.78rem; font-weight: 700; color: var(--text-2); }
+  .pk-foot { font-size: 0.78rem; color: var(--text-3); }
+  @media (max-width: 30rem) { .pk-map { flex-direction: column; gap: 0; text-align: right; line-height: 1.3; } .pk-map a { padding: 0.18rem 0; } }
   .list-tools { margin: 0.9rem 0 0; font-size: 0.78rem; color: var(--text-3); }
   .cal-sub { appearance: none; background: none; border: 0; padding: 0.3rem 0; font: inherit; color: var(--text-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .cal-sub:hover { color: var(--text); }
@@ -430,16 +461,16 @@
   .verify-note { margin: 1.2rem 0 0; font-size: 0.78rem; color: var(--text-2); }
   .foot { margin-top: 3rem; padding-top: 1.4rem; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 1rem; font-size: 0.75rem; color: var(--text-3); }
 </style>
-<link rel="stylesheet" href="assets/site.css?v=20261226a" />
+<link rel="stylesheet" href="assets/site.css?v=20261226b" />
 </head>
 <body>
 
 <div class="shell">
-  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261226a"></script>
+  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261226b"></script>
 
   <header class="masthead">
     <div class="masthead-top">
-      <h1 data-edit="events.title">Upcoming Events</h1>
+      <h1 data-edit="events.title">Events</h1>
     </div>
   </header>
 
@@ -448,6 +479,10 @@
   </section>
 
   <main>
+    <div class="ev-tabs" role="tablist" aria-label="Events 보기"><button type="button" role="tab" data-tab="events" aria-selected="true" aria-controls="paneEvents">예정된 모임</button><button type="button" role="tab" data-tab="ideas" aria-selected="false" aria-controls="paneIdeas">모임 아이디어</button><button type="button" role="tab" data-tab="places" aria-selected="false" aria-controls="panePlaces">장소</button></div>
+    <section id="paneIdeas" role="tabpanel" aria-label="모임 아이디어" hidden></section>
+    <section id="panePlaces" role="tabpanel" aria-label="장소" hidden></section>
+    <div id="paneEvents" role="tabpanel" aria-label="예정된 모임">
     <section class="news" id="news" aria-label="새 소식" hidden></section>
     <p class="section-label section-members" data-edit="events.label">Members Only</p>
     <section class="featured" id="featured" aria-label="대형 모임" hidden></section>
@@ -464,16 +499,17 @@
     </section>
 
     <p class="verify-note"><span id="statVerified" class="legend" hidden></span></p>
+    </div>
   </main>
 
-  <footer class="foot"></footer><script src="assets/shell.js?v=20261226a"></script>
+  <footer class="foot"></footer><script src="assets/shell.js?v=20261226b"></script>
 </div>
 
 
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/site.js?v=20261226a"></script>
+<script src="assets/site.js?v=20261226b"></script>
 <script>
 (function () {
   "use strict";
@@ -741,7 +777,7 @@
     var acts = el("div", "wait-acts");
     var a = el("a", "apply", wait ? "로그인하고 대기 신청하기" : "로그인하고 신청하기");
     a.href = "my";
-    a.addEventListener("click", function () { try { sessionStorage.setItem("yclb-back", location.pathname + "?e=" + encodeURIComponent(box.dataset.ev || "")); } catch (_) {} });
+    a.addEventListener("click", function () { try { sessionStorage.setItem("yclb-back", state.tab && state.tab !== "events" ? location.pathname + "#" + state.tab : location.pathname + "?e=" + encodeURIComponent(box.dataset.ev || "")); } catch (_) {} });
     acts.appendChild(a);
     if (wait) { var j = el("a", "apply", "Index 참여 신청"); j.href = "https://forms.gle/X382yeoP3pL44kKF9"; j.target = "_blank"; j.rel = "noopener noreferrer"; acts.appendChild(j); }
     box.appendChild(acts);
@@ -813,7 +849,7 @@
     if (!SIGNUP_ENDPOINT || !loggedIn()) return;
     api({ op: "home" }).then(function (d) {
       if (!d.ok) { if (!d.expired) { state.waits = {}; render(); } return; }
-      state.waits = d.waits || {}; state.waitMax = d.max || 4; state.news = d.news || null; render();
+      state.waits = d.waits || {}; state.waitMax = d.max || 4; state.news = d.news || null; state.picks = d.picks || { ideas: [], places: [] }; render(); if (PK) PK.draw();
     }).catch(function () { state.waits = {}; render(); });
   }
 
@@ -847,6 +883,7 @@
     (N.posts || []).filter(function (p) { return p.ts > base; }).slice(0, 2).forEach(function (p) { add("Board", p.t, "board#post-" + p.id); });
     var day = toISO(new Date(base)), ms = (N.members || []).filter(function (m) { return m.at >= day; });
     if (ms.length) add("Index", ms.slice(0, 3).map(function (m) { return m.name + (m.org ? "(" + m.org + ")" : ""); }).join(" · ") + (ms.length > 3 ? " 외" : "") + " 님이 등록하거나 프로필을 고쳤습니다", "yclb-index");
+    ((state.picks && state.picks.ideas) || []).filter(function (x) { return !x.own && !x.my && x.ts > base; }).slice(0, 1).forEach(function (x) { add("아이디어", x.t, "#ideas"); });
     (N.perks || []).filter(function (p) { return p.ts > base; }).slice(0, 1).forEach(function (p) { add("새 혜택", p.n + " · " + p.v, "perks"); });
     box.hidden = !items.length; box.textContent = "";
     if (!items.length) return;
@@ -1433,6 +1470,28 @@
     window.clearTimeout(toastTimer);
     toastTimer = window.setTimeout(function () { toastEl.classList.remove("show"); }, 2800);
   }
+
+  /* ---------------- 탭 ----------------
+     모임 아이디어 · 장소의 코드(assets/picks.js)는 그 탭을 처음 열 때만 받는다. 주소 #ideas · #places 로 바로 열린다. */
+  var PK = null, PANES = { events: "paneEvents", ideas: "paneIdeas", places: "panePlaces" };
+  function showTab(t) {
+    if (!PANES[t]) t = "events";
+    state.tab = t;
+    Object.keys(PANES).forEach(function (k) { document.getElementById(PANES[k]).hidden = k !== t; });
+    document.querySelectorAll("[data-tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b.dataset.tab === t)); });
+    if (t === "events") return;
+    if (PK) return PK.draw();
+    if (showTab.on) return; showTab.on = 1;
+    var s = document.createElement("script"); s.src = "assets/picks.js?v=20261226b";
+    s.onload = function () { PK = window.YCLB_PICKS({ api: api, state: state, loggedIn: loggedIn, loginBox: loginBox, toast: toast }); PK.draw(); };
+    s.onerror = function () { showTab.on = 0; toast("화면을 불러오지 못했습니다. 다시 눌러 주세요."); };
+    document.body.appendChild(s);
+  }
+  document.querySelectorAll("[data-tab]").forEach(function (b) { b.addEventListener("click", function () {
+    history.replaceState(null, "", b.dataset.tab === "events" ? location.pathname + location.search : "#" + b.dataset.tab); showTab(b.dataset.tab);
+  }); });
+  window.addEventListener("hashchange", function () { showTab(location.hash.slice(1)); });
+  showTab(location.hash.slice(1));
 
   /* ---------------- 캘린더 구독 ---------------- */
   function setupCalSub() {

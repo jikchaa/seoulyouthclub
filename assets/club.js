@@ -428,6 +428,7 @@ function renderHost() {
       <h2 data-edit="host.empty.h">아직 HOST 기록이 없습니다</h2>
       <p data-edit="host.empty.p">나의 첫 모임을 만들어 보세요. 주제·날짜·장소를 적어 제안하면 관리자가 함께 준비를 돕습니다.</p>
       <button type="button" class="red-btn" id="hpPropose">첫 모임 제안하기</button></section>`}
+    ${ideaBlock()}
     <section class="my-sec hs-guide" aria-label="HOST 가이드"><div class="my-k" data-edit="host.k.guide">HOST 가이드</div>
       <div class="hs-doc"><a class="hs-cover" href="guides/host-guide.pdf" target="_blank" rel="noopener"><img src="guides/host-guide-cover.jpg" width="480" height="680" alt="서울유스클럽 호스트 가이드 표지" loading="lazy"></a>
         <div class="hs-info"><div class="sec-k">HOST GUIDE</div><h3>서울유스클럽 호스트 가이드</h3>
@@ -435,17 +436,51 @@ function renderHost() {
           <ol class="hs-toc">${["첫 모임 준비하기", "카톡 공지와 전날 안내", "회비 · 환불 · 정산", "모임 당일 진행", "마무리와 체크리스트", "유스클럽 호스트 혜택"].map(t => `<li>${t}</li>`).join("")}</ol>
           <div class="hs-acts"><a class="red-btn" href="guides/host-guide.pdf" target="_blank" rel="noopener">가이드 열기</a><a class="ghost-btn" href="guides/host-guide.pdf" download="서울유스클럽_호스트가이드.pdf">내려받기</a></div>
           <div class="hs-body" data-edit="host.guide.body">PDF · 7쪽 · 2026년 11월판</div></div></div></section>`;
-  const hp = $("hpPropose"); if (hp) hp.addEventListener("click", proposeForm);
+  const hp = $("hpPropose"); if (hp) hp.addEventListener("click", () => proposeForm());
+  document.querySelectorAll("[data-idea]").forEach(b => b.addEventListener("click", () => proposeForm(MY.ideas.find(x => x.id === b.dataset.idea))));
+  /* Events의 '호스트로 열기'(host#idea-…)로 오면 제안 창을 바로 연다. */
+  const hi = decodeURIComponent((location.hash.match(/^#idea-(.+)/) || [])[1] || ""), hx = hi && (MY.ideas || []).find(x => x.id === hi);
+  if (hx) { history.replaceState(null, "", location.pathname); proposeForm(hx); }
   const hm = $("hpMore"); if (hm) hm.addEventListener("click", () => { HP_ALL = !HP_ALL; renderHost(); });
 }
 /* ---------- 내 참석 기록 (본인만) ---------- */
 const AT_SHOW = 8;
 let AT_ALL = false, AT_ALL2 = false;
-const AT_SRC = { form: "신청서", site: "사이트 신청" };
+const AT_SRC = { form: "신청서", site: "사이트 신청", kakao: "명단 확인", self: "본인 확인" };
 const cleanTitle = t => String(t || "").replace(/^\s*(RSVP\s*-\s*)?(\d{8}\s*-\s*)?/i, "").replace(/\s*(참석\s*)?(신청\s*(서|페이지)|참석자\s*리스트|출석부)\s*$/, "").trim() || String(t || "");
 /* 참석 기록: 행사(게더링·네트워킹·신년회·송년회처럼 신청서로 받는 공식 행사, 데이터에서 형태 '네트워킹')와
    모임(인사이트·유스미식회)을 나눠 보인다. 회원 자격 안내는 행사 기준이다. */
 const EV_KIND = "네트워킹";
+/* 카톡 명단에 내 이름이 있는 지난 모임을 묻는다. 답하면 바로 기록에 보이고, 같은 이름의 회원이 있으면 관리자가 마지막에 정리한다. */
+function askBlock() {
+  const L = (MY.att && MY.att.ask) || []; if (!L.length) return "";
+  return `<section class="my-sec my-now" id="myAsk"><div class="my-k">참석 확인</div>${L.slice(0, 3).map((x, i) => `<div class="ask"><div><b>${esc(cleanTitle(x.t))}</b><small>${x.d.replace(/-/g, ".")} · 명단에 적힌 이름 ‘${esc(x.n)}’</small></div><span><button type="button" class="red-btn" data-att="${i}" data-yes="1">참석했습니다</button><button type="button" class="ghost-btn" data-att="${i}">제가 아닙니다</button></span></div>`).join("")}
+    ${L.length > 3 ? `<div class="my-fine">답하면 남은 ${L.length - 3}건이 이어서 나옵니다.</div>` : ""}</section>`;
+}
+function wireAsk() {
+  document.querySelectorAll("[data-att]").forEach(b => b.addEventListener("click", () => {
+    const x = MY.att.ask[Number(b.dataset.att)]; document.querySelectorAll("[data-att]").forEach(y => { y.disabled = true; });
+    act({ op: "attMine", row: x.row, n: x.n, eid: x.eid, yes: !!b.dataset.yes }).then(res => {
+      MY = Object.assign({}, MY, { att: res.att }); FLASH = res.note || (b.dataset.yes ? "내 참석 기록에 넣었습니다." : "이 모임은 다시 묻지 않습니다."); renderMy(); persist();
+    }).catch(err => { FLASH = err.message; renderMy(); });
+  }));
+}
+/* 요즘 찾는 것 한 줄: 따로 저장하지 않고 Board '찾습니다' 글로 올린다. 그 글이 NOW_DAYS 동안 내 Index 카드 맨 위에도 보인다(yclb-index.html). */
+const NOW_DAYS = 60;
+const nowPost = () => BOARD.find(p => p.a === ME.id && p.kind === "ASK" && Date.now() - p.ts < NOW_DAYS * 864e5);
+function nowBlock() {
+  const p = nowPost();
+  return `<section class="my-sec my-now" id="myNow"><div class="my-k" data-edit="my.k.now">요즘 찾는 것 한 줄</div>
+    ${p ? `<div class="ask"><div><b>${esc(p.title)}</b><small>${ago(p.ts)} · 답변 ${p.re.length} · 내 Index 카드에 보이는 중</small></div><span><a class="ghost-btn" href="board#post-${encodeURIComponent(p.id)}">답변 보기</a><button type="button" class="ghost-btn" id="nowDel">내리기</button></span></div>`
+    : `<form class="now-f" id="nowForm"><input id="nowT" maxlength="60" placeholder="예: F&B 창업해 본 분과 이야기하고 싶습니다" aria-label="요즘 찾는 것 한 줄"><button type="submit" class="red-btn">올리기</button></form>
+      <div class="my-fine" data-edit="my.now.hint">두 달 동안 내 Index 카드 맨 위에 보이고, Board의 ‘찾습니다’에도 함께 올라갑니다. 답변이 달리면 메일로 알려 드립니다.</div>`}</section>`;
+}
+function wireNow() {
+  const go = (body, msg) => act(body).then(res => { BOARD = res.board; FLASH = msg; renderMy(); persist(); }).catch(err => { FLASH = err.message; renderMy(); });
+  const f = $("nowForm"), d = $("nowDel");
+  if (f) f.addEventListener("submit", e => { e.preventDefault(); const t = $("nowT").value.trim(); if (t.length < 4) { $("nowT").focus(); return; } f.querySelector("button").disabled = true; go({ op: "post", kind: "ASK", title: t }, "올렸습니다. 내 Index 카드와 Board에 보입니다."); });
+  if (d) d.addEventListener("click", () => { if (!confirm("내리면 Board의 글과 답변도 함께 지워집니다. 내릴까요?")) return; d.disabled = true; go({ op: "boardDel", id: nowPost().id }, "내렸습니다. 새로 올릴 수 있습니다."); });
+}
 const kindLabel = k => k === EV_KIND ? "행사" : k;
 /* My Page 참석 기록 위에 HOST로 연 모임 수를 한 줄로. 참석 기록(신청서 기반)과 따로 센다. 자세한 기록은 Host 탭. */
 function hostLine() {
@@ -465,7 +500,7 @@ function attBlock() {
     <p data-edit="my.att.guide">서울 유스클럽은 회원 자격 유지를 위해 연 1회 이상 공식 행사(게더링·네트워킹·신년회·송년회 등) 참여를 권장하고 있습니다.</p>
     <b>${ev12.length ? `최근 12개월 행사 참여 ${ev12.length}회 · 마지막 ${last.d.replace(/-/g, ".")}` : "최근 12개월 행사 참여 기록이 없습니다."}</b>
     ${ev12.length ? "" : `<a href="./">다가오는 행사 보기 →</a>`}</div>`;
-  const note = `<div class="hp-note" data-edit="my.att.note">신청서로 받은 행사와 인사이트·유스미식회 모임 중 전화번호 등으로 본인이 확인된 참석만 기록됩니다${since ? `(${since}부터)` : ""}. 소모임은 이름만으로 신청을 받아 확인할 수 없어 기록하지 않습니다. 빠진 기록이 있으면 관리자에게 알려 주세요. 본인과 관리자만 볼 수 있습니다.</div>`;
+  const note = `<div class="hp-note" data-edit="my.att.note2">신청서로 확인된 참석${since ? `(${since}부터)` : ""}과, 카카오톡 명단에서 본인이나 관리자가 확인한 모임이 기록됩니다. 빠지거나 잘못된 기록이 있으면 관리자에게 알려 주세요. 본인과 관리자만 볼 수 있습니다.</div>`;
   const rowsOf = (arr, all) => (arr.length > AT_SHOW && !all ? arr.slice(0, AT_SHOW) : arr).map(r => {
     const wd = WD[new Date(r.d + "T00:00:00").getDay()] || "";
     return `<div class="hr"><div class="d">${r.d.slice(5).replace("-", ".")}<small>${r.d.slice(0, 4)} · ${wd}</small></div><div class="t">${esc(cleanTitle(r.t))}${r.k ? `<small>${esc(kindLabel(r.k))}</small>` : ""}</div><div class="c">${esc(AT_SRC[r.s] || "")}</div></div>`;
@@ -475,12 +510,17 @@ function attBlock() {
     <div class="kpi"><div><b>${evs.length}</b><span>참석한 행사</span></div><div><b>${ev12.length}</b><span>최근 12개월 행사</span></div><div><b>${meets.length}</b><span>참여한 모임</span></div></div>
     ${guide}${hostLine()}
     <div class="my-sub att-h">행사</div>${evs.length ? rowsOf(evs, AT_ALL) + more(evs, "atMore", AT_ALL) : `<div class="bd-empty">아직 확인된 행사 참석 기록이 없습니다.</div>`}
-    ${meets.length ? `<div class="my-sub att-h">모임 · 인사이트 · 유스미식회</div>${rowsOf(meets, AT_ALL2)}${more(meets, "atMore2", AT_ALL2)}` : ""}
+    ${meets.length ? `<div class="my-sub att-h">소모임 · 인사이트 · 유스미식회</div>${rowsOf(meets, AT_ALL2)}${more(meets, "atMore2", AT_ALL2)}` : ""}
     ${note}</section>`;
 }
-function proposeForm() {
+/* 회원들이 '열리면 갈게요'를 누른 모임. 호스트가 다음 모임을 고를 때 참고한다(약속이 아니다). */
+function ideaBlock() {
+  const L = (MY.ideas || []).slice(0, 5); if (!L.length) return "";
+  return `<section class="my-sec" aria-label="회원들이 가고 싶어 하는 모임"><div class="my-k" data-edit="host.k.ideas">회원들이 가고 싶어 하는 모임</div>${L.map(x => `<div class="ask"><div><b>${esc(x.t)}</b><small>${esc(x.w)} · 열리면 가겠다는 회원 ${x.n}명</small></div><span><button type="button" class="ghost-btn" data-idea="${esc(x.id)}">이걸로 제안하기</button></span></div>`).join("")}<a class="my-go" href="./#ideas">모임 아이디어 전체 보기 →</a></section>`;
+}
+function proposeForm(idea) {
   openForm(`<h2>새 모임 제안하기</h2><div class="sub">보내면 seoulyouthclub@gmail.com으로 전달되고, 사본이 내 메일로 갑니다. 관리자가 메일로 답드립니다.</div>
-    <div class="fld"><label for="pr-t">모임 이름</label><input id="pr-t" maxlength="80" placeholder="예: 연말 와인 테이스팅"></div>
+    <div class="fld"><label for="pr-t">모임 이름</label><input id="pr-t" maxlength="80" value="${idea ? esc(idea.t) : ""}" placeholder="예: 연말 와인 테이스팅"></div>
     <div class="grid2"><div class="fld"><label for="pr-d">희망 날짜</label><input id="pr-d" maxlength="30" placeholder="예: 1월 둘째 주 토요일 저녁"></div>
       <div class="fld"><label for="pr-p">장소</label><input id="pr-p" maxlength="60" placeholder="예: 한남"></div></div>
     <div class="fld"><label for="pr-c">정원</label><input id="pr-c" maxlength="10" placeholder="예: 8명"></div>
@@ -489,7 +529,7 @@ function proposeForm() {
     f.addEventListener("submit", e => {
       e.preventDefault();
       const btn = f.querySelector("[type=submit]"); btn.disabled = true; fmsg(f, "보내는 중…");
-      act({ op: "propose", title: f.querySelector("#pr-t").value, date: f.querySelector("#pr-d").value, place: f.querySelector("#pr-p").value, cap: f.querySelector("#pr-c").value, desc: f.querySelector("#pr-x").value })
+      act({ op: "propose", idea: idea ? idea.id : "", title: f.querySelector("#pr-t").value, date: f.querySelector("#pr-d").value, place: f.querySelector("#pr-p").value, cap: f.querySelector("#pr-c").value, desc: f.querySelector("#pr-x").value })
         .then(res => {
           f.innerHTML = `<h2>제안을 보냈습니다</h2><div class="sub" style="margin:0">${res.mailed ? "seoulyouthclub@gmail.com으로 전달했고, 사본을 내 메일로 보냈습니다." : "제안은 저장했지만 메일 발송에 실패했습니다. 관리자가 시트에서 확인합니다."}</div><div class="pf-acts"><button type="button" class="red-btn" data-close>닫기</button></div>`;
           f.querySelector("[data-close]").addEventListener("click", () => fdlg.close());
@@ -586,6 +626,7 @@ function renderMy() {
   };
   $("app").innerHTML = `
     <div class="my-flash" id="myFlash" role="status"${FLASH ? "" : " hidden"}>${esc(FLASH)}</div>
+    ${askBlock()}${nowBlock()}
     <div class="my-grid my-head">
       <section class="my-sec"><div class="my-k" data-edit="my.k.card">명부에 보이는 내 카드</div>${myCard(c, own)}<a class="my-go" href="yclb-index">Index 명부에서 보기 →</a></section>
       <section class="my-sec"><div class="my-k" data-edit="my.k.fill">프로필 완성도</div>${fillBox(P, c)}
@@ -621,6 +662,7 @@ function renderMy() {
       <div class="badge-legend">${legend.map(x => `<div class="${own.includes(x) ? "have" : "dim"}">${badgeHtml(x)}<span data-edit="legend.${x[0].toLowerCase()}">${esc(x[3])}</span></div>`).join("")}</div>
       <div class="my-fine">흐리게 보이는 배지는 아직 없는 배지입니다. 명부 카드에는 위 순서로 가장 앞선 배지 하나만 크게 표시되고, 나머지는 이름 아래 작은 태그로 붙습니다.</div></section>`;
 
+  wireAsk(); wireNow();
   $("myVerify").addEventListener("click", openVerify);
   $("myEdit").addEventListener("click", () => profileForm());
   document.querySelectorAll("[data-fill]").forEach(b => b.addEventListener("click", () => {
@@ -663,7 +705,7 @@ function renderMy() {
 /* ================================================================== *
  * 불러오기 · 로그인
  * ================================================================== */
-const SNAP_FIELDS = MYLIKE ? ["me", "card", "badges", "coreOn", "perk", "profile", "options", "mine", "host", "att", "board", "perks", "openTags"] : ["me", "board", "perks", "hostIds"];
+const SNAP_FIELDS = MYLIKE ? ["me", "card", "badges", "coreOn", "perk", "profile", "options", "mine", "host", "att", "ideas", "board", "perks", "openTags"] : ["me", "board", "perks", "hostIds"];
 const keyOf = r => JSON.stringify(SNAP_FIELDS.map(k => r[k] == null ? null : r[k]));
 let SHOWN = "";
 function renderMyLike() { if (PAGE === "host") renderHost(); else renderMy(); }

@@ -17,7 +17,7 @@
 <!-- Pretendard (SIL OFL 1.1). 한글·라틴을 한 글꼴로 그려 윈도우·맥·모바일에서 같은 모양으로 보인다. 필요한 글자 묶음만 받는다. -->
 <style>@view-transition{navigation:auto}@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}</style>
 <link rel="stylesheet" href="assets/pretendard/pretendardvariable-dynamic-subset.css" />
-<link rel="stylesheet" href="assets/base.css?v=20261226a" />
+<link rel="stylesheet" href="assets/base.css?v=20261226b" />
 <style>
   /* YCLB Index. 본인 확인 → 산업 분포 → 검색·필터 → 회원 카드. 데이터는 Apps Script가 확인한 사람에게만 내려준다. */
   .meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 1rem; margin-top: 1.1rem; font-size: .8rem; color: var(--text-3); font-variant-numeric: tabular-nums; }
@@ -139,6 +139,9 @@
   .give.clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
   .give-more { appearance: none; background: none; border: 0; padding: 0; font: inherit; font-size: .74rem; color: var(--text-3); cursor: pointer; align-self: flex-start; }
   .give-more:hover { color: var(--accent); }
+  .now { display: block; border-left: 2px solid var(--accent-solid); padding: .1rem 0 .1rem .75rem; font-size: .92rem; font-weight: 600; line-height: 1.5; color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
+  .now small { display: block; font-size: .72rem; font-weight: 400; color: var(--text-3); }
+  .now:hover { color: var(--accent); }
   .want { font-size: .8rem; color: var(--text-2); }
   .want b { display: block; font-size: .72rem; font-weight: 700; letter-spacing: 0; color: var(--text); margin-bottom: .2rem; }
   .card-foot { margin-top: auto; padding-top: .7rem; border-top: 1px dashed var(--line-strong); display: flex; flex-wrap: wrap; gap: .3rem 1rem; align-items: center; font-size: .8rem; }
@@ -250,13 +253,13 @@
   .rq-row .fix { color: var(--text-3); font-size: .78rem; }
   .rq-ct .hint { font-size: .7rem; color: var(--text-3); }
 </style>
-<link rel="stylesheet" href="assets/club.css?v=20261226a" />
-<link rel="stylesheet" href="assets/site.css?v=20261226a" />
+<link rel="stylesheet" href="assets/club.css?v=20261226b" />
+<link rel="stylesheet" href="assets/site.css?v=20261226b" />
 </head>
 <body>
 <div class="admin-bar" id="adminBar" hidden><b>관리자 모드</b><span id="adminMsg">카드의 체크 칸을 누르면 바로 저장됩니다.</span><a href="admin#rec" style="color:inherit;font-weight:700">HOST·참석 기록은 관리자 페이지 →</a><span class="sp"></span><button type="button" id="adminSort" aria-pressed="false">참여 많은 순</button><button type="button" id="adminExit">나가기</button></div>
 <div class="shell">
-  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261226a"></script>
+  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261226b"></script>
   <header class="masthead">
     <h1 data-edit="index.title">YCLB Index</h1>
   </header>
@@ -305,7 +308,7 @@
       </div>
       </details>
       <div class="cards" id="cards"></div>
-      <a class="my-link" id="myLink" href="my" hidden>내 위치·연락 가능 상태·정보 수정은 My Page에서 →</a>
+      <a class="my-link" id="myLink" href="my" hidden>요즘 찾는 것 한 줄 남기기 · 내 정보 수정 →</a>
 
       <div class="badge-legend" id="badgeLegend">
         <div><span class="host">HOST</span><span data-edit="legend.host">최근 1년 안에 유스클럽에서 모임을 연 회원</span></div>
@@ -322,11 +325,11 @@
     <span data-edit="index.notice.1">이 명부는 참여와 공개에 동의한 회원에게만 접근이 허용됩니다. 외부 공유는 자제 부탁드리겠습니다.</span>
     <span data-edit="index.notice.2">내 정보 수정은 <a href="my">My Page</a>에서 할 수 있습니다. 삭제는 관리자에게 요청해 주세요.</span>
   </div>
-  <footer class="foot"></footer><script src="assets/shell.js?v=20261226a"></script>
+  <footer class="foot"></footer><script src="assets/shell.js?v=20261226b"></script>
 <dialog class="pf" id="formDlg"></dialog>
 </div>
-<script src="assets/site.js?v=20261226a"></script>
-<script src="assets/loc.js?v=20261226a"></script>
+<script src="assets/site.js?v=20261226b"></script>
+<script src="assets/loc.js?v=20261226b"></script>
 <script>
 "use strict";
 /* ------------------------------------------------------------------ *
@@ -402,6 +405,7 @@ function card(m, i) {
     <div class="card-top">
       <div class="who"><h3 class="nm">${esc(m.name)}${SEAL}${isNew(m) ? `<span class="new" title="최근 30일 안에 등록하거나 정보를 고친 회원">NEW</span>` : ""}${hostTag(m.id)}${m.nick ? `<span class="nk">${esc(m.nick)}</span>` : ""}</h3>
         <div class="org">${esc(m.org)}</div>${pos ? `<div class="pos">${esc(pos)}</div>` : ""}${subTags(m.id)}${hostCk(m.id)}</div></div>
+    ${NOWS[m.id] ? `<a class="now" href="board#post-${encodeURIComponent(NOWS[m.id].id)}">${esc(NOWS[m.id].title)}<small>요즘 찾는 것 · ${agoDay(NOWS[m.id].ts)}</small></a>` : ""}
     <div class="pills"><span class="pill ind">${esc(m.ind)}</span><span class="pill">${esc(m.job)}</span>${m.work ? `<span class="pill">${esc(LOC.guOf(m.work) || m.work)}</span>` : ""}</div>
     ${m.give ? `<p class="give${long ? " clamp" : ""}" id="gv${i}">${esc(m.give)}</p>${long ? `<button type="button" class="give-more" data-t="gv${i}">더 보기</button>` : ""}` : ""}
     ${m.want.length ? `<div class="want"><b>찾는 연결</b><span>${m.want.map(esc).join(" · ")}</span></div>` : ""}
@@ -443,12 +447,16 @@ function hit(m) {
   if (state.open && !(m.open || []).includes(state.open)) return false;
   if (openView() && !(m.open || []).length) return false;
   if (!state.q) return true;
-  return [(m.open || []).join(" "), m.name, m.nick, m.org, m.dept, m.title, m.ind, m.job, m.work, m.ig, m.give, m.want.join(" "), badgeText(m.id)].join(" ").toLowerCase().includes(state.q.toLowerCase());
+  return [(NOWS[m.id] || {}).title || "", (m.open || []).join(" "), m.name, m.nick, m.org, m.dept, m.title, m.ind, m.job, m.work, m.ig, m.give, m.want.join(" "), badgeText(m.id)].join(" ").toLowerCase().includes(state.q.toLowerCase());
 }
 /* NEW: 최근 30일 안에 등록했거나 정보를 고친 회원(서버가 주는 at = 마지막 응답 날짜). 명단 맨 앞에 최근 순으로 둔다. */
 const newFrom = (() => { const d = new Date(Date.now() - 30 * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })();
 const isNew = m => !!m.at && m.at >= newFrom;
-const freshFirst = (a, b) => (isNew(b) - isNew(a)) || (isNew(a) && isNew(b) ? (a.at < b.at ? 1 : a.at > b.at ? -1 : 0) : 0);
+/* 요즘 찾는 것: Board '찾습니다' 글 가운데 60일 안에 쓴 가장 최근 것. 카드 맨 위에 보이고 명단에서도 앞에 온다. */
+let NOWS = {};
+function setNows() { NOWS = {}; BOARD.forEach(p => { if (p.kind === "ASK" && Date.now() - p.ts < 60 * 864e5 && !(NOWS[p.a] && NOWS[p.a].ts >= p.ts)) NOWS[p.a] = p; }); }
+const agoDay = ts => { const d = Math.floor((Date.now() - ts) / 864e5); return d < 1 ? "오늘" : d < 7 ? `${d}일 전` : `${Math.floor(d / 7)}주 전`; };
+const freshFirst = (a, b) => (!!NOWS[b.id] - !!NOWS[a.id]) || (NOWS[a.id] && NOWS[b.id] ? NOWS[b.id].ts - NOWS[a.id].ts : 0) || (isNew(b) - isNew(a)) || (isNew(a) && isNew(b) ? (a.at < b.at ? 1 : a.at > b.at ? -1 : 0) : 0);
 const isLatin = s => /^[A-Za-z]/.test(s);
 // latinFirst=false: 가나다 → A-Z, true: A-Z → 가나다
 function byName(a, b, latinFirst) {
@@ -779,6 +787,7 @@ function hostRows(list) {
 /* 로그인·새로고침마다 회원 기능 데이터를 받아 그린다. */
 function showClub(res) {
   BOARD = (res && res.board) || []; PERKS = (res && res.perks) || []; OPEN_TAGS = (res && res.openTags) || [];
+  setNows();
   PERKERS.clear(); ((res && res.perkIds) || []).forEach(id => PERKERS.add(id));
   if (isAdmin() && HADMIN) loadEvents();
 }

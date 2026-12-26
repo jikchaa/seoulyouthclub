@@ -624,7 +624,7 @@ function joinPeople_(indexPhones) {
     var m = raw ? om.map[raw] : null;
     if (raw && !m) { unknown.push(raw); om.map[raw] = m = { org: '', ind: '' }; }
     /* _name 은 HOST 이름 연결에만 쓰고 화면으로는 내보내지 않는다. */
-    return { id: personId_(phoneDigits_(r[cPhone]), k), mask: mask_(r[cName]), org: m ? m.org : '', ind: m && m.org ? m.ind : '', _name: String(r[cName] || '').trim() };
+    return { id: personId_(phoneDigits_(r[cPhone]), k), mask: mask_(r[cName]), org: m ? m.org : '', ind: m && m.org ? m.ind : '', _name: String(r[cName] || '').trim(), _tail: last4_(r[cPhone]) };
   });
   if (unknown.length) {
     var now = new Date();
@@ -879,6 +879,7 @@ function buildIndexPayload_() {
     if (p._phone && opens[p._phone]) o.open = opens[p._phone];
     return o;
   });
+  bigPut_('attPool', attPool_(people, guests));
   guests = guests.map(function (g) { return { id: g.id, mask: g.mask, org: g.org, ind: g.ind }; });
   var core = [], connector = [];
   if (SHOW_CORE) try { core = attStats_().core; } catch (err) { /* 참석 DB 가 아직 없으면 배지 없이 */ }
@@ -970,12 +971,14 @@ function indexPost_(body) {
   var op = body.op, T0 = Date.now();   // ms: 서버 처리 시간(느릴 때 원인 확인용)
   var club = clubPost_(op, body);
   if (club) return club;
+  if (String(op).indexOf('pick') === 0) return pickPost_(op, body);
+  if (op === 'attNames' || op === 'attAdd' || op === 'attSet' || op === 'attSelfAll' || op === 'attMine') return attPost_(op, body);
   if (op === 'reqView' || op === 'reqAnswer') return reqPublic_(op, body);
   if (op === 'stat') return statAdd_(body);
   if (op === 'home' || String(op).indexOf('wait') === 0) return waitPost_(op, body);
   if (op === 'letterAdmin') {   // 관리자: 레터 조건 확인. send 면 조건과 상관없이 시안을 관리자 메일로 보낸다
     if (!adminOk_(body.adminKey)) return json_(ADMIN_FAIL);
-    var lc = letterCheck_(); return json_({ ok: true, letter: lc, sent: body.send ? letterDraft_(lc) : false });
+    var lc = letterCheck_(); return json_({ ok: true, letter: lc, sent: body.send ? letterDraft_(lc) : false, picks: body.send ? undefined : picksAdmin_() });
   }
   if (op === 'statAdmin') return json_(adminOk_(body.adminKey) ? { ok: true, stat: statReport_(Number(body.days) || 28) } : ADMIN_FAIL);
 
@@ -1025,7 +1028,7 @@ function indexPost_(body) {
     var outM = withClub_({ ok: true, me: { id: uidM, name: cardM.name, org: cardM.org || '' }, card: cardM,
       coreOn: SHOW_CORE, badges: { core: SHOW_CORE && badgeOf(PM.core), host: badgeOf(PM.hosts), pastHost: badgeOf(PM.pastHosts), connector: badgeOf(PM.connector), insight: badgeOf(PM.insight) },
       profile: profileOf_(pM), options: profileOptions_(PM.members || []),
-      mine: myLoc_(uidM), host: myHost_(uidM), att: myAtt_(uidM) }, uidM, false, T0);
+      mine: myLoc_(uidM), host: myHost_(uidM), att: myAtt_(uidM), ideas: picks_(uidM).ideas }, uidM, false, T0);
     outM.perk = (outM.perkIds || []).indexOf(uidM) >= 0;
     return json_(renew_(outM, body.token, uidM));
   }
@@ -1205,23 +1208,6 @@ function indexPost_(body) {
     return json_(adminOk_(body.adminKey) ? { ok: true } : { ok: false, error: '비밀번호가 맞지 않거나 시도가 너무 많습니다.' });
   }
 
-  /* 카톡 참석 기록의 이름을 Index 회원과 잇는다. id '' = 되돌리기, 'none' = Index 회원 아님. */
-  if (op === 'kakaoMap') {
-    if (!adminOk_(body.adminKey)) return json_({ ok: false, error: '관리자 확인에 실패했습니다.' });
-    var db = attDb_(); if (!db) return json_({ ok: false, error: 'ATTEND_DB_ID 가 없습니다.' });
-    var ksh = db.getSheetByName('kakao_attendance');
-    var row = Number(body.row), pid = String(body.id || '');
-    if (!ksh || !(row >= 2) || row > ksh.getLastRow()) return json_({ ok: false, error: '줄을 찾지 못했습니다.' });
-    var label = '';
-    if (pid && pid !== 'none') {
-      indexPeople_().forEach(function (p) { if (p.id === pid) label = p.name + (p.org ? ' · ' + p.org : ''); });
-      if (!label) return json_({ ok: false, error: '명부에서 그 회원을 찾지 못했습니다.' });
-    }
-    ksh.getRange(row, 6, 1, 3).setValues([[pid === 'none' ? 'Index 회원 아님' : label, pid ? '확인 완료' : '확인 필요', pid]]);
-    try { buildAttStats_(); } catch (err) { bigDel_('attStats'); } buildIndexPayload_();
-    return json_({ ok: true });
-  }
-
   /* sources 의 시트를 다시 읽는다(1~2분 걸릴 수 있다). */
   if (op === 'attRebuild') {
     if (!adminOk_(body.adminKey)) return json_({ ok: false, error: '관리자 확인에 실패했습니다.' });
@@ -1294,6 +1280,7 @@ function refreshIndexCache() {
       else buildAttStats_();
     } catch (err) { try { buildAttStats_(); } catch (e) { /* 참석 DB 가 없으면 건너뛴다 */ } }
     buildIndexPayload_();
+    try { bigPut_('kakao', kakaoRows_()); } catch (err) { /* 참석 DB 가 없으면 건너뛴다 */ }
     try { boardBuild_(); bigDel_('perks'); perksAll_(); } catch (err) { /* 탭이 없으면 다음에 */ }
   } finally {
     lock.releaseLock();
@@ -1333,7 +1320,7 @@ var PERK_STATUS = { '검수 대기': 1, '공개': 1, '반려': 1 };
 var BOARD_DAYS = 120;
 /* BOARD 종류(2026-12 개편): ASK 질문 · JOB 구인·협업 · INTRO 소개 요청 · FREE 자유 · OFFER(이전 글: 정원 있는 제안).
    JOB·INTRO·OFFER의 응답은 글쓴이·관리자·응답한 본인에게만 간다(서버에서 걸러 보낸다). */
-var BOARD_KINDS = ['ASK', 'JOB', 'INTRO', 'FREE', 'OFFER'], BOARD_PRIVATE = { JOB: 1, INTRO: 1, OFFER: 1 };
+var BOARD_KINDS = ['ASK', 'JOB', 'INTRO', 'FREE', 'OFFER', 'IDEA', 'PLACE'], BOARD_PRIVATE = { JOB: 1, INTRO: 1, OFFER: 1 };
 var BOARD_VERB = { ASK: '답변', FREE: '댓글', JOB: '관심 표시', INTRO: '소개 응답', OFFER: '신청' };
 
 function txt_(v, max) { return String(v == null ? '' : v).replace(/\r\n?/g, '\n').trim().slice(0, max); }
@@ -1473,7 +1460,7 @@ function boardBuild_() {
   var from = Date.now() - BOARD_DAYS * 864e5, posts = {}, list = [];
   rowsOf_(BOARD_SHEET, BOARD_HEADERS).rows.forEach(function (r) {
     if (String(r[9]) === '삭제' || !r[0]) return;
-    var ts = new Date(r[1]).getTime(); if (!(ts >= from)) return;
+    var ts = new Date(r[1]).getTime(), kd = String(r[4]); if (!(ts >= (kd === 'PLACE' ? 0 : kd === 'IDEA' ? Date.now() - IDEA_DAYS * 864e5 : from))) return;
     var a = String(r[2]), p = people[a];
     var o = { id: String(r[0]), ts: ts, a: a, n: p ? p.name : String(r[3] || ''), org: p ? p.org : '', kind: BOARD_KINDS.indexOf(String(r[4])) >= 0 ? String(r[4]) : 'ASK',
       title: String(r[5] || ''), body: String(r[6] || ''), tag: String(r[7] || ''), cap: Number(r[8]) || 0, re: [] };
@@ -1485,7 +1472,7 @@ function boardBuild_() {
     post.re.push({ id: String(r[0]), ts: new Date(r[2]).getTime(), a: a, n: p ? p.name : String(r[4] || ''), org: p ? p.org : '', body: String(r[5] || '') });
   });
   list.sort(function (x, y) { return y.ts - x.ts; });
-  list = list.slice(0, 150);
+  var nb = 0; list = list.filter(function (p) { return isPick_(p) || ++nb <= 150; });
   list.forEach(function (p) { p.re.sort(function (x, y) { return x.ts - y.ts; }); });
   bigPut_('board', list);
   return list;
@@ -1493,7 +1480,7 @@ function boardBuild_() {
 function board_() { return bigGet_('board') || boardBuild_(); }
 /* 보는 사람 기준으로 거른 BOARD. 비공개 응답(JOB·INTRO·OFFER)은 글쓴이·관리자·응답한 본인 것만 싣고, 개수(rn)는 모두에게 준다. */
 function boardFor_(id, admin, list) {
-  return (list || board_()).map(function (p) {
+  return (list || board_()).filter(function (p) { return !isPick_(p); }).map(function (p) {
     if (!BOARD_PRIVATE[p.kind] || admin || (id && p.a === id)) return p;
     var o = {}; Object.keys(p).forEach(function (k) { o[k] = p[k]; });
     o.rn = p.re.length; o.re = p.re.filter(function (r) { return id && r.a === id; });
@@ -1591,7 +1578,7 @@ function clubPost_(op, body) {
   if (op === 'post') {
     if (!me) return json_({ ok: false, error: '관리자 모드에서는 글을 쓸 수 없습니다.' });
     if (tooMany_('post:' + id, 5)) return json_({ ok: false, error: '글은 하루 5개까지 쓸 수 있습니다.' });
-    var kind = BOARD_KINDS.indexOf(String(body.kind)) >= 0 ? String(body.kind) : 'ASK';
+    var kind = BOARD_KINDS.indexOf(String(body.kind)) >= 0 && !isPick_(body) ? String(body.kind) : 'ASK';
     var title = line_(body.title, 80), text = txt_(body.body, 1000), tag = line_(body.tag, 20).replace(/^#+/, '');
     var cap = kind === 'OFFER' ? Math.max(0, Math.min(99, Math.floor(Number(body.cap) || 0))) : 0;
     if (title.length < 4) return json_({ ok: false, error: '제목을 4자 이상 적어 주세요.' });
@@ -1610,7 +1597,7 @@ function clubPost_(op, body) {
   if (op === 'reply') {
     if (!me) return json_({ ok: false, error: '관리자 모드에서는 답할 수 없습니다.' });
     if (tooMany_('reply:' + id, 30)) return json_({ ok: false, error: '답변은 하루 30개까지 쓸 수 있습니다.' });
-    var post = null; board_().forEach(function (p) { if (p.id === String(body.postId)) post = p; });
+    var post = null; board_().forEach(function (p) { if (p.id === String(body.postId) && !isPick_(p)) post = p; });
     if (!post) return json_({ ok: false, error: '글을 찾지 못했습니다. 새로고침해 주세요.' });
     var msg = txt_(body.body, 500);
     if (BOARD_PRIVATE[post.kind]) {
@@ -1740,18 +1727,19 @@ function clubPost_(op, body) {
   if (op === 'propose') {
     if (!me) return json_({ ok: false, error: '관리자 모드에서는 제안할 수 없습니다.' });
     var recs = hostState_().recs[id];
-    if (!recs || !recs.length) return json_({ ok: false, error: 'HOST 기록이 있는 회원만 제안할 수 있습니다.' });
+    var isH = !!(recs && recs.length);   // 첫 모임을 여는 회원도 제안할 수 있다(Host 탭 '첫 모임 제안하기')
     if (tooMany_('propose:' + id, 5)) return json_({ ok: false, error: '제안은 하루 5번까지 보낼 수 있습니다.' });
     var q = { title: line_(body.title, 80), date: line_(body.date, 30), place: line_(body.place, 60), cap: line_(body.cap, 10), desc: txt_(body.desc, 1500) };
     if (q.title.length < 2) return json_({ ok: false, error: '모임 이름을 적어 주세요.' });
+    var idea = null; if (body.idea) board_().forEach(function (x) { if (x.kind === 'IDEA' && x.id === String(body.idea)) idea = x; });
     lock.waitLock(15000);
     try { tab_(PROPOSE_SHEET, PROPOSE_HEADERS).appendRow([new Date(), id, me.name, me._email, q.title, q.date, q.place, q.cap, q.desc]); }
     finally { lock.releaseLock(); }
     bump_('propose:' + id, 86400);
     var sent = card_({ to: CLUB_MAIL, cc: me._email || '', replyTo: me._email || CLUB_MAIL,
       subject: '[HOST 모임 제안] ' + q.title + ' — ' + me.name, tag: 'HOST · 모임 제안', title: '새 모임 제안: ' + q.title,
-      text: 'HOST ' + me.name + ' 님의 새 모임 제안입니다.',
-      rows: [['제안한 HOST', whoLines_(me)], ['모임 이름', q.title], ['희망 날짜', q.date || '-'], ['장소', q.place || '-'], ['정원', q.cap || '-']].concat(q.desc ? [['소개', q.desc]] : []),
+      text: (isH ? 'HOST ' : '') + me.name + ' 님의 새 모임 제안입니다.' + (isH ? '' : ' 아직 HOST 기록이 없는 회원의 첫 제안입니다.'),
+      rows: [[isH ? '제안한 HOST' : '제안한 회원', whoLines_(me)], ['모임 이름', q.title], ['희망 날짜', q.date || '-'], ['장소', q.place || '-'], ['정원', q.cap || '-']].concat(q.desc ? [['소개', q.desc]] : [], idea ? [['참고한 아이디어', idea.title + '\n열리면 갈게요 ' + (idea.re.length + 1) + '명']] : []),
       foot: '이 메일에 답장하면 ' + me.name + ' 님에게 바로 갑니다. 제안하신 분께는 참조(CC)로 사본이 갔습니다.' });
     return json_({ ok: true, mailed: sent });
   }
@@ -1992,7 +1980,7 @@ function hostAttend_(hs, log) {
   var byDate = {}, perDate = {};
   (log || []).forEach(function (r) { perDate[r.d] = (perDate[r.d] || 0) + 1; });
   Object.keys(A.recs).forEach(function (pid) {
-    A.recs[pid].forEach(function (r) { var L = byDate[r.d] = byDate[r.d] || {}; (L[r.t || ''] = L[r.t || ''] || {})[pid] = 1; });
+    A.recs[pid].forEach(function (r) { if (ATT_COUNT.indexOf(r.k) < 0) return; var L = byDate[r.d] = byDate[r.d] || {}; (L[r.t || ''] = L[r.t || ''] || {})[pid] = 1; });
   });
   var toks = function (s) { return String(s || '').toLowerCase().replace(/[^0-9a-z가-힣]+/g, ' ').split(' ').filter(function (w) { return w.length >= 2; }); };
   hs.with = {};
@@ -2028,13 +2016,13 @@ function hostAttend_(hs, log) {
  *   그 밖은 '신청'(참석으로 세지 않는다). 타임스탬프 없이 손으로 적은 줄은 '수기'(세지 않고 표시만).
  * 사람 연결: 휴대폰 번호가 같을 때 자동(Index·가입 명단과 같은 사람 id). 번호 칸이 비었으면
  *   인스타그램 아이디가 Index 회원 한 명과 정확히 같을 때만. 이름만으론 연결하지 않는다.
- * 기록 인정: ATT_COUNT 형태(네트워킹·인사이트·유스미식회)만. 카톡 확인·소모임은 세지 않는다.
+ * 기록 인정: 모든 형태를 My Page에 보이되, CORE 는 ATT_COUNT 형태(네트워킹·인사이트·유스미식회)만 센다.
+ *   카톡 명단은 이름만 있어 본인 확인(attMine) 또는 관리자 확정(attSet)을 거친 것만 기록이 된다(2026-12 관리자 결정).
  * 번호는 이 비공개 시트 밖으로 나가지 않는다. attendance 탭에도 번호 대신 사람 id와 뒷자리만 쓴다.
  * ================================================================== */
 
 var ATT_KINDS = ['네트워킹', '인사이트', '유스미식회', '모임'];
-/* 참석 기록으로 인정하는 형태. 신청서(구글폼·사이트)로 받고 전화번호 등으로 본인이 확인되는 행사만.
-   소모임('모임')은 카톡 댓글로 이름만 받아 확인할 수 없으므로 기록하지 않는다(My Page에도 항목 없음). */
+/* CORE 를 셀 때 인정하는 형태. 소모임('모임')은 기록에는 남지만 CORE 로는 세지 않는다. */
 var ATT_COUNT = ['네트워킹', '인사이트', '유스미식회'];
 var ATT_HEADERS = ['행사일', '행사명', '형태', '이름', '사람ID', '뒷자리', '상태', '근거', '출처 시트', '가져온 시각'];
 
@@ -2157,13 +2145,14 @@ function buildAttendance() {
   return { rows: out.length };
 }
 
-/* 카톡 참석 탭: [날짜, 이벤트ID, 모임명, 적힌 이름, 출처, Index 회원(표시), 확인 상태, 사람ID, 형태] */
+/* 카톡 참석 탭: [날짜, 이벤트ID, 모임명, 적힌 이름, 출처, 회원(표시), 확인 상태, 사람ID, 형태, 아니라고 답한 사람ID]
+   확인 상태: 확인 필요 → 본인 확인(회원이 누름) → 확인 완료(관리자) / 겹침(두 명 이상이 본인이라고 함) / 제외 */
 function kakaoRows_() {
   var db = attDb_(); if (!db) return [];
   var sh = db.getSheetByName('kakao_attendance'); if (!sh) return [];
   var last = sh.getLastRow(); if (last < 2) return [];
-  return sh.getRange(2, 1, last - 1, 9).getDisplayValues().map(function (r, i) {
-    return { row: i + 2, d: String(r[0]).slice(0, 10), eid: r[1], t: r[2], name: r[3], label: r[5], st: r[6], id: r[7], k: ATT_KINDS.indexOf(r[8]) >= 0 ? r[8] : '모임' };
+  return sh.getRange(2, 1, last - 1, 10).getDisplayValues().map(function (r, i) {
+    return { row: i + 2, d: String(r[0]).slice(0, 10), eid: r[1], t: r[2], name: r[3], label: r[5], st: r[6] || '확인 필요', id: r[7], no: r[9] ? r[9].split(',') : [], k: ATT_KINDS.indexOf(r[8]) >= 0 ? r[8] : '모임' };
   }).filter(function (x) { return x.d && x.name; });
 }
 
@@ -2173,7 +2162,7 @@ function attRecords_() {
   var sh = db ? db.getSheetByName('attendance') : null;
   var recs = {}, seen = {}, names = {};
   var add = function (id, d, t, k, src, name) {
-    if (!id || !d || ATT_COUNT.indexOf(k) < 0) return;
+    if (!id || !d || ATT_KINDS.indexOf(k) < 0) return;
     var key = id + '|' + d;
     if (seen[key]) return; seen[key] = 1;
     (recs[id] = recs[id] || []).push({ d: d, t: t, k: k, s: src });
@@ -2185,6 +2174,8 @@ function attRecords_() {
     });
   }
   try { siteAttendance_(add); } catch (err) { /* 신청 시트를 못 읽어도 나머지 기록은 그대로 */ }
+  /* 카톡 명단: 관리자가 확정한 것과 본인이 확인한 것만 */
+  try { kakaoRows_().forEach(function (x) { if (x.st === '확인 완료') add(x.id, x.d, x.t, x.k, 'kakao', x.label.replace(/\(.*$/, '')); else if (x.st === '본인 확인') add(x.id, x.d, x.t, x.k, 'self', ''); }); } catch (err) { /* 탭이 없으면 건너뛴다 */ }
   Object.keys(recs).forEach(function (id) { recs[id].sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; }); });
   return { recs: recs, names: names };
 }
@@ -2228,7 +2219,8 @@ function myAtt_(id) {
   var R = bigGet_('attRecs');
   if (!R) { buildAttStats_(); R = bigGet_('attRecs') || { recs: {}, from: '' }; }
   var today = ymd_(new Date());
-  return { list: (R.recs[id] || []).filter(function (r) { return r.d < today; }), from: R.from || '' };
+  var ask = []; try { ask = attAsk_(id); } catch (err) { /* 탭이 없으면 빈 목록 */ }
+  return { list: (R.recs[id] || []).filter(function (r) { return r.d < today; }), from: R.from || '', ask: ask };
 }
 
 /* 최근 12개월(오늘 기준 거꾸로) — 매일 새로 계산되므로 기간이 지나면 저절로 빠진다. */
@@ -2246,7 +2238,7 @@ function buildAttStats_() {
       var n = {}, n12 = {};
       ATT_KINDS.forEach(function (k) { n[k] = 0; n12[k] = 0; });
       var past = A.recs[id].filter(function (r) { return r.d <= today; });
-      past.forEach(function (r) { n[r.k]++; if (r.d >= from) n12[r.k]++; });
+      past.forEach(function (r) { n[r.k]++; if (r.d >= from && r.s !== 'self') n12[r.k]++; });   // 본인 확인만 된 것은 관리자가 확정할 때까지 CORE 로 세지 않는다
       var events = ATT_COUNT.reduce(function (t, k) { return t + n12[k]; }, 0);
       var core = events >= 4;
       if (core) out.core.push(id);
@@ -2293,14 +2285,12 @@ function attAdmin_() {
   var A = attRecords_();
   var st = attStats_(), people = indexPeople_();
   var idx = {}; people.forEach(function (p) { idx[p.id] = p; });
-  /* 카톡 확인은 기록으로 세지 않기로 해(2026-12) 연결 대기 목록도 내리지 않는다. */
-  var queue = [];
   var outside = Object.keys(A.recs).filter(function (id) { return !idx[id]; }).map(function (id) {
     var p = st.per[id] || {}; return { id: id, name: A.names[id] || '', total: p.total || 0, last: p.last || '' };
   }).filter(function (x) { return x.total >= 2; }).sort(function (a, b) { return b.total - a.total || (a.last < b.last ? 1 : -1); });
   return {
     on: true, builtAt: prop_('ATTEND_BUILT_AT'), recs: A.recs, per: st.per,
-    queue: queue, outside: outside.slice(0, 200),
+    outside: outside.slice(0, 200),
     roster: people.map(function (p) { return { id: p.id, name: p.name, org: p.org }; })
   };
 }
@@ -2476,7 +2466,7 @@ function waitPost_(op, body) {
   /* 아래는 로그인한 회원만 */
   var uid = checkToken_(body.token);
   if (!uid) return json_({ ok: false, expired: true, error: '다시 본인 확인을 해 주세요.' });
-  if (op === 'home') return json_(renew_({ ok: true, waits: waitView_(uid), max: WAIT_MAX, news: news_(uid) }, body.token, uid));
+  if (op === 'home') return json_(renew_({ ok: true, waits: waitView_(uid), max: WAIT_MAX, news: news_(uid), picks: picks_(uid) }, body.token, uid));
   var p = personOf_(uid);
   if (!p) return json_({ ok: false, error: '본인 정보를 찾지 못했습니다.' });
   if (op === 'waitJoin') {
@@ -2516,6 +2506,7 @@ function news_(uid) {
   out.members.sort(function (a, b) { return a.at < b.at ? 1 : -1; }); out.members = out.members.slice(0, 12);
   try {
     board_().forEach(function (p) {
+      if (isPick_(p)) return;
       if (p.a !== uid && p.ts >= from) out.posts.push({ id: p.id, t: p.title, ts: p.ts });
       if (p.a === uid) p.re.forEach(function (r) { if (r.a !== uid && r.ts >= from) out.replies.push({ id: p.id, t: p.title, ts: r.ts }); });
     });
@@ -2652,7 +2643,7 @@ function letterParts_(c) {
   var who = function (p) { return [p.name, p.org].filter(String).join(' · '); };
   parts.push(['지금 신청할 수 있는 모임', c.open.map(line)]);
   parts.push(['2주 안에 열리는 모임', c.soon.filter(function (e) { return !seen[e.id]; }).map(line)]);
-  try { parts.push(['Board에 새로 올라온 글', board_().filter(function (p) { return p.ts >= cut; }).slice(0, 3).map(function (p) { return [p.title, [p.n, p.org].filter(String).join(' · '), SITE_URL + '/board#post-' + p.id]; })]); } catch (err) { /* 탭이 없으면 뺀다 */ }
+  try { parts.push(['Board에 새로 올라온 글', board_().filter(function (p) { return p.ts >= cut && !isPick_(p); }).slice(0, 3).map(function (p) { return [p.title, [p.n, p.org].filter(String).join(' · '), SITE_URL + '/board#post-' + p.id]; })]); } catch (err) { /* 탭이 없으면 뺀다 */ }
   var P = indexPeople_(), G = P.filter(function (p) { return p.give && p.give.length >= 8; }), k = Math.floor(Date.now() / (14 * 864e5));
   /* '도움 줄 수 있는 것'은 2주마다 두 명씩 돌아가며 */
   parts.push(['회원이 줄 수 있는 도움', G.length ? [0, 1].slice(0, G.length).map(function (i) { var p = G[(k * 2 + i) % G.length]; return [p.give.replace(/\s+/g, ' ').slice(0, 70) + (p.give.length > 70 ? '…' : ''), who(p), SITE_URL + '/yclb-index']; }) : []]);
@@ -2680,4 +2671,165 @@ function letterTick_() {
   PropertiesService.getScriptProperties().setProperty('LETTER_CHECK_AT', today);
   var last = prop_('LETTER_AT'); if (last && last > ymd_(new Date(now.getTime() - LETTER.gap * 864e5))) return;
   var c = letterCheck_(); if (c.ok) letterDraft_(c);
+}
+
+/* ================================================================== *
+ * 모임 아이디어 · 추천 장소 (Events 페이지의 탭, Index 회원만)
+ *   Board 와 같은 탭(board_posts · board_replies)에 종류 IDEA · PLACE 로 쌓는다. Board 화면에는 나오지 않는다.
+ *   IDEA  제목 = 모임, 태그 = 때. '열리면 갈게요'는 답글 한 줄. IDEA_DAYS 가 지나면 저절로 내려간다.
+ *         호스트가 다음 모임을 고를 때 보는 참고 숫자일 뿐이다. 인원이 모여도 서버가 모임을 열거나 약속하지 않는다.
+ *         누가 눌렀는지는 관리자에게만 보인다. 회원에게는 숫자만 보낸다.
+ *   PLACE 제목 = 이름, 태그 = '지역|분류', 본문 = 추천 이유. 기한 없음.
+ * ================================================================== */
+var IDEA_DAYS = 60, IDEA_WHEN = ['평일 저녁', '주말 낮', '주말 저녁', '언제든'], PLACE_KIND = ['식사', '와인·바', '카페', '공간'];
+function isPick_(p) { return p.kind === 'IDEA' || p.kind === 'PLACE'; }
+function picks_(uid) {
+  var out = { ideas: [], places: [] };
+  try {
+    board_().forEach(function (p) {
+      if (p.kind === 'IDEA') out.ideas.push({ id: p.id, t: p.title, w: p.tag, ts: p.ts, n: p.re.length + 1, own: p.a === uid, my: p.a === uid || p.re.some(function (r) { return r.a === uid; }) });
+      if (p.kind === 'PLACE') { var g = p.tag.split('|'); out.places.push({ id: p.id, n: p.title, a: g[0], k: g[1] || '', b: p.body, by: p.n, own: p.a === uid }); }
+    });
+  } catch (err) { /* 탭이 없으면 빈 목록 */ }
+  out.ideas.sort(function (a, b) { return b.n - a.n || b.ts - a.ts; });
+  return out;
+}
+function picksAdmin_() {
+  return board_().filter(isPick_).map(function (p) { return { id: p.id, k: p.kind, t: p.title, w: p.tag.replace('|', ' · '), b: p.body, ts: p.ts, who: [p.n].concat(p.re.map(function (r) { return r.n; })) }; });
+}
+function pickPost_(op, body) {
+  var admin = !!(body.adminKey && adminOk_(body.adminKey)); if (body.adminKey && !admin) return json_(ADMIN_FAIL);
+  var uid = admin ? '' : checkToken_(body.token); if (!admin && !uid) return json_({ ok: false, expired: true, error: '다시 본인 확인을 해 주세요.' });
+  var me = uid ? personOf_(uid) : null, fail = function (m) { return json_({ ok: false, error: m }); }, lock = LockService.getScriptLock();
+  if (!admin && !me) return fail('본인 정보를 찾지 못했습니다.');
+  var post = null; if (body.id) board_().forEach(function (p) { if (isPick_(p) && p.id === String(body.id)) post = p; });
+  if (op === 'pickDel') {
+    if (!post || (!admin && post.a !== uid)) return fail('본인이 올린 것만 지울 수 있습니다.');
+    lock.waitLock(15000); try { setStatus_(BOARD_SHEET, BOARD_HEADERS, 0, post.id, 9, '삭제'); } finally { lock.releaseLock(); }
+  } else if (admin) return fail('회원 로그인 후 할 수 있습니다.');
+  else if (op === 'pickVote') {
+    if (!post || post.kind !== 'IDEA') return fail('아이디어를 찾지 못했습니다. 새로 고쳐 주세요.');
+    if (post.a === uid) return fail('내가 올린 아이디어입니다.');
+    if (tooMany_('pickV:' + uid, 60)) return fail('오늘은 더 누를 수 없습니다.');
+    lock.waitLock(15000);
+    try {
+      var had = null; board_().forEach(function (p) { if (p.id === post.id) p.re.forEach(function (r) { if (r.a === uid) had = r; }); });
+      if (body.on && !had) tab_(REPLY_SHEET, REPLY_HEADERS).appendRow([newId_('r'), post.id, new Date(), uid, me.name, '열리면 갈게요', '공개']);
+      if (!body.on && had) setStatus_(REPLY_SHEET, REPLY_HEADERS, 0, had.id, 6, '삭제');
+      SpreadsheetApp.flush(); boardBuild_();
+    } finally { lock.releaseLock(); }
+    bump_('pickV:' + uid, 86400);
+  } else if (op === 'pickAdd') {
+    var place = body.kind === 'PLACE', title = line_(body.title, 40), tag, why = place ? line_(body.why, 80) : '';
+    if (title.length < 2) return fail(place ? '장소 이름을 적어 주세요.' : '어떤 모임인지 적어 주세요.');
+    if (place) {
+      var area = line_(body.area, 12).replace(/\|/g, ''); if (!area) return fail('동네를 적어 주세요. 예: 성수');
+      tag = area + '|' + (PLACE_KIND.indexOf(String(body.cat)) >= 0 ? body.cat : PLACE_KIND[0]);
+    } else tag = IDEA_WHEN.indexOf(String(body.when)) >= 0 ? String(body.when) : IDEA_WHEN[3];
+    if (tooMany_('pick:' + uid, 5)) return fail('하루 5개까지 올릴 수 있습니다.');
+    var same = title.replace(/\s/g, '').toLowerCase();
+    if (board_().some(function (p) { return p.kind === (place ? 'PLACE' : 'IDEA') && p.title.replace(/\s/g, '').toLowerCase() === same; })) return fail('이미 올라와 있습니다.');
+    lock.waitLock(15000);
+    try { tab_(BOARD_SHEET, BOARD_HEADERS).appendRow([newId_('p'), new Date(), uid, me.name, place ? 'PLACE' : 'IDEA', cell_(title), cell_(why), cell_(tag), '', '공개']); } finally { lock.releaseLock(); }
+    bump_('pick:' + uid, 86400);
+    card_({ to: CLUB_MAIL, subject: '[YCLB Events] ' + (place ? '추천 장소: ' : '모임 아이디어: ') + title, tag: '관리자 알림 · EVENTS', title: place ? '추천 장소가 올라왔습니다' : '모임 아이디어가 올라왔습니다',
+      rows: [['올린 사람', whoLines_(me)], [place ? '장소' : '모임', title], [place ? '동네 · 분류' : '때', tag.replace('|', ' · ')]].concat(why ? [['추천 이유', why]] : []),
+      btns: [['Events에서 확인', SITE_URL + '/#' + (place ? 'places' : 'ideas'), true]], foot: '사전 승인 없이 바로 보입니다. 관리자 페이지 이벤트 탭에서 지울 수 있습니다.' });
+  } else return fail('unknown op');
+  if (op !== 'pickVote') boardBuild_();
+  return json_({ ok: true, picks: admin ? picksAdmin_() : picks_(uid) });
+}
+
+/* ================================================================== *
+ * 카톡 명단의 이름 확인 (kakao_attendance 탭)
+ *   회원   My Page의 '오셨나요?'에 답한다(attMine). 이름이 맞는 로그인 회원에게만 묻는다.
+ *          관리자가 확정하기 전까지 '본인 확인'으로 기록에 보이고, 두 명이 같은 이름을 자기라고 하면 '겹침'이 되어 기록에서 빠진다.
+ *   관리자 후보 중에서 고르면(attSet) '확인 완료'. 한 번 확정한 카톡 이름은 다음 명단에서 맨 앞 후보가 된다.
+ *   후보의 뒷자리는 관리자에게만 보낸다.
+ * ================================================================== */
+function attNorm_(v) { return String(v || '').replace(/[(（\[].*$/, '').replace(/\s+/g, '').toLowerCase(); }
+function attGiven_(name) {
+  var n = attNorm_(name); if (!/^[가-힣]+$/.test(n)) return '';
+  return n.length >= 4 || (n.length === 3 && /^(남궁|황보|선우|독고|제갈|사공|서문)/.test(n)) ? n.slice(2) : n.slice(1);
+}
+/* 이름을 찾을 사람 목록: Index 회원 + 가입 완료 회원. x = Index 회원인지. */
+function attPool_(people, guests) {
+  return people.map(function (p) { return { id: p.id, n: p.name, k: p.nick || '', o: p.org || '', p: String(p._phone || '').slice(-4), x: 1 }; })
+    .concat(guests.map(function (g) { return { id: g.id, n: g._name, k: '', o: g.org || '', p: g._tail || '', x: 0 }; }));
+}
+/* 적힌 이름과 얼마나 맞나: 3 실명 · 2 카톡 닉네임 · 1 성을 뺀 이름 · 0 아님 */
+function attHit_(w, p) {
+  w = attNorm_(w); if (w.length < 2) return 0;
+  if (w === attNorm_(p.n)) return 3;
+  if (p.k && (w === attNorm_(p.k) || String(p.k).toLowerCase().split(/[^0-9a-z가-힣]+/).indexOf(w) >= 0)) return 2;
+  return w === attGiven_(p.n) || (/^[a-z]/.test(w) && String(p.n).toLowerCase().split(/\s+/).indexOf(w) >= 0) ? 1 : 0;
+}
+function kakaoCached_() { var h = bigGet_('kakao'); if (h) return h; var l = kakaoRows_(); bigPut_('kakao', l); return l; }
+function attAsk_(id) {
+  var me = personOf_(id), today = ymd_(new Date()), p = me && { n: me.name, k: me.nick || '' }; if (!p) return [];
+  var had = {}; ((bigGet_('attRecs') || { recs: {} }).recs[id] || []).forEach(function (r) { had[r.d] = 1; });
+  return kakaoCached_().filter(function (x) { return x.d < today && !had[x.d] && (x.st === '확인 필요' || x.st === '본인 확인') && x.id.split(',').indexOf(id) < 0 && x.no.indexOf(id) < 0 && attHit_(x.name, p); })
+    .sort(function (a, b) { return a.d < b.d ? 1 : -1; }).slice(0, 10).map(function (x) { return { row: x.row, d: x.d, t: x.t, n: x.name, eid: x.eid }; });
+}
+function attPool2_() { var h = bigGet_('attPool'); if (!h) { buildIndexPayload_(); h = bigGet_('attPool'); } return h || []; }
+function attLabel_(p) { return p.n + '(' + (p.p || '번호 없음') + ')' + (p.o ? ' · ' + p.o : ''); }
+function attNamesAdmin_() {
+  var pool = attPool2_(), rows = kakaoRows_(), known = {}, by = {}, caps = capacities_(), today = ymd_(new Date()), has = {};
+  bigPut_('kakao', rows); pool.forEach(function (p) { by[p.id] = p; });
+  rows.forEach(function (x) { has[x.eid] = 1; if (x.st === '확인 완료' && x.id) (known[attNorm_(x.name)] = known[attNorm_(x.name)] || {})[x.id] = 1; });
+  return {
+    rows: rows.filter(function (x) { return x.st !== '확인 완료' && x.st !== '제외'; }).map(function (x) {
+      var kn = known[attNorm_(x.name)] || {}, self = x.id ? x.id.split(',') : [];
+      var c = pool.map(function (p) { return { p: p, s: (self.indexOf(p.id) >= 0 ? 20 : 0) + (kn[p.id] ? 10 : 0) + attHit_(x.name, p) + (attHit_(x.name, p) && p.x ? .5 : 0) }; })
+        .filter(function (y) { return y.s && (self.indexOf(y.p.id) >= 0 || x.no.indexOf(y.p.id) < 0); }).sort(function (a, b) { return b.s - a.s; }).slice(0, 6)
+        .map(function (y) { return { id: y.p.id, l: attLabel_(y.p), x: y.p.x, w: y.s >= 20 ? 'self' : y.s >= 10 ? 'known' : '' }; });
+      return { row: x.row, d: x.d, t: x.t, n: x.name, eid: x.eid, st: x.st, c: c };
+    }).sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : a.row - b.row; }),
+    done: rows.filter(function (x) { return x.st === '확인 완료'; }).length,
+    pool: pool.map(function (p) { return { id: p.id, l: attLabel_(p) }; }),
+    events: Object.keys(caps).filter(function (id) { return caps[id].date && caps[id].date <= today; }).map(function (id) { return { id: id, d: caps[id].date, t: caps[id].title, has: !!has[id] }; }).sort(function (a, b) { return a.d < b.d ? 1 : -1; }).slice(0, 40)
+  };
+}
+function attPost_(op, body) {
+  var mine = op === 'attMine', uid = mine ? checkToken_(body.token) : '';
+  if (mine && !uid) return json_({ ok: false, expired: true, error: '다시 본인 확인을 해 주세요.' });
+  if (!mine && !adminOk_(body.adminKey)) return json_(ADMIN_FAIL);
+  if (op === 'attNames') return json_({ ok: true, names: attNamesAdmin_() });
+  var db = attDb_(), sh = db && db.getSheetByName('kakao_attendance'), lock = LockService.getScriptLock(), fail = function (m) { return json_({ ok: false, error: m }); };
+  if (!sh) return fail('참석 DB를 열지 못했습니다.');
+  var note = '';
+  lock.waitLock(20000);
+  try {
+    var rows = kakaoRows_(), find = function () { return rows.filter(function (x) { return x.row === Number(body.row) && x.name === String(body.n) && x.eid === String(body.eid); })[0]; };
+    var set = function (x, label, st, id) { sh.getRange(x.row, 6, 1, 3).setValues([[cell_(label), st, id]]); };
+    if (mine) {
+      var x = find(), me = personOf_(uid);
+      if (!x || !me || !attHit_(x.name, { n: me.name, k: me.nick || '' })) return fail('명단이 바뀌었습니다. 새로 고쳐 주세요.');
+      if (x.st !== '확인 필요' && x.st !== '본인 확인') return fail('관리자가 이미 확인한 모임입니다.');
+      if (!body.yes) sh.getRange(x.row, 10).setValue(x.no.concat([uid]).filter(function (v, i, a) { return v && a.indexOf(v) === i; }).join(','));
+      else if (x.id && x.id !== uid) { set(x, '두 명 이상이 본인이라고 답함', '겹침', x.id + ',' + uid); note = '같은 이름의 회원이 있어 관리자가 확인한 뒤 기록에 들어갑니다.'; }
+      else set(x, me.name, '본인 확인', uid);
+    } else if (op === 'attSet') {
+      var y = find(); if (!y) return fail('명단이 바뀌었습니다. 새로 고쳐 주세요.');
+      if (body.id === 'none') set(y, '회원 아님', '제외', '');
+      else {
+        var hit = attPool2_().filter(function (p) { return p.id === String(body.id); })[0]; if (!hit) return fail('회원을 찾지 못했습니다.');
+        if (rows.some(function (z) { return z.row !== y.row && z.eid === y.eid && z.d === y.d && z.st === '확인 완료' && z.id === hit.id; })) return fail('이 모임에 이미 연결된 회원입니다.');
+        set(y, attLabel_(hit), '확인 완료', hit.id);
+      }
+    } else if (op === 'attSelfAll') {
+      var pool = {}; attPool2_().forEach(function (p) { pool[p.id] = p; });
+      rows.forEach(function (z) { if (z.st === '본인 확인' && pool[z.id]) set(z, attLabel_(pool[z.id]), '확인 완료', z.id); });
+    } else if (op === 'attAdd') {
+      var ev = capacities_()[String(body.eventId)]; if (!ev) return fail('모임을 골라 주세요.');
+      var had = {}; rows.forEach(function (z) { if (z.eid === String(body.eventId)) had[attNorm_(z.name)] = 1; });
+      var add = (Array.isArray(body.names) ? body.names : []).map(function (v) { return line_(v, 20); }).filter(function (v) { var k = attNorm_(v); if (k.length < 2 || had[k]) return false; had[k] = 1; return true; }).slice(0, 80);
+      if (!add.length) return fail('새로 넣을 이름이 없습니다.');
+      sh.getRange(sh.getLastRow() + 1, 1, add.length, 9).setValues(add.map(function (v) { return ["'" + ev.date, String(body.eventId), cell_(ev.title), cell_(v), '카톡 명단(관리자)', '', '확인 필요', '', siteKind_(ev)]; }));
+      note = add.length + '명을 넣었습니다.';
+    }
+    SpreadsheetApp.flush(); bigPut_('kakao', kakaoRows_());
+  } finally { lock.releaseLock(); }
+  if (op !== 'attAdd') try { buildAttStats_(); } catch (err) { bigDel_('attStats'); }
+  return json_(mine ? { ok: true, note: note, att: myAtt_(uid) } : { ok: true, note: note, names: attNamesAdmin_() });
 }

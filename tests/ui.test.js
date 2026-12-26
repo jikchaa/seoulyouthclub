@@ -15,6 +15,9 @@ const EVS = [{ id: 'full', title: '가상 와인 모임', date: day(4), time: '7
   { id: 'soon', title: '가상 러닝', date: day(20), kind: 'dinner', status: 'soon', openAt: day(3) }, { id: 'soondone', title: '가상 전시', date: day(21), kind: 'dinner', status: 'soon', openAt: day(-1), formUrl: 'https://forms.gle/y' }];
 let evs = [], WT = { n: 2 }, sent = [], stats = [], homeErr = '';
 const NEWS = { members: [{ name: '한서연', org: '누리컨설팅', at: day(0) }, { name: '박준호', org: '', at: day(-1) }], posts: [{ id: 'p1', t: '<i>공간</i> 추천 부탁드려요', ts: Date.now() }], replies: [], perks: [] };
+let PICKS = { ideas: [{ id: 'i1', t: '을지로 <b>노포</b> 투어', w: '평일 저녁', ts: Date.now() - 3 * 864e5, n: 7, own: false, my: false }, { id: 'i2', t: '새벽 러닝 뒤 브런치', w: '주말 낮', ts: Date.now() - 864e5, n: 2, own: true, my: true }], places: [{ id: 'pl1', n: '가상 식당', a: '성수', k: '와인·바', b: '조용해서 이야기하기 좋습니다', by: '박서연', own: true }] };
+let NAMES = { rows: [{ row: 5, d: day(-9), t: '가상 와인 모임', n: '지훈', eid: 'm1', st: '겹침', c: [{ id: 'a', l: '김지훈(4402) · 한빛랩스', x: 1, w: 'self' }, { id: 'b', l: '하지훈(9031) · 누리', x: 1, w: 'self' }] }, { row: 6, d: day(-9), t: '가상 와인 모임', n: '서연', eid: 'm1', st: '본인 확인', c: [{ id: 'c', l: '박서연(1187) · 새봄', x: 1, w: 'self' }] }, { row: 7, d: day(-9), t: '가상 와인 모임', n: 'Leo', eid: 'm1', st: '확인 필요', c: [] }], done: 12, pool: [{ id: 'c', l: '박서연(1187) · 새봄' }], events: [{ id: 'm1', d: day(-9), t: '가상 와인 모임', has: true }, { id: 'm2', d: day(-3), t: '가상 북클럽', has: false }] };
+const ASK = [{ row: 9, d: day(-20), t: '가상 노포 모임', n: '도윤', eid: 'k1' }];
 const waits = () => ({ waits: { full: WT }, max: 4 });
 const SUM = { days: 28, daily: Array.from({ length: 28 }, (_, i) => { const v = Math.round(3 + 2 * Math.sin(i / 3) + i / 6); return { d: day(i - 27), v, b: Math.floor(v * i / 60), s: v + 1, l: 1, p: { events: v, index: Math.floor(v / 2) } }; }), visitors: 42, visits: 80, returning: 17, login: 20, mobile: 60, sec: 75, one: 30, pages: [{ p: 'events', n: 70, v: 40, sec: 40, dep: 63, start: 60, exit: 35 }, { p: 'index', n: 30, v: 20, sec: 95, dep: 40, start: 10, exit: 20 }], flows: [['events>index', 14]],
   sources: [['kakao', 50], ['direct', 30]], features: [{ k: 'form', n: 12, v: 10 }, { k: 'gate', n: 9, v: 9 }], funnel: { gate: 9, login: 6, form: 12, wait: 3, rqOpen: 2, rqSend: 1 }, weeks: [{ w: 1, v: 20, back: 5 }, { w: 0, v: 30, back: 9 }] };
@@ -24,9 +27,9 @@ async function route(r) {
   const u = new URL(r.request().url());
   if (u.hostname === 'ep.test') {
     const pd = JSON.parse(r.request().postData() || '{}'); let out = { ok: true };
-    if (pd.op === 'data' || pd.op === 'my') out = res;
+    if (pd.op === 'data') out = res; if (pd.op === 'my') out = Object.assign({}, res, { me: { id: 'f0', name: '김도윤', org: '한빛랩스' } });
     if (pd.op !== 'stat') sent.push(pd); else stats.push(pd);
-    if (pd.op === 'home') out = homeErr ? { ok: false, error: homeErr } : Object.assign({ ok: true, news: NEWS, token: res.token + '9' }, waits());
+    if (pd.op === 'home') out = homeErr ? { ok: false, error: homeErr } : Object.assign({ ok: true, news: NEWS, picks: PICKS, token: res.token + '9' }, waits());
     if (pd.op === 'waitJoin') { WT = { n: 3, my: { id: 'w9', st: '대기', pos: 3 } }; out = Object.assign({ ok: true }, waits()); }
     if (pd.op === 'waitCancel') { WT = { n: 2 }; out = Object.assign({ ok: true }, waits()); }
     if (pd.op === 'waitAnswer' && !pd.s) { WT = { n: 2, my: { id: 'w9', st: '참석', pos: 0 } }; out = Object.assign({ ok: true, wait: {} }, waits()); }
@@ -35,6 +38,14 @@ async function route(r) {
     if (pd.op === 'waitOffer') { wrows = [Object.assign({}, wrows[0], { st: '안내', due: Date.now() + 36e5 })]; out = { ok: true, list: wrows, note: '한서연 님에게 메일을 보냈습니다.' }; }
     if (pd.op === 'statAdmin') out = { ok: true, stat: Object.assign({}, SUM, { days: pd.days }) };
     if (pd.op === 'letterAdmin') out = { ok: true, sent: !!pd.send, letter: { ok: false, soon: [{ d: day(4), t: '가상 와인 모임' }], open: [], need: { soonDays: 14, soon: 3, openDays: 30, open: 2 }, last: '' } };
+    if (pd.op === 'letterAdmin' && !pd.send) out.picks = [{ id: 'i1', k: 'IDEA', t: '을지로 노포 투어', w: '평일 저녁', b: '', ts: 1, who: ['박서연', '이도윤'] }];
+    if (pd.op === 'pickVote') { PICKS.ideas[0] = Object.assign({}, PICKS.ideas[0], { my: pd.on, n: pd.on ? 8 : 7 }); out = { ok: true, picks: PICKS }; }
+    if (pd.op === 'pickAdd') { if (pd.kind === 'IDEA') PICKS.ideas.push({ id: 'i3', t: pd.title, w: pd.when, ts: Date.now(), n: 1, own: true, my: true }); out = { ok: true, picks: PICKS }; }
+    if (pd.op === 'attMine') out = { ok: true, note: '', att: { list: [{ d: ASK[0].d, t: ASK[0].t, k: '모임', s: 'self' }], from: '2023-12-01', ask: [] } };
+    if (pd.op === 'attNames') out = { ok: true, names: NAMES };
+    if (pd.op === 'attSet' || pd.op === 'attAdd') { if (pd.op === 'attSet') NAMES = Object.assign({}, NAMES, { rows: NAMES.rows.slice(1) }); out = { ok: true, names: NAMES, note: '저장했습니다.' }; }
+    if (pd.op === 'post') out = { ok: true, board: [{ id: 'n1', a: 'f0', n: '나', kind: 'ASK', title: pd.title, body: '', tag: '', ts: Date.now(), re: [] }].concat(res.board || []) };
+    if (pd.op === 'boardDel') out = { ok: true, board: res.board || [] };
     if (pd.op === 'site') out = { ok: true, pages: {}, texts: {} };
     if (pd.op === 'request') { if (mode === 'down') return r.abort(); out = mode === 'limit' ? { ok: false, limit: true, error: LIMIT } : mode === 'err' ? { ok: false, error: '이 회원에게 보낸 요청이 아직 답을 기다리고 있습니다.' } : { ok: true, mailed: true }; }
     if (pd.op === 'reqView') out = { ok: true, req: Object.assign({}, R, { status: pd.r }) };
@@ -142,9 +153,29 @@ let b;
   await w.goto('http://site.test/respond?w=w9&s=x&a=accept'); await wait(w, 700); sent = [];
   ok(/자리가 났습니다/.test(await T(w, '#rs')) && /<b>와인<\/b>/.test(await T(w, '#rs')) && !sent.length, '대기 답변 화면: 열기만으로 답하지 않음');
   await w.screenshot({ path: path.join(OUT, 'respond-wait.png') }); await w.click('[data-act=accept]'); await wait(w, 400); ok(/참석이 확정/.test(await T(w, '#rs')), '메일에서 참석');
+  // 4-2) 모임 아이디어 · 장소 탭
+  await w.goto('http://site.test/#ideas'); await wait(w, 1000);
+  ok(/꼭 열리는 것은 아닙니다/.test(await T(w, '#paneIdeas')) && /<b>노포<\/b>/.test(await T(w, '#paneIdeas')) && await w.$eval('#paneEvents', x => x.hidden), '아이디어 탭: 약속 아님 안내, 이스케이프');
+  await w.click('[data-vote=i1]'); await wait(w, 300); ok(await w.$eval('[data-vote=i1]', x => x.getAttribute('aria-pressed') === 'true' && /8/.test(x.innerText)) && await w.$eval('[data-vote=i2]', x => x.disabled), '열리면 갈게요 누르기, 내 것은 못 누름');
+  await w.screenshot({ path: path.join(OUT, 'ideas.png'), fullPage: true });
+  await w.click('#pkIdeaNew'); await w.fill('#pkIdeaT', '한강 피크닉'); await w.click('#pkIdeaForm .pk-chips label:nth-child(2)'); await w.screenshot({ path: path.join(OUT, 'ideas-new.png') }); await w.click('#pkIdeaForm [type=submit]'); await wait(w, 300);
+  ok(sent.some(x => x.op === 'pickAdd' && x.when === '주말 낮') && /한강 피크닉/.test(await T(w, '#paneIdeas')) && !(await w.$('#pkIdeaForm')), '아이디어 올리기');
+  await w.click('[data-tab=places]'); await wait(w, 600);
+  ok(/다녀온 곳/.test(await T(w, '#panePlaces')) && /가상 식당/.test(await T(w, '#panePlaces')) && (await w.$$('.pk-map a')).length > 60 && (await w.$$('.pk-map a:not([target=_blank])')).length === 0 && w.url().endsWith('#places'), '장소 탭: 목록과 지도 링크');
+  await w.screenshot({ path: path.join(OUT, 'places.png') }); await w.click('[data-cat="카페"]'); ok((await w.$$('#panePlaces .pk-row')).length >= 1 && !/가상 식당/.test(await T(w, '#panePlaces')), '장소 분류'); await w.click('[data-tab=events]'); ok(await w.$eval('#paneEvents', x => !x.hidden) && !w.url().includes('#'), '예정된 모임으로 돌아옴');
+  { const o = await mk(await b.newContext({ viewport: { width: 390, height: 844 } })); await o.goto('http://site.test/#ideas'); await wait(o, 900); ok(/로그인/.test(await T(o, '#paneIdeas')) && !/노포/.test(await T(o, '#paneIdeas')), '로그아웃: 아이디어는 로그인 안내만'); await o.click('[data-tab=places]'); await wait(o, 600); ok(/다녀온 곳/.test(await T(o, '#panePlaces')) && !/회원 추천/.test(await T(o, '#panePlaces')), '로그아웃: 다녀온 곳만'); }
+  // 4-3) My Page 한 줄 · 참석 확인, Host 아이디어
+  res.att = Object.assign({}, res.att, { ask: ASK }); res.ideas = PICKS.ideas; const mb = await w.context().newPage(); await mb.close();
+  await w.goto('http://site.test/my'); await wait(w, 1500); ok(/가상 노포 모임/.test(await T(w, '#myAsk')), 'my: 참석 확인 질문'); await w.screenshot({ path: path.join(OUT, 'my-now.png'), fullPage: true });
+  await w.click('#myAsk [data-yes]'); await wait(w, 400); ok(!(await w.$('#myAsk')) && /가상 노포 모임/.test(await T(w, 'main')) && sent.some(x => x.op === 'attMine' && x.yes === true && x.eid === 'k1'), 'my: 답하면 기록에 들어감');
+  if (await w.$('#nowForm')) { await w.fill('#nowT', '가상 창업 경험자를 찾습니다'); await w.click('#nowForm button'); await wait(w, 400); }
+  ok(/내 Index 카드에 보이는 중/.test(await T(w, '#myNow')), 'my: 요즘 찾는 것 올리기'); res.att = Object.assign({}, res.att, { ask: [] });
+  await w.goto('http://site.test/host#idea-i1'); await wait(w, 1500); ok(await w.$eval('#pr-t', x => /노포/.test(x.value)).catch(() => false), 'host: 아이디어로 제안 창 열기'); await w.keyboard.press('Escape'); await w.screenshot({ path: path.join(OUT, 'host-ideas.png'), fullPage: true });
+  res.board = [{ id: 'n7', a: 'f7', n: '가상', kind: 'ASK', title: '스페인 와인 수입하시는 분 찾습니다', body: '', tag: '', ts: Date.now() - 2 * 864e5, re: [] }];
   // 5) 이용 통계: 이름·토큰 없이, 떠날 때만
-  await w.goto('http://site.test/yclb-index'); await wait(w, 2200); ok(await w.$eval('#geoBox', e => !e.open), 'Index: 지도는 접혀 있음'); ok((await w.$$('.cards .nm .new')).length === 2 && !!(await w.$('.cards > :nth-child(1) .new')), 'Index: 최근 회원이 NEW로 맨 앞');
-  await w.screenshot({ path: path.join(OUT, 'index-new.png') });
+  await w.goto('http://site.test/yclb-index'); await wait(w, 2200); ok(await w.$eval('#geoBox', e => !e.open), 'Index: 지도는 접혀 있음'); ok((await w.$$('.cards .nm .new')).length === 2 && await w.evaluate(() => { const c = [...document.querySelectorAll('.cards > *')], i = c.findIndex(x => x.querySelector('.new')); return i >= 0 && c.slice(0, i).every(x => x.querySelector('.now')); }), 'Index: 요즘 찾는 것 → 새 회원 순');
+  ok(/스페인 와인/.test(await T(w, '.cards > :nth-child(1) .now')), 'Index: 요즘 찾는 것이 카드에 보이고 맨 앞'); await w.fill('#q', '스페인'); await wait(w, 300); ok((await w.$$('.cards > *')).length === 1, 'Index: 요즘 찾는 것으로 검색'); await w.fill('#q', ''); await wait(w, 300);
+  await w.locator('.cards').scrollIntoViewIfNeeded(); await w.evaluate(() => document.querySelector('.cards').scrollIntoView()); await w.screenshot({ path: path.join(OUT, 'index-new.png') });
   await w.click('[data-facet=want]'); await wait(w, 200); ok(/커피챗/.test(await T(w, '#indFilters')), '목적별 보기'); await w.click('#geoBox > summary'); await wait(w, 1200); ok(await w.$eval('#geo', e => e.offsetWidth > 200 && !!e.querySelector('svg,canvas,img')), '지도 펼치기'); await w.screenshot({ path: path.join(OUT, 'index-map.png') });
   await w.goto('http://site.test/board'); await wait(w, 1500); await w.screenshot({ path: path.join(OUT, 'board-new.png') });
   stats = await beacons(w); ok(stats.length >= 3 && stats.every(x => !x.token && !/회원|김|hanbit/.test(JSON.stringify(x))) && stats.some(x => x.p === 'index' && x.x.facet === 1 && x.x.map === 1) && new Set(stats.map(x => x.v)).size === 1, '이용 통계 전송 ' + stats.length);
@@ -161,6 +192,10 @@ let b;
   ok(/## 날짜별/.test(await a.evaluate(() => window.__c)) && /한 번도 안 쓴 기능/.test(await a.evaluate(() => window.__c)), 'AI 분석용 복사'); await a.screenshot({ path: path.join(OUT, 'admin-stat.png'), fullPage: true });
   await a.click('[data-hub=events]'); ok(/1 \/ 3/.test(await T(a, '#letterBox')) && /0 \/ 2/.test(await T(a, '#letterBox')), '레터 조건 표시'); await a.click('#btnLetter'); await wait(a, 300); ok(/보냈습니다/.test(await T(a, '#btnLetter')), '시안 받기'); await a.locator('#letterBox').screenshot({ path: path.join(OUT, 'admin-letter.png') });
 
+  ok(/을지로 노포/.test(await T(a, '#picksBox')) && /박서연, 이도윤/.test(await T(a, '#picksBox')), '관리자: 아이디어와 누른 사람');
+  await a.click('[data-hub=rec]'); await wait(a, 800);
+  ok(/겹침/.test(await T(a, '#hrNames .hub-list .hub-q:first-child')) && /본인이 답한 1개/.test(await T(a, '#nmSelf')), '관리자: 겹침이 맨 위'); await a.click('#nmNew'); await a.fill('#nmTxt', '📌 참석자 명단 (3/8)\n1. 김도윤 ✅\n2. 서연(+1)\n3) Leo\n- 민재, 하늘'); ok(/^5명: 김도윤, 서연\(\+1\), Leo, 민재, 하늘$/.test(await T(a, '#nmPrev')), '카톡 명단 정리: ' + await T(a, '#nmPrev'));
+  await a.locator('#hrNames').screenshot({ path: path.join(OUT, 'admin-names.png') }); await a.click('#hrNames [data-pick=a]'); await wait(a, 300); ok(sent.some(x => x.op === 'attSet' && x.id === 'a' && x.row === 5) && !/겹침/.test(await T(a, '#hrNames .hub-list')), '관리자: 눌러서 확정');
   ok(errs.length === 0, '페이지 오류: ' + errs.join(' | '));
   await b.close(); done('화면');
 })().catch(e => { console.log('  FAIL', e.message.split('\n')[0]); process.exitCode = 1; }).finally(() => b && b.close());

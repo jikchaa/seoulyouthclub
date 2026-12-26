@@ -32,6 +32,9 @@
 ## 데이터
 - 실제 회원 데이터(이름·연락처·이메일·소속 명단)는 이 공개 저장소에 절대 넣지 않는다. 시안·홍보물은 가상 데이터만 쓴다.
 
+## 문구 원칙
+- '열리면 갈게요'는 호스트가 참고하는 숫자다. 인원이 차면 열린다는 뜻으로 읽히는 문구·목표 인원·진행 막대를 넣지 않는다.
+
 ## 테스트 (바꾸면 반드시)
 - `node tests/run.js` — 서버 로직·메일·사이트 파일 검사(몇 초, 패키지 없음). `--ui`를 붙이면 화면 테스트(Playwright)까지.
 - GitHub Actions `Tests`가 push마다 돌린다. Code.gs 자동 배포는 이 테스트가 통과해야 진행된다.
@@ -46,6 +49,9 @@
 | My Page(내 정보·기록, 이메일 가림) | `my.html` | `profileOf_`, `maskEmail_`, 참석 DB 블록(`ATT_COUNT`) |
 | Board·Perks·HOST 제안 | `board.html`, `perks.html`, `host.html`, `assets/club.js` | `clubPost_`(op: open·post·postEdit·reply·boardDel·perkSave·perkDel·propose) |
 | 대기 신청(마감 모임, Index 회원, 최대 4명) | `index.html`(`buildWait`), `respond.html`(`showWait`), `admin.html`(`renderWaits`) | 대기 블록: `waitPost_`, `waitOfferNext_`, `waitDue_`, `waitTick_`. 시트 `event_waitlist` |
+| 모임 아이디어('열리면 갈게요')·장소 탭 | `index.html`(`showTab`), `assets/picks.js`(탭을 열 때만 받음), `data/places.json`(다녀온 곳), Host 탭 `ideaBlock` | `picks_`, `pickPost_`(op pickAdd·pickVote·pickDel). Board와 같은 시트, 종류 IDEA·PLACE |
+| 요즘 찾는 것 한 줄 | `assets/club.js`(`nowBlock`), `yclb-index.html`(`setNows`) | 새 저장소 없음. Board '찾습니다'(ASK) 글 중 60일 안의 최근 것 |
+| 참석 이름 확인(카톡 명단) | `assets/club.js`(`askBlock`), `assets/admin-hub.js`(`names`) | `attPost_`(op attMine·attNames·attAdd·attSet·attSelfAll), `attHit_`, `attAsk_`. 참석 DB `kakao_attendance` |
 | 새 소식·모임 바로가기(`/?e=모임ID`)·캘린더 구독 | `index.html`(`renderNews`, `goEvent`, `setupCalSub`) | `news_`(op home), `calendarIcs_`(`?action=ics`) |
 | 방문 통계(누구인지는 받지 않는다. 이름·토큰·검색어 전송 금지) | `assets/stats.js`, `assets/admin-hub.js`(`stat`) | `statAdd_`, `statSum_`. 시트 `site_stats` |
 | 레터 시안(조건이 되면 관리자에게만 메일. 회원 발송 기능은 아직 없음) | `assets/admin-hub.js`(`letter`) | `letterCheck_`, `letterDraft_`, `letterTick_`, 기준 `LETTER` |

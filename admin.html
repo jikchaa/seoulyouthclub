@@ -267,6 +267,8 @@
   .st-tab td { text-align: right; padding: .45rem .5rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
   .st-tab th:first-child, .st-tab td:first-child { text-align: left; padding-left: 0; }
   .st-scroll { overflow-x: auto; }
+  #nmForm { margin: .8rem 0; } #nmForm[hidden] { display: none; }
+  #nmForm textarea, #nmForm select { width: 100%; max-width: 40rem; font: inherit; color: var(--text); background: var(--ink); border: 1px solid var(--line-strong); border-radius: 3px; padding: .6rem .7rem; margin-top: .5rem; }
   .st-range { display: flex; flex-wrap: wrap; gap: .4rem; }
   .tr { margin: 1rem 0 0; min-width: 0; }
   .tr figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem 1rem; font-size: .8rem; color: var(--text-2); min-height: 1.6rem; }
@@ -331,7 +333,7 @@
   .hub-find { display: inline-flex; gap: .3rem; flex: 1 1 16rem; }
   .hub-find input { flex: 1; min-width: 0; font: inherit; font-size: .8rem; padding: .3rem .5rem; background: transparent; color: inherit; border: 1px solid var(--line, #333); border-radius: 2px; }
 </style>
-<link rel="stylesheet" href="assets/site.css?v=20261226a" />
+<link rel="stylesheet" href="assets/site.css?v=20261226b" />
 </head>
 <body>
 
@@ -579,6 +581,7 @@
         </div>
         <pre id="kakaoPreview"></pre>
       </section>
+      <section class="preview" id="picksBox" hidden></section>
       <section class="preview" id="letterBox" hidden></section>
     </div>
   </div>
@@ -1645,6 +1648,6 @@
   else document.getElementById("gateInput").focus();
 })();
 </script>
-<script src="assets/admin-hub.js?v=20261226a"></script>
+<script src="assets/admin-hub.js?v=20261226b"></script>
 </body>
 </html>
