@@ -256,7 +256,8 @@ const FEAT = { gate: "로그인 화면을 봄", login: "로그인 성공", form:
   cal_sub: "캘린더 구독 열기", news: "새 소식 누르기", notice: "공지 펼치기", index_apply: "Index 참여 신청 열기", search: "Index 검색", facet: "Index 보기 기준 바꾸기", filter: "Index 필터", map: "Index 지도 펼치기", give_more: "회원 카드 더 보기",
   sns: "회원 SNS 열기", rq_open: "요청하기 열기", rq_send: "요청 보내기", bd_open: "Board 글 펼치기", bd_write: "Board 글쓰기 열기", bd_reply: "Board 답변·신청", pk_link: "혜택 링크 열기", pk_verify: "회원 인증 화면", pk_new: "혜택 등록 열기",
   idea_tab: "모임 아이디어 탭", idea_vote: "열리면 갈게요", idea_new: "아이디어 올리기 열기", idea_host: "아이디어로 모임 열어 보기", place_tab: "장소 탭", place_new: "장소 추천 열기", place_map: "지도 앱 열기",
-  now_write: "요즘 찾는 것 올리기", now_open: "카드의 요즘 찾는 것 누르기", att_me: "참석 확인 답하기", host_new: "모임 제안 열기" };
+  now_write: "요즘 찾는 것 올리기", now_open: "카드의 요즘 찾는 것 누르기", att_me: "참석 확인 답하기", host_new: "모임 제안 열기",
+  host_open: "모임에서 호스트 프로필 열기", host_prof: "내 호스트 프로필 만들기·고치기", host_img: "공유용 이미지 열기" };
 const secs = n => n < 60 ? `${n}초` : `${Math.floor(n / 60)}분${n % 60 ? " " + n % 60 + "초" : ""}`;
 const rate = (a, b) => b ? Math.round(a / b * 100) + "%" : "-";
 function stat(days) {

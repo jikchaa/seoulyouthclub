@@ -108,7 +108,7 @@ function renderBoard() {
   const box = $("app");
   const list = BTAB === "all" ? BOARD : BOARD.filter(p => bk(p.kind).g === BTAB);
   const tabs = [["all", "전체"]].concat(GROUPS);   // 내 글은 My Page에
-  box.innerHTML = `<section class="bd"><div class="bd-head"><div><div class="sec-k">BOARD</div><h2 data-edit="board.head">찾는 것과 나눌 것을 한 곳에</h2><div class="sub" data-edit="board.sub">카톡방에서는 금방 묻히는 글을 여기에 남겨 두세요. 받는 사람이 원할 때 답합니다.</div></div>
+  box.innerHTML = `<section class="bd"><div class="bd-head"><div><h2 data-edit="board.head">찾는 것과 나눌 것을 한 곳에</h2><div class="sub" data-edit="board.sub">카톡방에서는 금방 묻히는 글을 여기에 남겨 두세요. 받는 사람이 원할 때 답합니다.</div></div>
     <div class="acts">${ME ? `<button type="button" class="red-btn" id="bdWrite"><span data-edit="board.write">글쓰기</span></button>` : ""}</div></div>
     <div class="bd-tabs">${tabs.map(([k, l]) => `<button type="button" data-bt="${k}" aria-pressed="${BTAB === k}">${l}</button>`).join("")}</div>
     ${list.length ? list.map(bpRow).join("") : `<div class="bd-empty">${BOARD.length ? "해당하는 글이 없습니다." : "아직 글이 없습니다. 첫 글을 올려 보세요."}</div>`}
@@ -207,7 +207,7 @@ function renderPerks() {
   const pub = sortPerks(PERKS.filter(p => p.st === "공개"));
   const mine = ME ? PERKS.filter(p => p.a === ME.id && p.st !== "공개") : [];
   const queue = ADMIN ? PERKS.filter(p => p.st !== "공개") : [];
-  pane.innerHTML = `<div class="pk-head"><div><div class="sec-k">MEMBER PERKS</div><h2 data-edit="perks.head">회원의 비즈니스가 서로의 혜택이 된다</h2><div class="sub" data-edit="perks.sub">혜택을 쓸 때는 [회원 인증 화면]을 열어 매장에 보여 주세요.</div></div>
+  pane.innerHTML = `<div class="pk-head"><div><h2 data-edit="perks.head">회원의 비즈니스가 서로의 혜택이 된다</h2><div class="sub" data-edit="perks.sub">혜택을 쓸 때는 [회원 인증 화면]을 열어 매장에 보여 주세요.</div></div>
       <div class="acts">${ME ? `<button type="button" class="ghost-btn" id="pkVerify"><span data-edit="perks.verify">회원 인증 화면</span></button>` : ""}<button type="button" class="red-btn" id="pkNew">${ADMIN ? "혜택 직접 등록" : `<span data-edit="perks.new">혜택 등록하기</span>`}</button></div></div>
     ${queue.length ? `<div class="pk-sec">검수할 혜택</div><div class="pk-grid">${queue.map(pkCard).join("")}</div><div class="pk-sec">공개 중</div>` : ""}
     ${mine.length ? `<div class="pk-sec">내가 등록한 혜택 · 검수 중</div><div class="pk-grid">${mine.map(pkCard).join("")}</div><div class="pk-sec">공개 중</div>` : ""}
@@ -359,6 +359,7 @@ function myCard(m, own) {
 /* ---------- HOST 기록 ---------- */
 const WD = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const HX = PAGE === "host" ? window.YCLB_HOST({ $, esc, act, openForm, fmsg, dlg: fdlg, seal: SEAL, my: () => MY, eventOf: r => eventOf(r), today: () => today(), redraw: () => { renderHost(); persist(); } }) : null;
 let EVENTS = null;
 function loadEvents() {
   if (EVENTS) return;
@@ -376,13 +377,13 @@ function eventOf(r) {
   same.forEach(e => { const b = toks(e.title), n = a.filter(w => b.some(x => x.includes(w) || w.includes(x))).length; if (n > sc) { sc = n; best = e; } });
   return best;
 }
-function hostRows(list) {
+function hostRows(list, pv) {
   const t = today();
   return list.map(r => {
     const up = r.d > t, wd = WD[new Date(r.d + "T00:00:00").getDay()] || "", e = eventOf(r);
     const sub = [r.k, e && e.place].filter(Boolean).join(" · ");
     const right = up && e && e.capacity ? `${e.capacity}명 정원` : "";   // 지난 모임의 참석 인원은 아직 보이지 않는다
-    return `<div class="hr${up ? " up" : ""}"><div class="d">${r.d.slice(5).replace("-", ".")}<small>${r.d.slice(0, 4)} · ${wd}${up ? " · 예정" : ""}</small></div><div class="t">${esc(r.t)}${sub ? `<small>${esc(sub)}</small>` : ""}</div><div class="c">${esc(right)}</div></div>`;
+    return `<div class="hr${up ? " up" : ""}"><div class="d">${r.d.slice(5).replace("-", ".")}<small>${r.d.slice(0, 4)} · ${wd}${up ? " · 예정" : ""}</small></div><div class="t">${esc(r.t)}${sub ? `<small>${esc(sub)}</small>` : ""}</div><div class="c">${up || pv ? esc(right) : `<button type="button" class="linkish" data-img="${esc(r.d + "|" + r.t)}">공유용 이미지</button>`}</div></div>`;
   }).join("");
 }
 /* HOST 기록 집계. 기준 연도는 올해(해가 바뀌면 저절로 다음 해), 누적은 기록을 모으기 시작한 2026년부터. */
@@ -402,9 +403,9 @@ function hostBlock(H = MY.host, pv = false) {
   return `<section class="my-sec" aria-label="${pv ? "HOST 기록 미리보기" : "나의 HOST 기록"}"><div class="my-h"><div><div class="sec-k">MY HOST RECORD</div><h2>${k.y}년 기준</h2></div>
       <button type="button" class="red-btn"${pv ? " disabled" : ' id="hpPropose"'}>새 모임 제안하기</button></div>
     <div class="kpi"><div><b>${k.year}회</b><span>${k.y}년 HOST한 모임</span></div><div><b>${k.up}회</b><span>예정된 모임</span></div><div><b>${k.since}회</b><span>${HOST_SINCE}년부터 HOST한 모임</span></div></div>
-    <div>${hostRows(more && !HP_ALL ? list.slice(0, HP_SHOW) : list)}</div>
+    <div>${hostRows(more && !HP_ALL ? list.slice(0, HP_SHOW) : list, pv)}</div>
     ${more ? `<button type="button" class="linkish hp-more" id="hpMore">${HP_ALL ? "접기" : `전체 ${list.length}개 보기`}</button>` : ""}
-    <div class="hp-note">HOST 기록은 Notion Host Tracker 기준입니다. 본인과 관리자만 볼 수 있습니다.</div></section>`;
+    <div class="hp-note">HOST 기록은 Notion Host Tracker 기준입니다. 프로필을 공개하지 않으면 본인과 관리자만 볼 수 있습니다.</div></section>`;
 }
 /* 관리자 미리보기: 관리자 페이지에서 'HOST 화면 보기'를 누르면 host?hostview=<id> 로 온다. 그 호스트가 보는 HOST 기록을 그대로 그린다. */
 let PREVIEW = null;
@@ -428,14 +429,16 @@ function renderHost() {
       <h2 data-edit="host.empty.h">아직 HOST 기록이 없습니다</h2>
       <p data-edit="host.empty.p">나의 첫 모임을 만들어 보세요. 주제·날짜·장소를 적어 제안하면 관리자가 함께 준비를 돕습니다.</p>
       <button type="button" class="red-btn" id="hpPropose">첫 모임 제안하기</button></section>`}
-    ${ideaBlock()}
+    ${HX.mine()}${ideaBlock()}
     <section class="my-sec hs-guide" aria-label="HOST 가이드"><div class="my-k" data-edit="host.k.guide">HOST 가이드</div>
       <div class="hs-doc"><a class="hs-cover" href="guides/host-guide.pdf" target="_blank" rel="noopener"><img src="guides/host-guide-cover.jpg" width="480" height="680" alt="서울유스클럽 호스트 가이드 표지" loading="lazy"></a>
-        <div class="hs-info"><div class="sec-k">HOST GUIDE</div><h3>서울유스클럽 호스트 가이드</h3>
+        <div class="hs-info"><h3>서울유스클럽 호스트 가이드</h3>
           <p data-edit="host.guide.sub">첫 모임을 여는 날부터 마지막 정산까지. 처음 여는 분도, 여러 번 열어 본 분도 모임 전에 한 번씩 읽어 주세요.</p>
           <ol class="hs-toc">${["첫 모임 준비하기", "카톡 공지와 전날 안내", "회비 · 환불 · 정산", "모임 당일 진행", "마무리와 체크리스트", "유스클럽 호스트 혜택"].map(t => `<li>${t}</li>`).join("")}</ol>
           <div class="hs-acts"><a class="red-btn" href="guides/host-guide.pdf" target="_blank" rel="noopener">가이드 열기</a><a class="ghost-btn" href="guides/host-guide.pdf" download="서울유스클럽_호스트가이드.pdf">내려받기</a></div>
+          <p class="hs-rule" data-edit="host.guide.rule">모임에서 하는 일을 소개하는 것은 환영합니다. 모임 중 판매와 가입 권유는 하지 않습니다.</p>
           <div class="hs-body" data-edit="host.guide.body">PDF · 7쪽 · 2026년 11월판</div></div></div></section>`;
+  HX.wire();
   const hp = $("hpPropose"); if (hp) hp.addEventListener("click", () => proposeForm());
   document.querySelectorAll("[data-idea]").forEach(b => b.addEventListener("click", () => proposeForm(MY.ideas.find(x => x.id === b.dataset.idea))));
   /* Events의 '호스트로 열기'(host#idea-…)로 오면 제안 창을 바로 연다. */
@@ -519,7 +522,7 @@ function ideaBlock() {
   return `<section class="my-sec" aria-label="회원들이 가고 싶어 하는 모임"><div class="my-k" data-edit="host.k.ideas">회원들이 가고 싶어 하는 모임</div>${L.map(x => `<div class="ask"><div><b>${esc(x.t)}</b><small>${esc(x.w)} · 열리면 가겠다는 회원 ${x.n}명</small></div><span><button type="button" class="ghost-btn" data-idea="${esc(x.id)}">이걸로 제안하기</button></span></div>`).join("")}<a class="my-go" href="./#ideas">모임 아이디어 전체 보기 →</a></section>`;
 }
 function proposeForm(idea) {
-  openForm(`<h2>새 모임 제안하기</h2><div class="sub">보내면 seoulyouthclub@gmail.com으로 전달되고, 사본이 내 메일로 갑니다. 관리자가 메일로 답드립니다.</div>
+  openForm(`<h2>새 모임 제안하기</h2><div class="sub">보내면 seoulyouthclub@gmail.com으로 전달되고, 사본이 내 메일로 갑니다. 관리자가 메일로 답드립니다. 하는 일 소개는 환영하지만, 모임 중 판매와 가입 권유는 하지 않습니다.</div>
     <div class="fld"><label for="pr-t">모임 이름</label><input id="pr-t" maxlength="80" value="${idea ? esc(idea.t) : ""}" placeholder="예: 연말 와인 테이스팅"></div>
     <div class="grid2"><div class="fld"><label for="pr-d">희망 날짜</label><input id="pr-d" maxlength="30" placeholder="예: 1월 둘째 주 토요일 저녁"></div>
       <div class="fld"><label for="pr-p">장소</label><input id="pr-p" maxlength="60" placeholder="예: 한남"></div></div>
@@ -611,6 +614,9 @@ function fillBox(P, c) {
       <div class="my-fine" data-edit="my.fill.hint">채운 정보는 Index 명부의 검색·필터에 그대로 쓰여, 나를 찾는 회원이 늘어납니다. 항목을 누르면 바로 채울 수 있습니다.</div>`
     : `<div class="my-fine" data-edit="my.fill.done">모두 채웠습니다. 소속이나 직무가 바뀌면 [내 정보 수정]에서 고쳐 주세요.</div>`}</div>`;
 }
+/* 자주 보지 않는 칸은 접어 둔다. 다시 그려도 펼친 상태를 지킨다. */
+const FOLD = new Set();
+const fold = (k, head) => `<details class="my-sec my-fold" data-fold="${k}"${FOLD.has(k) ? " open" : ""}><summary class="my-k">${head}</summary>`;
 function renderMy() {
   const R = MY || {}, c = R.card || {}, P = R.profile || {}, mine = R.mine || { loc: "work", hasHome: false };
   const own = ownBadges(Object.assign({}, R.badges || {}, { perk: !!R.perk }));
@@ -633,12 +639,12 @@ function renderMy() {
         <div class="acts"><button type="button" class="red-btn" id="myEdit">내 정보 수정</button><button type="button" class="ghost-btn" id="myVerify">회원 인증 화면</button></div>
       </section>
     </div>
-    <section class="my-sec"><div class="my-k" data-edit="my.k.info">내 정보</div>
+    ${fold("info", `<span data-edit="my.k.info">내 정보</span><small>${esc([P.org, P.job].filter(Boolean).join(" · "))}</small>`)}
         <dl class="my-dl">${row("이름", P.name)}${row("이메일", P.email)}${row("휴대폰", P.tail ? "···· " + P.tail : "")}
           ${row("소속", P.org)}${row("부서 · 직책", [P.dept, P.title].filter(Boolean).join(" · "))}${row("산업 · 직무", [P.ind, P.job].filter(Boolean).join(" · "))}
           ${row("근무지", P.work)}${row(mine.loc === "home" || mine.loc === "both" ? "거주지 (지도에 구 표시)" : "거주지 (나만 보임)", P.home)}${row("인스타그램", P.ig ? "@" + P.ig : "")}${row("LinkedIn", P.li)}
           ${row("찾는 연결", (P.want || []).join(" · "))}${row("도움 줄 수 있는 영역", P.give)}</dl>
-        <div class="my-fine" data-edit="my.info.fine">이름·휴대폰·이메일은 로그인 확인에 쓰여 직접 바꿀 수 없습니다. 바꾸려면 관리자에게 요청해 주세요.</div></section>
+        <div class="my-fine" data-edit="my.info.fine">이름·휴대폰·이메일은 로그인 확인에 쓰여 직접 바꿀 수 없습니다. 바꾸려면 관리자에게 요청해 주세요.</div></details>
     <section class="my-sec"><div class="my-k" data-edit="my.k.set">명부 표시 설정</div><div class="my-set">
       <fieldset class="my-loc" id="myLoc"><legend>지도 표시</legend>
         ${[["work", "근무지 기준 <span class=\"def\">(기본값)</span>"], ["home", "거주지 기준"], ["both", "근무지와 거주지 둘 다"]].map(([v, l]) => {
@@ -658,9 +664,10 @@ function renderMy() {
       <div class="bd"><div class="my-sub">BOARD · 내 글과 답변·응답</div>${myPosts.concat(myRe).length ? myPosts.concat(myRe).map(bRow).join("") : `<div class="bd-empty">아직 없습니다. <a href="board">Board</a>에 구인·협업, 소개 요청, 질문을 올려 보세요.</div>`}</div>
       <div><div class="my-sub">MEMBER PERKS · 내가 등록한 혜택</div>${myPerks.length ? myPerks.map(p => `<a class="my-pk" href="perks"><span class="st ${p.st === "공개" ? "ok" : p.st === "반려" ? "no" : "wait"}">${esc(p.st)}</span><b>${esc(p.value)}</b><span>${esc(p.name)}</span></a>`).join("") : `<div class="bd-empty">등록한 혜택이 없습니다. 내 비즈니스의 혜택을 <a href="perks">Perks</a>에 등록해 회원들과 나눠 보세요.</div>`}</div>
     </div></section>
-    <section class="my-sec"><div class="my-k" data-edit="my.k.badge">배지</div>
+    ${fold("badge", `<span data-edit="my.k.badge">배지</span>`)}
       <div class="badge-legend">${legend.map(x => `<div class="${own.includes(x) ? "have" : "dim"}">${badgeHtml(x)}<span data-edit="legend.${x[0].toLowerCase()}">${esc(x[3])}</span></div>`).join("")}</div>
-      <div class="my-fine">흐리게 보이는 배지는 아직 없는 배지입니다. 명부 카드에는 위 순서로 가장 앞선 배지 하나만 크게 표시되고, 나머지는 이름 아래 작은 태그로 붙습니다.</div></section>`;
+      <div class="my-fine">흐리게 보이는 배지는 아직 없는 배지입니다. 명부 카드에는 위 순서로 가장 앞선 배지 하나만 크게 표시되고, 나머지는 이름 아래 작은 태그로 붙습니다.</div></details>`;
+  document.querySelectorAll("[data-fold]").forEach(d => d.addEventListener("toggle", () => { if (d.open) FOLD.add(d.dataset.fold); else FOLD.delete(d.dataset.fold); }));
 
   wireAsk(); wireNow();
   $("myVerify").addEventListener("click", openVerify);
@@ -705,7 +712,7 @@ function renderMy() {
 /* ================================================================== *
  * 불러오기 · 로그인
  * ================================================================== */
-const SNAP_FIELDS = MYLIKE ? ["me", "card", "badges", "coreOn", "perk", "profile", "options", "mine", "host", "att", "ideas", "board", "perks", "openTags"] : ["me", "board", "perks", "hostIds"];
+const SNAP_FIELDS = MYLIKE ? ["me", "card", "badges", "coreOn", "perk", "profile", "options", "mine", "host", "hprof", "att", "ideas", "board", "perks", "openTags"] : ["me", "board", "perks", "hostIds"];
 const keyOf = r => JSON.stringify(SNAP_FIELDS.map(k => r[k] == null ? null : r[k]));
 let SHOWN = "";
 function renderMyLike() { if (PAGE === "host") renderHost(); else renderMy(); }
@@ -752,6 +759,14 @@ function load() {
     view("gate"); call({ op: "warm" }).catch(() => {});
     /* 관리자 모드는 회원 로그인이 아니다. My Page는 회원 본인 화면이라 따로 로그인해야 한다. */
     if (MYLIKE && store.get(sessionStorage, ADMIN_KEY)) gateMsg("관리자 모드는 회원 로그인과 별개입니다. 내 회원 정보로 한 번 로그인하면 모든 페이지가 열립니다.", false);
+    return;
+  }
+  if (HX && HX.viewing()) {   // host?h=회원ID: 그 호스트의 프로필만 받는다
+    call({ op: "hostPage", token, id: HX.viewing() }).then(res => {
+      if (res.expired) { signOut(res.error || "다시 본인 확인을 해 주세요."); return; }
+      if (!res.ok) { view("state", res.error || "불러오지 못했습니다."); return; }
+      view("app"); $("app").innerHTML = HX.page(res); document.querySelectorAll(".notice").forEach(n => { n.hidden = true; }); window.dispatchEvent(new Event("yclb-site"));
+    }).catch(() => view("state", "불러오지 못했습니다. 잠시 뒤 새로 고쳐 주세요."));
     return;
   }
   if (MYLIKE) { loadMy(token); if (PAGE === "host") loadPreview(); return; }
@@ -812,7 +827,7 @@ $("adminExit").addEventListener("click", () => { store.del(sessionStorage, ADMIN
 
 /* 서버 주소는 다른 페이지와 같은 data/config.json 에서 온다. 로그인해 둔 기기는 지난 화면부터 바로 보여 준다. */
 view("state", "불러오는 중입니다…");
-if (MYLIKE || !store.get(sessionStorage, ADMIN_KEY)) { const s0 = readSnap(); if (s0) apply(s0); }
+if (!(HX && HX.viewing()) && (MYLIKE || !store.get(sessionStorage, ADMIN_KEY))) { const s0 = readSnap(); if (s0) apply(s0); }
 fetch("data/config.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).then(c => {
   ENDPOINT = (c && typeof c.signupEndpoint === "string") ? c.signupEndpoint.trim() : "";
   if (!ENDPOINT) { view("state", "서버가 아직 연결되지 않았습니다."); return; }

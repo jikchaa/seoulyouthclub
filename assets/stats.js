@@ -36,7 +36,7 @@
     ['[data-wait="join"]', "wait"], ["[data-wait]", "wait_answer"], [".cal-add a", "cal"], [".cal-sub", "cal_sub"], [".news a", "news"], [".row-more", "ev_more"],
     [".apply-note a", "index_apply"], ['a[href*="forms.gle"], a[href*="docs.google.com/forms"]', "form"], ["details.notice > summary", "notice"], [".row-btn", "ev_open"],
     ['[data-tab="ideas"]', "idea_tab"], ['[data-tab="places"]', "place_tab"], ["[data-vote]", "idea_vote"], ["#pkIdeaNew", "idea_new"], [".pk-host, [data-idea]", "idea_host"], ["#pkPlaceNew", "place_new"], [".pk-map a", "place_map"],
-    ["#nowForm button", "now_write"], [".now", "now_open"], ["[data-att]", "att_me"], ["#hpPropose", "host_new"],
+    ["#nowForm button", "now_write"], [".now", "now_open"], ["[data-att]", "att_me"], ["#hpPropose", "host_new"], [".row-hp", "host_open"], ["#hpEdit", "host_prof"], ["[data-img]", "host_img"],
     ["[data-rq]", "rq_open"], [".sns", "sns"], [".facet button", "facet"], ["#indFilters button", "filter"], ["#geoBox > summary", "map"], [".give-more", "give_more"],
     ["#bdWrite", "bd_write"], ["[data-rs]", "bd_reply"], ["[data-open]", "bd_open"], [".pk .lk", "pk_link"], ["#pkVerify", "pk_verify"], ["#pkNew", "pk_new"]
   ];

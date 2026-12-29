@@ -661,6 +661,7 @@ function hostPhones_(sheetName) {
  *               동명이인은 Notion에 '김지훈 (오라클)'처럼 괄호에 소속(또는 닉네임)을 적으면 갈린다.
  *               '정다운 (Amy)'처럼 같은 이름이 한 명뿐이면 괄호는 무시한다.
  *   공개 범위:   HOST 배지는 모두에게, 모임 기록은 본인과 관리자에게만.
+ *               본인이 호스트 프로필을 공개하면(host_profiles) 연 모임의 이름·날짜가 로그인한 회원에게 보인다.
  * ------------------------------------------------------------------ */
 
 function notionText_(p) {
@@ -972,6 +973,7 @@ function indexPost_(body) {
   var club = clubPost_(op, body);
   if (club) return club;
   if (String(op).indexOf('pick') === 0) return pickPost_(op, body);
+  if (op === 'hostPage' || op === 'hostSave') return hostPost_(op, body);
   if (op === 'attNames' || op === 'attAdd' || op === 'attSet' || op === 'attSelfAll' || op === 'attMine') return attPost_(op, body);
   if (op === 'reqView' || op === 'reqAnswer') return reqPublic_(op, body);
   if (op === 'stat') return statAdd_(body);
@@ -1028,7 +1030,7 @@ function indexPost_(body) {
     var outM = withClub_({ ok: true, me: { id: uidM, name: cardM.name, org: cardM.org || '' }, card: cardM,
       coreOn: SHOW_CORE, badges: { core: SHOW_CORE && badgeOf(PM.core), host: badgeOf(PM.hosts), pastHost: badgeOf(PM.pastHosts), connector: badgeOf(PM.connector), insight: badgeOf(PM.insight) },
       profile: profileOf_(pM), options: profileOptions_(PM.members || []),
-      mine: myLoc_(uidM), host: myHost_(uidM), att: myAtt_(uidM), ideas: picks_(uidM).ideas }, uidM, false, T0);
+      mine: myLoc_(uidM), host: myHost_(uidM), att: myAtt_(uidM), ideas: picks_(uidM).ideas, hprof: hostProfs_()[uidM] || null }, uidM, false, T0);
     outM.perk = (outM.perkIds || []).indexOf(uidM) >= 0;
     return json_(renew_(outM, body.token, uidM));
   }
@@ -1270,6 +1272,7 @@ function refreshIndexCache() {
   try {
     try { waitTick_(); } catch (err) { /* 대기 안내는 다음 차례에 */ }
     try { letterTick_(); } catch (err) { /* 다음 날 다시 */ }
+    try { hostTick_(); } catch (err) { /* 다음 날 다시 */ }
     try { statTrim_(); } catch (err) { /* 다음 날 다시 */ }
     if (prop_('NOTION_TOKEN')) syncHostLog();
     bigPut_('indexPeople', indexPeopleFromSheet_());
@@ -1281,7 +1284,7 @@ function refreshIndexCache() {
     } catch (err) { try { buildAttStats_(); } catch (e) { /* 참석 DB 가 없으면 건너뛴다 */ } }
     buildIndexPayload_();
     try { bigPut_('kakao', kakaoRows_()); } catch (err) { /* 참석 DB 가 없으면 건너뛴다 */ }
-    try { boardBuild_(); bigDel_('perks'); perksAll_(); } catch (err) { /* 탭이 없으면 다음에 */ }
+    try { boardBuild_(); bigDel_('perks'); bigDel_('hostProf'); perksAll_(); } catch (err) { /* 탭이 없으면 다음에 */ }
   } finally {
     lock.releaseLock();
   }
@@ -1977,7 +1980,7 @@ function reqMailSample() {
 function hostAttend_(hs, log) {
   var A; try { A = attRecords_(); } catch (err) { return; }
   if (!A) return;
-  var byDate = {}, perDate = {};
+  var byDate = {}, perDate = {}, inds = {}; indexPeople_().forEach(function (p) { inds[p.id] = p.ind; });
   (log || []).forEach(function (r) { perDate[r.d] = (perDate[r.d] || 0) + 1; });
   Object.keys(A.recs).forEach(function (pid) {
     A.recs[pid].forEach(function (r) { if (ATT_COUNT.indexOf(r.k) < 0) return; var L = byDate[r.d] = byDate[r.d] || {}; (L[r.t || ''] = L[r.t || ''] || {})[pid] = 1; });
@@ -1996,6 +1999,9 @@ function hostAttend_(hs, log) {
       if (!best && Object.keys(L).length === 1 && perDate[r.d] === 1) best = Object.keys(L)[0];
       if (best == null) return;
       var ids = Object.keys(L[best]).filter(function (x) { return x !== hid; });
+      /* 모임 뒤 이미지에 쓰는 참석자 업종(많은 순 4개). 누구인지 짐작할 수 없게 확인된 참석자 5명, 업종 3개부터만 남긴다. */
+      var ct = {}; ids.forEach(function (x) { if (inds[x] && inds[x] !== '기타') ct[inds[x]] = (ct[inds[x]] || 0) + 1; });
+      var ks = Object.keys(ct).sort(function (x, y) { return ct[y] - ct[x]; }); if (ids.length >= 5 && ks.length >= 3) r.ind = ks.slice(0, 4);
       r.n = ids.length; total += ids.length; ids.forEach(function (x) { uniq[x] = 1; });
     });
     hs.with[hid] = { total: total, uniq: Object.keys(uniq).length };
@@ -2466,7 +2472,7 @@ function waitPost_(op, body) {
   /* 아래는 로그인한 회원만 */
   var uid = checkToken_(body.token);
   if (!uid) return json_({ ok: false, expired: true, error: '다시 본인 확인을 해 주세요.' });
-  if (op === 'home') return json_(renew_({ ok: true, waits: waitView_(uid), max: WAIT_MAX, news: news_(uid), picks: picks_(uid) }, body.token, uid));
+  if (op === 'home') return json_(renew_({ ok: true, waits: waitView_(uid), max: WAIT_MAX, news: news_(uid), picks: picks_(uid), hosts: hostCards_() }, body.token, uid));
   var p = personOf_(uid);
   if (!p) return json_({ ok: false, error: '본인 정보를 찾지 못했습니다.' });
   if (op === 'waitJoin') {
@@ -2832,4 +2838,78 @@ function attPost_(op, body) {
   } finally { lock.releaseLock(); }
   if (op !== 'attAdd') try { buildAttStats_(); } catch (err) { bigDel_('attStats'); }
   return json_(mine ? { ok: true, note: note, att: myAtt_(uid) } : { ok: true, note: note, names: attNamesAdmin_() });
+}
+
+/* ================================================================== *
+ * 호스트 프로필 · 모임 뒤 안내 메일
+ *   host_profiles 탭: 호스트가 Host 탭에서 직접 적고 켠다. 켜기 전에는 본인에게만 보인다.
+ *   켜면 로그인한 회원에게 이름·소속·소개·링크·연 모임(이름·날짜)이 보인다. 참석자·참석 인원은 싣지 않는다.
+ *   모임 다음 날 10시 이후 한 번, 그 모임의 호스트에게 감사 메일(이미지 만들기 링크)을 보낸다. 끄려면 HOST_MAIL = false.
+ * ================================================================== */
+var HOSTP_SHEET = 'host_profiles', HOSTP_HEADERS = ['회원ID', '이름', '소개', '링크', '공개', '수정 시각'], HOST_MAIL = true, HOST_MAIL_FROM = '2026-12-30';   // 이 날 열린 모임부터 보낸다
+function hostProfs_() {
+  var hit = bigGet_('hostProf'); if (hit) return hit;
+  var out = {};
+  try { rowsOf_(HOSTP_SHEET, HOSTP_HEADERS).rows.forEach(function (r) { if (r[0]) out[String(r[0])] = { line: String(r[2] || ''), url: String(r[3] || ''), on: String(r[4]) === '공개' }; }); } catch (err) { return out; }
+  bigPut_('hostProf', out); return out;
+}
+function hostRecs_(id) { return hostState_().recs[id] || []; }
+/* 예정된 모임의 호스트 가운데 프로필을 켠 사람. {모임ID: {id, name, line, n}} */
+function hostCards_() {
+  var out = {}, on = hostProfs_(), today = ymd_(new Date());
+  try {
+    if (!Object.keys(on).some(function (id) { return on[id].on; })) return out;
+    var st = hostState_(), caps = capacities_(), who = {}, people = indexPeople_();
+    (st.report || []).forEach(function (r) { if (r.st === 'ok') who[nkey_(r.label)] = r.id; });
+    if (st.ownerId) who[nkey_(prop_('OWNER_HOST') || OWNER_HOST)] = st.ownerId;
+    Object.keys(caps).forEach(function (e) {
+      var ev = caps[e], k = nkey_(ev.host); if (!k || !ev.date || ev.date < today) return;
+      var id = who[k]; if (!id) { var same = people.filter(function (p) { return nkey_(p.name) === k; }); if (same.length === 1) id = same[0].id; }
+      if (!id || !on[id] || !on[id].on) return;
+      out[e] = { id: id, name: ev.host, line: on[id].line, n: hostRecs_(id).filter(function (r) { return r.d < today; }).length };
+    });
+  } catch (err) { /* 기록을 못 읽으면 호스트 이름만 보인다 */ }
+  return out;
+}
+function hostPost_(op, body) {
+  var uid = checkToken_(body.token); if (!uid) return json_({ ok: false, expired: true, error: '다시 본인 확인을 해 주세요.' });
+  var fail = function (m) { return json_({ ok: false, error: m }); };
+  if (op === 'hostPage') {
+    var id = String(body.id || ''), P = hostProfs_()[id], p = personOf_(id), L = hostRecs_(id);
+    if (!p || !L.length || !((P && P.on) || id === uid)) return fail('공개된 호스트 프로필이 없습니다.');
+    var today = ymd_(new Date());
+    return json_({ ok: true, own: id === uid, on: !!(P && P.on), p: { id: id, name: p.name, org: p.org || '', title: p.title || '', ig: p.ig || '', li: p.li || '', line: (P && P.line) || '', url: (P && P.url) || '' },
+      list: L.map(function (r) { return { d: r.d, t: r.t }; }), n: L.filter(function (r) { return r.d <= today; }).length });
+  }
+  var me = personOf_(uid); if (!me) return fail('본인 정보를 찾지 못했습니다.');
+  if (!hostRecs_(uid).length) return fail('모임을 한 번 열면 호스트 프로필을 만들 수 있습니다.');
+  var line = line_(body.line, 60), url = line_(body.url, 200), on = !!body.on;
+  if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
+  if (url && !/^https?:\/\/[^\s"'<>\/]+\.[^\s"'<>]+$/i.test(url)) return fail('링크 주소를 확인해 주세요. 예: https://example.com');
+  if (on && line.length < 4) return fail('공개하려면 소개를 한 줄 적어 주세요.');
+  var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try {
+    var R = rowsOf_(HOSTP_SHEET, HOSTP_HEADERS), at = -1, row = [uid, cell_(me.name), cell_(line), url, on ? '공개' : '비공개', new Date()];
+    R.rows.forEach(function (x, i) { if (String(x[0]) === uid) at = i; });
+    if (at >= 0) R.sh.getRange(at + 2, 1, 1, row.length).setValues([row]); else R.sh.appendRow(row);
+    SpreadsheetApp.flush(); bigDel_('hostProf');
+  } finally { lock.releaseLock(); }
+  return json_({ ok: true, hprof: hostProfs_()[uid] });
+}
+/* 어제 모임을 연 호스트에게. 날짜를 먼저 적어 두므로 하루에 두 번 가지 않는다. */
+function hostTick_() {
+  var now = new Date(), today = ymd_(now), day = ymd_(new Date(now.getTime() - 864e5));
+  if (!HOST_MAIL || day < HOST_MAIL_FROM || Utilities.formatDate(now, 'Asia/Seoul', 'HH') < '10' || prop_('HOST_MAIL_AT') === today) return 0;
+  PropertiesService.getScriptProperties().setProperty('HOST_MAIL_AT', today);
+  var st = hostState_(), n = 0;
+  Object.keys(st.recs).forEach(function (id) {
+    if (id === OWNER_REC) return;
+    var L = st.recs[id].filter(function (r) { return r.d === day; }), p = L.length ? personOf_(id) : null; if (!p || !p._email) return;
+    var P = hostProfs_()[id];
+    if (card_({ to: p._email, subject: '[YCLB Host] ' + L[0].t + ' 잘 마치셨나요?', tag: 'HOST', title: '모임을 열어 주셔서 고맙습니다',
+      text: p.name + '님이 연 모임을 Instagram과 LinkedIn에 올릴 수 있는 이미지로 만들어 드립니다. 참석자 이름은 들어가지 않습니다.' + (P && P.on ? '' : ' 호스트 프로필을 켜면 다음 모임을 고르는 회원이 소개와 지난 모임을 볼 수 있습니다.'),
+      rows: [['모임', L.map(function (r) { return r.t; }).join('\n')], ['날짜', day.replace(/-/g, '.')]],
+      btns: [['이미지 만들기', SITE_URL + '/host?f=m#img-' + day, true], ['Host 페이지 열기', SITE_URL + '/host?f=m', false]], foot: '모임 다음 날 한 번만 보내는 메일입니다.' })) n++;
+  });
+  return n;
 }

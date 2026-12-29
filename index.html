@@ -367,6 +367,9 @@
   .row-names .who { display: inline-flex; align-items: center; gap: 0.15rem; }
   .row-host { font-size: 0.76rem; color: var(--text-2); }
   .row-host b { display: block; margin-top: 0.15rem; font-size: 0.92rem; font-weight: 700; color: var(--text); }
+  .row-hp { display: block; margin-top: 0.5rem; padding-left: 0.7rem; border-left: 2px solid var(--accent-solid); font-size: 0.8rem; line-height: 1.55; color: var(--text-2); text-decoration: none; }
+  .row-hp b { display: block; color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+  .row-hp:hover b { color: var(--accent); }
   .row-seat { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; }
   .row-seat > small { font-size: 0.75rem; color: var(--text-2); font-variant-numeric: tabular-nums; }
   .seat-bar { display: flex; gap: 3px; width: 100%; margin: 0.1rem 0 0.4rem; }
@@ -461,12 +464,12 @@
   .verify-note { margin: 1.2rem 0 0; font-size: 0.78rem; color: var(--text-2); }
   .foot { margin-top: 3rem; padding-top: 1.4rem; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 1rem; font-size: 0.75rem; color: var(--text-3); }
 </style>
-<link rel="stylesheet" href="assets/site.css?v=20261226b" />
+<link rel="stylesheet" href="assets/site.css?v=20261229a" />
 </head>
 <body>
 
 <div class="shell">
-  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261226b"></script>
+  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261229a"></script>
 
   <header class="masthead">
     <div class="masthead-top">
@@ -502,14 +505,14 @@
     </div>
   </main>
 
-  <footer class="foot"></footer><script src="assets/shell.js?v=20261226b"></script>
+  <footer class="foot"></footer><script src="assets/shell.js?v=20261229a"></script>
 </div>
 
 
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/site.js?v=20261226b"></script>
+<script src="assets/site.js?v=20261229a"></script>
 <script>
 (function () {
   "use strict";
@@ -540,7 +543,7 @@
   var STATUS_LABEL = { open: "모집중", soon: "모집 예정", closed: "마감", waitlist: "대기 모집중" };
   var STATUS_WEIGHT = { open: 0, soon: 1, waitlist: 2, closed: 3 };
 
-  var state = { events: [], notices: [], updated: "", signups: {}, waits: null, waitMax: 4, news: null };
+  var state = { events: [], notices: [], updated: "", signups: {}, waits: null, waitMax: 4, news: null, hosts: {} };
 
   /* ---------------- 날짜 ---------------- */
 
@@ -849,7 +852,7 @@
     if (!SIGNUP_ENDPOINT || !loggedIn()) return;
     api({ op: "home" }).then(function (d) {
       if (!d.ok) { if (!d.expired) { state.waits = {}; render(); } return; }
-      state.waits = d.waits || {}; state.waitMax = d.max || 4; state.news = d.news || null; state.picks = d.picks || { ideas: [], places: [] }; render(); if (PK) PK.draw();
+      state.waits = d.waits || {}; state.waitMax = d.max || 4; state.news = d.news || null; state.hosts = d.hosts || {}; state.picks = d.picks || { ideas: [], places: [] }; render(); if (PK) PK.draw();
     }).catch(function () { state.waits = {}; render(); });
   }
 
@@ -929,7 +932,7 @@
        비어 있을 때만 페이지 안의 신청 폼을 쓴다. */
     if (ev.formUrl) {
       var a = link(ev.formUrl, "참석 신청하기");
-      if (a.tagName === "A") { if (!loggedIn()) return loginBox(); a.className = "apply"; return a; }
+      if (a.tagName === "A") { if (!loggedIn()) return loginBox(); a.className = "apply"; a.addEventListener("click", function () { setApplied(ev.id); setTimeout(render, 600); }); return a; }
     }
     if (!SIGNUP_ENDPOINT) return null;
     if (!loggedIn()) return loginBox();
@@ -981,7 +984,7 @@
         msg.textContent = done;
         name.value = ""; phone.value = ""; kakao.value = "";
         /* 명단을 새로 받으면 이 폼은 다시 그려지며 사라진다. 확인은 토스트가 남긴다. */
-        toast(done);
+        toast(done); setApplied(ev.id);
         return refreshSignups();
       }, function (err) {
         btn.disabled = false; name.disabled = false; phone.disabled = false; kakao.disabled = false;
@@ -1214,7 +1217,11 @@
       "END:VEVENT", "END:VCALENDAR"].filter(Boolean);
     return "data:text/calendar;charset=utf-8," + encodeURIComponent(lines.join("\r\n"));
   }
-  /* 지난 모임·마감 모임에는 붙이지 않는다. */
+  /* 이 기기에서 신청한 모임(사이트 신청 완료 또는 신청서 열기). 캘린더 추가를 보여 줄 때만 쓴다. */
+  function appliedList() { try { return JSON.parse(localStorage.getItem("yclb-applied") || "[]"); } catch (_) { return []; } }
+  function applied(id) { return appliedList().indexOf(id) >= 0; }
+  function setApplied(id) { var l = appliedList(); if (l.indexOf(id) >= 0) return; l.push(id); try { localStorage.setItem("yclb-applied", JSON.stringify(l.slice(-30))); } catch (_) {} }
+  /* 지난 모임에는 붙이지 않는다. */
   function buildCal(ev) {
     if (daysUntil(ev.date) < 0) return null;
     var box = el("div", "cal-add");
@@ -1280,6 +1287,13 @@
     tt.appendChild(h);
     var metaText = [ev.time, ev.place, ev.fee].filter(Boolean).join(" · ");
     if (metaText) tt.appendChild(el("div", "row-meta", metaText));
+    /* 호스트가 프로필을 켰으면(로그인한 회원에게만) 이름에서 프로필로 간다. */
+    var hc = !past && state.hosts[ev.id];
+    if (hc) {
+      var ha = el("a", "row-hp"); ha.href = "host?h=" + encodeURIComponent(hc.id);
+      ha.appendChild(el("b", null, "호스트 " + hc.name)); ha.appendChild(el("span", null, hc.line + (hc.n ? " · 연 모임 " + hc.n + "회" : " · 첫 모임")));
+      tt.appendChild(ha);
+    }
     if (!big) {
       if (going) {
         tt.appendChild(el("div", "row-names", "참석 " + r.going.length + "명"));
@@ -1288,7 +1302,8 @@
       }
       if (r.waiting.length) tt.appendChild(el("div", "row-meta", "대기 " + r.waiting.length + "명"));
       if (extra) tt.appendChild(toggleButton(extra, "row-more"));
-      var cal = status !== "closed" ? buildCal(ev) : null;
+      /* 캘린더 추가는 신청한 모임에만(신청 절차가 없는 모임은 늘). 전체 일정은 목록 아래 '자동으로 받기'로 받는다. */
+      var cal = (openMeet && status !== "closed") || applied(ev.id) || (waitOf(ev).my || {}).st === "참석" ? buildCal(ev) : null;
       if (cal) tt.appendChild(cal);
     }
     main.appendChild(tt);
@@ -1296,7 +1311,7 @@
     /* 호스트 */
     /* 호스트가 정해진 모임만 표기한다. 네트워킹 같은 행사는 호스트를 비워 두면 빈 칸으로 남는다. */
     var host = el("div", "row-host");
-    if (ev.host) {
+    if (ev.host && !hc) {
       host.appendChild(el("span", null, "호스트"));
       host.appendChild(el("b", null, ev.host));
     }
@@ -1482,7 +1497,7 @@
     if (t === "events") return;
     if (PK) return PK.draw();
     if (showTab.on) return; showTab.on = 1;
-    var s = document.createElement("script"); s.src = "assets/picks.js?v=20261226b";
+    var s = document.createElement("script"); s.src = "assets/picks.js?v=20261229a";
     s.onload = function () { PK = window.YCLB_PICKS({ api: api, state: state, loggedIn: loggedIn, loginBox: loginBox, toast: toast }); PK.draw(); };
     s.onerror = function () { showTab.on = 0; toast("화면을 불러오지 못했습니다. 다시 눌러 주세요."); };
     document.body.appendChild(s);

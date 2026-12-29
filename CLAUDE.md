@@ -33,7 +33,11 @@
 - 실제 회원 데이터(이름·연락처·이메일·소속 명단)는 이 공개 저장소에 절대 넣지 않는다. 시안·홍보물은 가상 데이터만 쓴다.
 
 ## 문구 원칙
+- 호스트가 하는 일을 소개하는 것은 환영, 모임 중 판매·가입 권유는 하지 않는다. HOST 기록은 본인이 프로필을 켠 경우에만 회원에게 보인다(참석자·참석 인원은 어떤 경우에도 싣지 않는다).
 - '열리면 갈게요'는 호스트가 참고하는 숫자다. 인원이 차면 열린다는 뜻으로 읽히는 문구·목표 인원·진행 막대를 넣지 않는다.
+
+## 안 쓰는 기능 정리 기준 (2026-12 관리자 결정)
+- 4주 동안 거의 안 쓰이면 위치·문구를 한 번 고치고, 다음 4주도 그대로면 없앤다. 근거는 관리자 페이지 '이용 현황'. 없애는 것은 관리자 확인을 받고 한다.
 
 ## 테스트 (바꾸면 반드시)
 - `node tests/run.js` — 서버 로직·메일·사이트 파일 검사(몇 초, 패키지 없음). `--ui`를 붙이면 화면 테스트(Playwright)까지.
@@ -51,6 +55,7 @@
 | 대기 신청(마감 모임, Index 회원, 최대 4명) | `index.html`(`buildWait`), `respond.html`(`showWait`), `admin.html`(`renderWaits`) | 대기 블록: `waitPost_`, `waitOfferNext_`, `waitDue_`, `waitTick_`. 시트 `event_waitlist` |
 | 모임 아이디어('열리면 갈게요')·장소 탭 | `index.html`(`showTab`), `assets/picks.js`(탭을 열 때만 받음), `data/places.json`(다녀온 곳), Host 탭 `ideaBlock` | `picks_`, `pickPost_`(op pickAdd·pickVote·pickDel). Board와 같은 시트, 종류 IDEA·PLACE |
 | 요즘 찾는 것 한 줄 | `assets/club.js`(`nowBlock`), `yclb-index.html`(`setNows`) | 새 저장소 없음. Board '찾습니다'(ASK) 글 중 60일 안의 최근 것 |
+| 호스트 프로필(`host?h=회원ID`, 본인이 켜야 공개)·공유용 이미지(기기에서 그림)·모임 다음 날 메일 | `assets/host.js`(Host 페이지에서만), `index.html`(`row-hp`) | `hostPost_`(op hostPage·hostSave), `hostCards_`(op home), `hostTick_`(`HOST_MAIL`로 끔). 시트 `host_profiles` |
 | 참석 이름 확인(카톡 명단) | `assets/club.js`(`askBlock`), `assets/admin-hub.js`(`names`) | `attPost_`(op attMine·attNames·attAdd·attSet·attSelfAll), `attHit_`, `attAsk_`. 참석 DB `kakao_attendance` |
 | 새 소식·모임 바로가기(`/?e=모임ID`)·캘린더 구독 | `index.html`(`renderNews`, `goEvent`, `setupCalSub`) | `news_`(op home), `calendarIcs_`(`?action=ics`) |
 | 방문 통계(누구인지는 받지 않는다. 이름·토큰·검색어 전송 금지) | `assets/stats.js`, `assets/admin-hub.js`(`stat`) | `statAdd_`, `statSum_`. 시트 `site_stats` |

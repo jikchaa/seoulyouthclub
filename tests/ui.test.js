@@ -29,7 +29,7 @@ async function route(r) {
     const pd = JSON.parse(r.request().postData() || '{}'); let out = { ok: true };
     if (pd.op === 'data') out = res; if (pd.op === 'my') out = Object.assign({}, res, { me: { id: 'f0', name: '김도윤', org: '한빛랩스' } });
     if (pd.op !== 'stat') sent.push(pd); else stats.push(pd);
-    if (pd.op === 'home') out = homeErr ? { ok: false, error: homeErr } : Object.assign({ ok: true, news: NEWS, picks: PICKS, token: res.token + '9' }, waits());
+    if (pd.op === 'home') out = homeErr ? { ok: false, error: homeErr } : Object.assign({ ok: true, news: NEWS, picks: PICKS, hosts: { open: { id: 'f3', name: '가상 호스트', line: '스페인 와인을 <b>수입</b>합니다', n: 3 } }, token: res.token + '9' }, waits());
     if (pd.op === 'waitJoin') { WT = { n: 3, my: { id: 'w9', st: '대기', pos: 3 } }; out = Object.assign({ ok: true }, waits()); }
     if (pd.op === 'waitCancel') { WT = { n: 2 }; out = Object.assign({ ok: true }, waits()); }
     if (pd.op === 'waitAnswer' && !pd.s) { WT = { n: 2, my: { id: 'w9', st: '참석', pos: 0 } }; out = Object.assign({ ok: true, wait: {} }, waits()); }
@@ -45,6 +45,8 @@ async function route(r) {
     if (pd.op === 'attNames') out = { ok: true, names: NAMES };
     if (pd.op === 'attSet' || pd.op === 'attAdd') { if (pd.op === 'attSet') NAMES = Object.assign({}, NAMES, { rows: NAMES.rows.slice(1) }); out = { ok: true, names: NAMES, note: '저장했습니다.' }; }
     if (pd.op === 'post') out = { ok: true, board: [{ id: 'n1', a: 'f0', n: '나', kind: 'ASK', title: pd.title, body: '', tag: '', ts: Date.now(), re: [] }].concat(res.board || []) };
+    if (pd.op === 'hostPage') out = pd.id === 'none' ? { ok: false, error: '공개된 호스트 프로필이 없습니다.' } : { ok: true, own: pd.id === 'f0', on: true, n: 2, p: { id: pd.id, name: '이도윤', org: '가상와인컴퍼니', title: '대표', ig: 'dan01', li: '', line: '스페인 와인을 <b>수입</b>합니다', url: 'javascript:alert(1)' }, list: [{ d: '2099-01-10', t: '신년 모임' }, { d: '2026-06-20', t: '가상 북클럽' }, { d: '2026-03-14', t: '가상 와인 모임' }] };
+    if (pd.op === 'hostSave') { res.hprof = { line: pd.line, url: '', on: pd.on }; out = { ok: true, hprof: res.hprof }; }
     if (pd.op === 'boardDel') out = { ok: true, board: res.board || [] };
     if (pd.op === 'site') out = { ok: true, pages: {}, texts: {} };
     if (pd.op === 'request') { if (mode === 'down') return r.abort(); out = mode === 'limit' ? { ok: false, limit: true, error: LIMIT } : mode === 'err' ? { ok: false, error: '이 회원에게 보낸 요청이 아직 답을 기다리고 있습니다.' } : { ok: true, mailed: true }; }
@@ -172,6 +174,19 @@ let b;
   ok(/내 Index 카드에 보이는 중/.test(await T(w, '#myNow')), 'my: 요즘 찾는 것 올리기'); res.att = Object.assign({}, res.att, { ask: [] });
   await w.goto('http://site.test/host#idea-i1'); await wait(w, 1500); ok(await w.$eval('#pr-t', x => /노포/.test(x.value)).catch(() => false), 'host: 아이디어로 제안 창 열기'); await w.keyboard.press('Escape'); await w.screenshot({ path: path.join(OUT, 'host-ideas.png'), fullPage: true });
   res.board = [{ id: 'n7', a: 'f7', n: '가상', kind: 'ASK', title: '스페인 와인 수입하시는 분 찾습니다', body: '', tag: '', ts: Date.now() - 2 * 864e5, re: [] }];
+  // 4-4) 호스트 프로필 · 공유용 이미지 · 접어 둔 칸
+  await w.goto('http://site.test/host'); await wait(w, 1300); ok(/아직 공개하지 않았습니다/.test(await T(w, '#hostProf')) && (await w.$$('[data-img]')).length === 2, 'host: 프로필 칸, 지난 모임에만 이미지 버튼');
+  await w.click('#hpEdit'); await w.fill('#hf-l', '스페인 와인을 수입합니다'); await w.screenshot({ path: path.join(OUT, 'host-edit.png') }); await w.click('#formDlg [type=submit]'); await wait(w, 300); ok(sent.some(x => x.op === 'hostSave' && x.on === true) && /스페인 와인/.test(await T(w, '#hostProf')), 'host: 프로필 저장'); await w.screenshot({ path: path.join(OUT, 'host-prof.png'), fullPage: true });
+  await w.locator('[data-img]').nth(0).click(); await wait(w, 900); ok(await w.$eval('#hi-c', c => c.width === 1080 && c.height === 1350 && c.getContext('2d').getImageData(0, 0, 1080, 1350).data.some((v, i) => i % 4 === 1 && v > 240)), 'host: 이미지가 그려짐');
+  await w.fill('#hi-t', '아주 긴 모임 이름도 세 줄 안에서 끝나도록 자르는지 보기 위한 가상의 스페인 와인 테이스팅과 저녁 식사 모임 이름입니다'.slice(0, 60)); await wait(w, 200); fs.writeFileSync(path.join(OUT, 'host-image-long.png'), Buffer.from((await w.$eval('#hi-c', c => c.toDataURL())).split(',')[1], 'base64'));
+  await w.fill('#hi-t', '가상 스페인 와인 테이스팅'); await w.fill('#hi-p', '강남'); await wait(w, 300); fs.writeFileSync(path.join(OUT, 'host-image.png'), Buffer.from((await w.$eval('#hi-c', c => c.toDataURL())).split(',')[1], 'base64')); await w.screenshot({ path: path.join(OUT, 'host-image-dlg.png') });
+  await w.goto('http://site.test/host?f=m#img-2026-06-20'); await wait(w, 1300); ok(/가상 북클럽/.test(await w.$eval('#hi-t', x => x.value).catch(() => '')), 'host: 메일 링크로 이미지 바로 열기');
+  sent = []; await w.goto('http://site.test/host?h=f3'); await wait(w, 1200); ok(/이도윤/.test(await T(w, '#app')) && /<b>수입<\/b>/.test(await T(w, '#app')) && !(await w.$('#app a[href^="javascript"]')) && !sent.some(x => x.op === 'my'), '호스트 프로필: 이스케이프, 위험한 링크 없음, 요청 한 번'); await w.screenshot({ path: path.join(OUT, 'host-page.png'), fullPage: true });
+  await w.click('.hp-page .red-btn'); await wait(w, 2000); ok(/yclb-index$/.test(w.url()) && (await w.$$('.cards [data-mid]')).length >= 1 && !!(await w.$('[data-mid=f3]')), '프로필 → Index의 그 회원 카드');
+  await w.goto('http://site.test/host?h=none'); await wait(w, 900); ok(/공개된 호스트 프로필이 없습니다/.test(await T(w, '#view-state')), '꺼진 프로필 안내');
+  await w.goto('http://site.test/'); await wait(w, 900); ok(/호스트 가상 호스트/.test(await T(w, '#ev-open .row-hp')) && /연 모임 3회/.test(await T(w, '#ev-open .row-hp')) && (await w.$$('.row-hp')).length === 1, 'Events: 켠 호스트만 프로필 링크');
+  ok(!(await w.$('#ev-open .cal-add')) && !!(await w.$('#ev-full .cal-add')), 'Events: 대기에서 참석 확정된 모임에는 있고, 신청 전에는 캘린더 추가 없음'); await w.evaluate(() => localStorage.setItem('yclb-applied', '["open"]')); await w.reload(); await wait(w, 900); ok(!!(await w.$('#ev-open .cal-add')) && !(await w.$('#ev-soondone .cal-add')), 'Events: 신청한 모임에만 캘린더 추가'); await w.screenshot({ path: path.join(OUT, 'events-host.png'), fullPage: true });
+  await w.goto('http://site.test/my'); await wait(w, 1200); ok((await w.$$('.my-fold:not([open])')).length === 2, 'my: 내 정보·배지는 접혀 있음'); await w.screenshot({ path: path.join(OUT, 'my-fold.png'), fullPage: true }); await w.click('[data-fold=info] > summary'); ok(await w.$eval('[data-fold=info] dl', x => x.offsetHeight > 100), 'my: 펼치기');
   // 5) 이용 통계: 이름·토큰 없이, 떠날 때만
   await w.goto('http://site.test/yclb-index'); await wait(w, 2200); ok(await w.$eval('#geoBox', e => !e.open), 'Index: 지도는 접혀 있음'); ok((await w.$$('.cards .nm .new')).length === 2 && await w.evaluate(() => { const c = [...document.querySelectorAll('.cards > *')], i = c.findIndex(x => x.querySelector('.new')); return i >= 0 && c.slice(0, i).every(x => x.querySelector('.now')); }), 'Index: 요즘 찾는 것 → 새 회원 순');
   ok(/스페인 와인/.test(await T(w, '.cards > :nth-child(1) .now')), 'Index: 요즘 찾는 것이 카드에 보이고 맨 앞'); await w.fill('#q', '스페인'); await wait(w, 300); ok((await w.$$('.cards > *')).length === 1, 'Index: 요즘 찾는 것으로 검색'); await w.fill('#q', ''); await wait(w, 300);

@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="assets/icon-180.png" />
 <style>@view-transition{navigation:auto}@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}</style>
 <link rel="stylesheet" href="assets/pretendard/pretendardvariable-dynamic-subset.css" />
-<link rel="stylesheet" href="assets/base.css?v=20261226b" />
+<link rel="stylesheet" href="assets/base.css?v=20261229a" />
 <style>
   /* Host 탭에만 있는 것. 기록 화면 공통 모양은 assets/club.css. */
   .hs-empty h2 { margin: .3rem 0 .5rem; font-size: 1.3rem; letter-spacing: -.02em; }
@@ -33,15 +33,29 @@
   .hs-acts a { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
   .hs-guide .hs-body { margin-top: .7rem; font-size: .74rem; color: var(--text-3); }
   @media (max-width: 40rem) { .hs-doc { grid-template-columns: 7rem minmax(0, 1fr); gap: 1rem; } .hs-toc { grid-template-columns: 1fr; } .hs-acts a { flex: 1; } }
+  .hs-info p.hs-rule { margin: .9rem 0 0; padding-left: .8rem; border-left: 2px solid var(--accent-solid); color: var(--text); }
+  .hp-page h2 { margin: 0; font-size: 1.9rem; letter-spacing: -.03em; }
+  .hp-org { font-size: .9rem; color: var(--text-2); margin-top: .2rem; }
+  .hp-line { font-size: 1.05rem; line-height: 1.7; margin: 1.1rem 0; word-break: keep-all; }
+  .hp-links { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin: 0 0 1.3rem; font-size: .88rem; }
+  .hp-links a { color: var(--text); padding: .3rem 0; }
+  .hp-page > .red-btn, .hp-page > .ghost-btn { display: inline-block; text-decoration: none; }
+  .hp-get { list-style: none; margin: 0; padding: 0; }
+  .hp-get li { padding: .7rem 0; border-bottom: 1px solid var(--line); font-size: .86rem; color: var(--text-2); }
+  .hp-get b { display: block; color: var(--text); font-size: .95rem; }
+  .hf-on { display: flex; gap: .7rem; align-items: flex-start; margin: 1rem 0; font-size: .9rem; cursor: pointer; }
+  .hf-on input { width: auto; margin-top: .3rem; accent-color: var(--accent-solid); }
+  .hf-on small { display: block; color: var(--text-2); font-size: .78rem; line-height: 1.6; margin-top: .15rem; }
+  .hi-c { display: block; width: min(100%, 17rem); height: auto; margin: 0 auto 1rem; }
   .hs-guide .hs-body a { color: var(--accent); }
 </style>
-<link rel="stylesheet" href="assets/club.css?v=20261226b" />
-<link rel="stylesheet" href="assets/site.css?v=20261226b" />
+<link rel="stylesheet" href="assets/club.css?v=20261229a" />
+<link rel="stylesheet" href="assets/site.css?v=20261229a" />
 </head>
 <body data-page="host">
 <div class="admin-bar" id="adminBar" hidden><b>관리자 모드</b><span>Index에서 켠 관리자 모드입니다.</span><span class="sp"></span><button type="button" id="adminExit">나가기</button></div>
 <div class="shell">
-  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261226b"></script>
+  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261229a"></script>
   <header class="masthead">
     <h1 data-edit="host.title">Host</h1>
   </header>
@@ -72,12 +86,13 @@
     </section>
   </main>
   <div class="notice">
-    <span data-edit="host.notice.1">HOST 기록은 본인과 관리자만 볼 수 있습니다. 기록이 빠졌거나 틀리면 관리자에게 알려 주세요.</span>
+    <span data-edit="host.notice.1">HOST 기록은 프로필을 공개하지 않으면 본인과 관리자만 볼 수 있습니다. 기록이 빠졌거나 틀리면 관리자에게 알려 주세요.</span>
   </div>
-  <footer class="foot"></footer><script src="assets/shell.js?v=20261226b"></script>
+  <footer class="foot"></footer><script src="assets/shell.js?v=20261229a"></script>
   <dialog class="pf" id="formDlg"></dialog>
 </div>
-<script src="assets/site.js?v=20261226b"></script>
-<script src="assets/club.js?v=20261226b"></script>
+<script src="assets/site.js?v=20261229a"></script>
+<script src="assets/host.js?v=20261229a"></script>
+<script src="assets/club.js?v=20261229a"></script>
 </body>
 </html>
