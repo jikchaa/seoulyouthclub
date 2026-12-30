@@ -56,6 +56,7 @@
 | 모임 아이디어('열리면 갈게요')·장소 탭 | `index.html`(`showTab`), `assets/picks.js`(탭을 열 때만 받음), `data/places.json`(다녀온 곳), Host 탭 `ideaBlock` | `picks_`, `pickPost_`(op pickAdd·pickVote·pickDel). Board와 같은 시트, 종류 IDEA·PLACE |
 | 요즘 찾는 것 한 줄 | `assets/club.js`(`nowBlock`), `yclb-index.html`(`setNows`) | 새 저장소 없음. Board '찾습니다'(ASK) 글 중 60일 안의 최근 것 |
 | 호스트 프로필(`host?h=회원ID`, 본인이 켜야 공개)·공유용 이미지(기기에서 그림)·모임 다음 날 메일 | `assets/host.js`(Host 페이지에서만), `index.html`(`row-hp`) | `hostPost_`(op hostPage·hostSave), `hostCards_`(op home), `hostTick_`(`HOST_MAIL`로 끔). 시트 `host_profiles` |
+| 유스미식회 참여 우선권(호스트 다음 날 1장, 6개월, 신청하면 자동 사용. 자리 우선권이지 회비 면제가 아니다) | `assets/host.js`(`ticket`), `assets/admin-hub.js`(HOST 이름 연결 줄) | `tkCalc_`(규칙), `tkBuild_`(약 15분마다), `myTk_`. 시트 `host_tickets`(기존 보유분·따로 더 주는 것, 손으로 적음)·`ticket_uses`(결과, 관리 페이지가 읽음). 신청은 관리 페이지 데이터 시트를 읽기만 |
 | 참석 이름 확인(카톡 명단) | `assets/club.js`(`askBlock`), `assets/admin-hub.js`(`names`) | `attPost_`(op attMine·attNames·attAdd·attSet·attSelfAll), `attHit_`, `attAsk_`. 참석 DB `kakao_attendance` |
 | 새 소식·모임 바로가기(`/?e=모임ID`)·캘린더 구독 | `index.html`(`renderNews`, `goEvent`, `setupCalSub`) | `news_`(op home), `calendarIcs_`(`?action=ics`) |
 | 방문 통계(누구인지는 받지 않는다. 이름·토큰·검색어 전송 금지) | `assets/stats.js`, `assets/admin-hub.js`(`stat`) | `statAdd_`, `statSum_`. 시트 `site_stats` |

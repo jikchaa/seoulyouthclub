@@ -162,7 +162,8 @@ function host(A) {
     <div class="al">${r.st === "dup" ? `후보 ${(r.who || []).length}명: ${who(r)}` : "Index·가입 명단에 같은 실명·카톡 닉네임이 없습니다."} 아래에서 고르면 바로 연결됩니다(Notion은 그대로 둬도 됩니다).</div>${pick(r)}</div>`;
   const waitRow = r => `<div class="hub-q"><div><span class="st wait">미가입</span><b>${L(r)}</b><small>${r.n}회 · Index에 가입하면 자동 연결(동명이인이면 여기서 고르기)</small><button type="button" class="linkish" data-map="${L(r)}" data-val="">표시 지우기</button></div>${pick(r)}</div>`;
   const view = id => `<a class="hv" href="host?hostview=${encodeURIComponent(id)}" target="_blank" rel="noopener">HOST 화면 보기 →</a>`;
-  const okRow = r => `<div class="hub-q"><div><span class="st ok">${r.fixed ? "고정" : "연결"}</span><button type="button" class="lb" data-rec="${esc(r.id)}"><b>${L(r)}</b><small>${r.n}회 · ${who(r)}</small></button>${view(r.id)}${r.fixed ? `<button type="button" class="linkish" data-map="${L(r)}" data-val="">고정 풀기</button>` : ""}</div><div class="rec" data-recbox="${esc(r.id)}" hidden></div></div>`;
+  const tk = A.tk || { n: {}, bad: [] };
+  const okRow = r => `<div class="hub-q"><div><span class="st ok">${r.fixed ? "고정" : "연결"}</span><button type="button" class="lb" data-rec="${esc(r.id)}"><b>${L(r)}</b><small>${r.n}회 · ${who(r)}${tk.n[r.id] ? ` · 참여 우선권 ${tk.n[r.id]}장` : ""}</small></button>${view(r.id)}${r.fixed ? `<button type="button" class="linkish" data-map="${L(r)}" data-val="">고정 풀기</button>` : ""}</div><div class="rec" data-recbox="${esc(r.id)}" hidden></div></div>`;
   const own = (A.recs || {})._owner || [];
   box.innerHTML = `<h2>HOST 이름 연결</h2>
     <p class="hub-sum">자동 연결 ${ok.length}명 · 확인 필요 ${bad.length}건 · 미가입 ${wait.length}건 · 마지막 동기화 ${stamp(A.syncedAt)}</p>
@@ -171,6 +172,7 @@ function host(A) {
     <div class="hub-q hub-own"><div><span class="st ok">대표</span><b>${esc(A.owner || "")}</b><small>${own.length}회 · ${A.ownerId ? "내 명부 카드와 연결됨 · HOST 배지 표시" : "아직 내 명부 카드와 연결 전"}</small>${own.length ? view("_owner") : ""}</div>
       <div class="al">Notion의 '${esc(A.owner || "")}'는 모두 대표 한 사람입니다. ${A.ownerId ? "다른 호스트와 똑같이 HOST 배지가 붙고 Host 탭에 대시보드가 보입니다." : "아래 칸에서 대표 본인 카드를 찾아 연결하세요(또는 Index에 로그인된 기기에서 관리자 로그인)."}</div>
       ${A.ownerId ? "" : `<div class="hub-fix"><span class="hub-find"><input type="search" list="hrMembers" placeholder="Index 회원 이름으로 찾기" data-find="${esc(A.owner || "")}" aria-label="대표 카드 찾기"><button type="button" class="btn btn-sm" data-findgo="${esc(A.owner || "")}">연결</button></span></div>`}</div>
+    ${tk.err ? `<p class="hub-err">참여 우선권 계산 실패(지난 계산을 보여 줍니다): ${esc(tk.err)}</p>` : ""}${(tk.bad || []).length ? `<p class="hub-err">host_tickets 탭의 이름이 HOST와 연결되지 않았습니다: ${esc(tk.bad.join(", "))}</p>` : ""}
     ${bad.length ? `<div class="hub-list">${bad.map(badRow).join("")}</div>` : ""}
     ${wait.length ? `<div class="hub-list">${wait.map(waitRow).join("")}</div>` : ""}
     <button type="button" class="btn btn-sm" id="hrOkBtn">연결된 HOST ${ok.length}명 보기</button>

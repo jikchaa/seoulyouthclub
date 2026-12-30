@@ -395,7 +395,7 @@ function hostKpi(list) {
 const HP_SHOW = 6;
 let HP_ALL = false;
 /* H: HOST 기록. pv(관리자 미리보기)면 다른 사람 기록이라 제안 버튼·접기 없이 전부 보인다. */
-function hostBlock(H = MY.host, pv = false) {
+function hostBlock(H = MY.host, pv = false, tk = MY.tk) {
   const list = (H && H.list) || [];
   if (!list.length) return "";
   loadEvents();
@@ -403,7 +403,7 @@ function hostBlock(H = MY.host, pv = false) {
   return `<section class="my-sec" aria-label="${pv ? "HOST 기록 미리보기" : "나의 HOST 기록"}"><div class="my-h"><div><div class="sec-k">MY HOST RECORD</div><h2>${k.y}년 기준</h2></div>
       <button type="button" class="red-btn"${pv ? " disabled" : ' id="hpPropose"'}>새 모임 제안하기</button></div>
     <div class="kpi"><div><b>${k.year}회</b><span>${k.y}년 HOST한 모임</span></div><div><b>${k.up}회</b><span>예정된 모임</span></div><div><b>${k.since}회</b><span>${HOST_SINCE}년부터 HOST한 모임</span></div></div>
-    <div>${hostRows(more && !HP_ALL ? list.slice(0, HP_SHOW) : list, pv)}</div>
+    ${HX.ticket(tk)}<div>${hostRows(more && !HP_ALL ? list.slice(0, HP_SHOW) : list, pv)}</div>
     ${more ? `<button type="button" class="linkish hp-more" id="hpMore">${HP_ALL ? "접기" : `전체 ${list.length}개 보기`}</button>` : ""}
     <div class="hp-note">HOST 기록은 Notion Host Tracker 기준입니다. 프로필을 공개하지 않으면 본인과 관리자만 볼 수 있습니다.</div></section>`;
 }
@@ -412,7 +412,7 @@ let PREVIEW = null;
 function previewBlock() {
   if (!PREVIEW) return "";
   return `<div class="pv-bar" role="status"><b>관리자 미리보기</b><span>${esc(PREVIEW.name || "이 호스트")}님이 Host 탭에서 보는 HOST 기록입니다. 기록은 Notion Host Tracker를 고치면 5분 안에 바뀝니다.</span><a href="host">닫기</a></div>
-    ${hostBlock(PREVIEW.host, true) || `<div class="bd-empty">이 호스트의 HOST 기록이 없습니다.</div>`}`;
+    ${hostBlock(PREVIEW.host, true, PREVIEW.tk || null) || `<div class="bd-empty">이 호스트의 HOST 기록이 없습니다.</div>`}`;
 }
 function loadPreview() {
   const id = new URLSearchParams(location.search).get("hostview"), ak = store.get(sessionStorage, ADMIN_KEY);
@@ -712,7 +712,7 @@ function renderMy() {
 /* ================================================================== *
  * 불러오기 · 로그인
  * ================================================================== */
-const SNAP_FIELDS = MYLIKE ? ["me", "card", "badges", "coreOn", "perk", "profile", "options", "mine", "host", "hprof", "att", "ideas", "board", "perks", "openTags"] : ["me", "board", "perks", "hostIds"];
+const SNAP_FIELDS = MYLIKE ? ["me", "card", "badges", "coreOn", "perk", "profile", "options", "mine", "host", "hprof", "tk", "att", "ideas", "board", "perks", "openTags"] : ["me", "board", "perks", "hostIds"];
 const keyOf = r => JSON.stringify(SNAP_FIELDS.map(k => r[k] == null ? null : r[k]));
 let SHOWN = "";
 function renderMyLike() { if (PAGE === "host") renderHost(); else renderMy(); }

@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="assets/icon-180.png" />
 <style>@view-transition{navigation:auto}@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}</style>
 <link rel="stylesheet" href="assets/pretendard/pretendardvariable-dynamic-subset.css" />
-<link rel="stylesheet" href="assets/base.css?v=20261229a" />
+<link rel="stylesheet" href="assets/base.css?v=20261230a" />
 <style>
   /* Host 탭에만 있는 것. 기록 화면 공통 모양은 assets/club.css. */
   .hs-empty h2 { margin: .3rem 0 .5rem; font-size: 1.3rem; letter-spacing: -.02em; }
@@ -48,14 +48,25 @@
   .hf-on small { display: block; color: var(--text-2); font-size: .78rem; line-height: 1.6; margin-top: .15rem; }
   .hi-c { display: block; width: min(100%, 17rem); height: auto; margin: 0 auto 1rem; }
   .hs-guide .hs-body a { color: var(--accent); }
+/* 유스미식회 참여 우선권 */
+.tk{margin:1.4rem 0 2rem} .tk p{margin:0}
+.tkw{position:relative} .tkw .back{position:absolute;left:8px;right:8px;top:12px;bottom:-8px;background:#4a1012;border-radius:10px}
+.tkc{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 5.4rem;background:linear-gradient(160deg,#8a1d20,#4a0e10);border-radius:10px;color:#fff;box-shadow:0 0 0 1px #0a0a0a}
+.tkc .l{padding:1.15rem 1rem 1.15rem 1.1rem;min-width:0} .tkc i{display:block;font-style:normal;font-size:.68rem;font-weight:700;letter-spacing:.14em} .tkc .l b{display:block;font-size:1.18rem;font-weight:800;letter-spacing:-.03em;margin:1.4rem 0 .3rem;word-break:keep-all} .tkc .l p{font-size:.8rem;line-height:1.55;opacity:.9;word-break:keep-all}
+.tkc .r{border-left:2px dashed rgba(255,255,255,.38);display:flex;flex-direction:column;align-items:center;justify-content:center} .tkc .r b{font-size:2rem;font-weight:800;line-height:1;letter-spacing:-.04em} .tkc .r span{font-size:.76rem;margin-top:.35rem;opacity:.9}
+.tkc:before,.tkc:after{content:"";position:absolute;right:calc(5.4rem - 9px);width:16px;height:8px;background:var(--ink)} .tkc:before{top:-1px;border-radius:0 0 8px 8px} .tkc:after{bottom:-1px;border-radius:8px 8px 0 0}
+.tk .tkn{margin-top:1.15rem;font-size:.8rem;line-height:1.6;color:var(--text-2);word-break:keep-all}
+.tkd{margin-top:.7rem;border-top:1px solid var(--line);border-bottom:1px solid var(--line)} .tkd summary{list-style:none;cursor:pointer;min-height:2.75rem;display:flex;justify-content:space-between;align-items:center;padding:.8rem 0;font-weight:700;font-size:.9rem} .tkd summary::-webkit-details-marker{display:none} .tkd summary svg{width:14px;color:var(--text-2)} .tkd[open] summary svg{transform:rotate(180deg)}
+.tkd .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.8rem;align-items:center;padding:.75rem 0;border-top:1px solid var(--line);font-size:.9rem;font-weight:700} .tkd .row small{display:block;font-weight:400;font-size:.77rem;color:var(--text-2);margin-top:.15rem;font-variant-numeric:tabular-nums} .tkd .row em{font-style:normal;font-size:.78rem;font-weight:700;color:var(--text)} .tkd .off,.tkd .off em{color:var(--text-2);font-weight:500}
+.tk0 .tkc{background:none;box-shadow:none;border:1.5px dashed var(--line-strong);color:var(--text)} .tk0 .tkc:before,.tk0 .tkc:after{display:none} .tk0 .tkc i{color:var(--text-2)} .tk0 .tkc .r{border-left-color:var(--line-strong);color:var(--text-2)} .tk0 .tkc .l p{opacity:1;color:var(--text)} .tk0 .tkn{margin-top:.8rem}
 </style>
-<link rel="stylesheet" href="assets/club.css?v=20261229a" />
-<link rel="stylesheet" href="assets/site.css?v=20261229a" />
+<link rel="stylesheet" href="assets/club.css?v=20261230a" />
+<link rel="stylesheet" href="assets/site.css?v=20261230a" />
 </head>
 <body data-page="host">
 <div class="admin-bar" id="adminBar" hidden><b>관리자 모드</b><span>Index에서 켠 관리자 모드입니다.</span><span class="sp"></span><button type="button" id="adminExit">나가기</button></div>
 <div class="shell">
-  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261229a"></script>
+  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261230a"></script>
   <header class="masthead">
     <h1 data-edit="host.title">Host</h1>
   </header>
@@ -88,11 +99,11 @@
   <div class="notice">
     <span data-edit="host.notice.1">HOST 기록은 프로필을 공개하지 않으면 본인과 관리자만 볼 수 있습니다. 기록이 빠졌거나 틀리면 관리자에게 알려 주세요.</span>
   </div>
-  <footer class="foot"></footer><script src="assets/shell.js?v=20261229a"></script>
+  <footer class="foot"></footer><script src="assets/shell.js?v=20261230a"></script>
   <dialog class="pf" id="formDlg"></dialog>
 </div>
-<script src="assets/site.js?v=20261229a"></script>
-<script src="assets/host.js?v=20261229a"></script>
-<script src="assets/club.js?v=20261229a"></script>
+<script src="assets/site.js?v=20261230a"></script>
+<script src="assets/host.js?v=20261230a"></script>
+<script src="assets/club.js?v=20261230a"></script>
 </body>
 </html>

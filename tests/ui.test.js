@@ -181,6 +181,17 @@ let b;
   await w.fill('#hi-t', '아주 긴 모임 이름도 세 줄 안에서 끝나도록 자르는지 보기 위한 가상의 스페인 와인 테이스팅과 저녁 식사 모임 이름입니다'.slice(0, 60)); await wait(w, 200); fs.writeFileSync(path.join(OUT, 'host-image-long.png'), Buffer.from((await w.$eval('#hi-c', c => c.toDataURL())).split(',')[1], 'base64'));
   await w.fill('#hi-t', '가상 스페인 와인 테이스팅'); await w.fill('#hi-p', '강남'); await wait(w, 300); fs.writeFileSync(path.join(OUT, 'host-image.png'), Buffer.from((await w.$eval('#hi-c', c => c.toDataURL())).split(',')[1], 'base64')); await w.screenshot({ path: path.join(OUT, 'host-image-dlg.png') });
   await w.goto('http://site.test/host?f=m#img-2026-06-20'); await wait(w, 1300); ok(/가상 북클럽/.test(await w.$eval('#hi-t', x => x.value).catch(() => '')), 'host: 메일 링크로 이미지 바로 열기');
+  /* 유스미식회 참여 우선권: 보유·내역·빈 티켓·대표(없음) */
+  {
+    const h0 = res.host, L = [{ t: '유스미식회: 라온', i: '2099-01-24', e: '2099-07-24', s: 'soon' }, { t: '기존 <b>보유분</b>', i: '2027-01-01', e: '2027-07-01', s: 'hold', ut: '미르', ud: '2027-02-05', o: 1 }, { t: '유스미식회: 해온', i: '2027-01-04', e: '2027-07-04', s: 'ok' }, { t: '유스미식회: 다온', i: '2026-01-04', e: '2026-07-04', s: 'exp' }];
+    res.tk = { n: 2, hold: 1, list: L }; await w.goto('http://site.test/host'); await wait(w, 1200); let t = await T(w, '.tk');
+    ok(/유스미식회 참여 우선권/.test(t) && /2장/.test(t) && /자동으로 사용됩니다/.test(t) && /6개월/.test(t) && /2장 중 1장은/.test(t) && !!(await w.$('.tk .back')), '우선권: 보유 수·안내');
+    ok(!(await w.$eval('.tkd', e => e.open)) && !(await w.$('.tk .row b')), '우선권: 내역은 접힘, 이스케이프'); await w.screenshot({ path: path.join(OUT, 'ticket-full.png'), fullPage: true });
+    await w.click('.tkd summary'); t = await T(w, '.tkd'); ok(/발급 예정/.test(t) && /사용 예정/.test(t) && /2027\.07\.04까지/.test(t) && /기간 만료/.test(t) && !/2027\.01\.01/.test(t), '우선권: 내역 펼침'); await w.screenshot({ path: path.join(OUT, 'ticket-open.png'), fullPage: true });
+    ok(await w.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '우선권: 옆으로 넘치지 않음');
+    res.tk = { n: 0, hold: 0, list: [] }; await w.goto('http://site.test/host'); await wait(w, 1200); t = await T(w, '.tk'); ok(/0장/.test(t) && /지금 유스미식회를 호스팅하고 참여 우선권을 확보해보세요/.test(t) && !(await w.$('.tkd')), '우선권: 없으면 빈 티켓'); await w.screenshot({ path: path.join(OUT, 'ticket-none.png'), fullPage: true });
+    res.tk = null; await w.goto('http://site.test/host'); await wait(w, 1200); ok(!(await w.$('.tk')) && !!(await w.$('.kpi')), '우선권: 값이 없으면 그리지 않음'); delete res.tk; res.host = h0;
+  }
   sent = []; await w.goto('http://site.test/host?h=f3'); await wait(w, 1200); ok(/이도윤/.test(await T(w, '#app')) && /<b>수입<\/b>/.test(await T(w, '#app')) && !(await w.$('#app a[href^="javascript"]')) && !sent.some(x => x.op === 'my'), '호스트 프로필: 이스케이프, 위험한 링크 없음, 요청 한 번'); await w.screenshot({ path: path.join(OUT, 'host-page.png'), fullPage: true });
   await w.click('.hp-page .red-btn'); await wait(w, 2000); ok(/yclb-index$/.test(w.url()) && (await w.$$('.cards [data-mid]')).length >= 1 && !!(await w.$('[data-mid=f3]')), '프로필 → Index의 그 회원 카드');
   await w.goto('http://site.test/host?h=none'); await wait(w, 900); ok(/공개된 호스트 프로필이 없습니다/.test(await T(w, '#view-state')), '꺼진 프로필 안내');

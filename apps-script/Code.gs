@@ -504,7 +504,7 @@ function readSheet_(id, withColors) {
   var sh = SpreadsheetApp.openById(id).getSheets().filter(function (s) {
     var n = s.getName();
     return [IDX_ORGMAP_SHEET, IDX_HOSTS_SHEET, IDX_PREFS_SHEET, IDX_INSIGHT_SHEET, IDX_HOSTLOG_SHEET,
-      IDX_OPEN_SHEET, BOARD_SHEET, REPLY_SHEET, PERK_SHEET, PROPOSE_SHEET, SITE_SHEET, REQ_SHEET, WAIT_SHEET, STAT_SHEET].indexOf(n) < 0;
+      IDX_OPEN_SHEET, BOARD_SHEET, REPLY_SHEET, PERK_SHEET, PROPOSE_SHEET, SITE_SHEET, REQ_SHEET, WAIT_SHEET, STAT_SHEET, TK_SHEET, TK_OUT].indexOf(n) < 0;
   })[0];
   if (!sh) return { head: [], rows: [] };
   var last = sh.getLastRow(), width = sh.getLastColumn();
@@ -827,7 +827,7 @@ function myHost_(id) {
 function hostAdmin_() {
   var st = hostState_();
   return { src: prop_('NOTION_TOKEN') ? 'notion' : 'manual', report: st.report, recs: st.recs, owner: prop_('OWNER_HOST') || OWNER_HOST, ownerId: st.ownerId || '',
-    syncedAt: prop_('NOTION_SYNCED_AT'), err: prop_('NOTION_LAST_ERROR') };
+    syncedAt: prop_('NOTION_SYNCED_AT'), err: prop_('NOTION_LAST_ERROR'), tk: tkAdmin_() };
 }
 
 /* 화면에 내려줄 명부. 캐시해 두고, 호스트를 바꾸거나 트리거가 돌 때 새로 만든다. */
@@ -1030,7 +1030,7 @@ function indexPost_(body) {
     var outM = withClub_({ ok: true, me: { id: uidM, name: cardM.name, org: cardM.org || '' }, card: cardM,
       coreOn: SHOW_CORE, badges: { core: SHOW_CORE && badgeOf(PM.core), host: badgeOf(PM.hosts), pastHost: badgeOf(PM.pastHosts), connector: badgeOf(PM.connector), insight: badgeOf(PM.insight) },
       profile: profileOf_(pM), options: profileOptions_(PM.members || []),
-      mine: myLoc_(uidM), host: myHost_(uidM), att: myAtt_(uidM), ideas: picks_(uidM).ideas, hprof: hostProfs_()[uidM] || null }, uidM, false, T0);
+      mine: myLoc_(uidM), host: myHost_(uidM), att: myAtt_(uidM), ideas: picks_(uidM).ideas, hprof: hostProfs_()[uidM] || null, tk: myTk_(uidM) }, uidM, false, T0);
     outM.perk = (outM.perkIds || []).indexOf(uidM) >= 0;
     return json_(renew_(outM, body.token, uidM));
   }
@@ -1083,7 +1083,7 @@ function indexPost_(body) {
     var hvId = String(body.id || ''), hvName = hvId === OWNER_REC ? OWNER_HOST : '';
     if (!hvName) (indexPayload_().members || []).forEach(function (m) { if (m.id === hvId) hvName = m.name; });
     if (!hvName) hostState_().report.forEach(function (r) { if (r.id === hvId) hvName = r.label; });
-    return json_({ ok: true, name: hvName, host: myHost_(hvId) });
+    return json_({ ok: true, name: hvName, host: myHost_(hvId), tk: myTk_(hvId) });
   }
 
   /* My Page: 내 정보 수정. Index 신청서 응답 시트에 '수정본' 줄을 새로 붙인다(같은 번호는 최신 줄을 쓰는 기존 규칙).
@@ -1283,6 +1283,7 @@ function refreshIndexCache() {
       else buildAttStats_();
     } catch (err) { try { buildAttStats_(); } catch (e) { /* 참석 DB 가 없으면 건너뛴다 */ } }
     buildIndexPayload_();
+    tkTick_();
     try { bigPut_('kakao', kakaoRows_()); } catch (err) { /* 참석 DB 가 없으면 건너뛴다 */ }
     try { boardBuild_(); bigDel_('perks'); bigDel_('hostProf'); perksAll_(); } catch (err) { /* 탭이 없으면 다음에 */ }
   } finally {
@@ -2912,4 +2913,120 @@ function hostTick_() {
       btns: [['이미지 만들기', SITE_URL + '/host?f=m#img-' + day, true], ['Host 페이지 열기', SITE_URL + '/host?f=m', false]], foot: '모임 다음 날 한 번만 보내는 메일입니다.' })) n++;
   });
   return n;
+}
+
+/* ================================================================== *
+ * 유스미식회 참여 우선권 (2026-12)
+ *   발급: Host Tracker 형태가 '유스미식회'인 모임을 연 다음 날 1장. 발급일로부터 TK_MONTHS 개월.
+ *   사용: 다른 유스미식회에 신청하면 만료가 가까운 것부터 저절로 묶인다(사용 예정). 회비 납부 완료면 사용 완료,
+ *         거절·불참 (환불)·모임 취소면 되돌아가고, 불참 (노쇼)이면 소멸한다.
+ *   TK_FROM 이후 모임만 계산한다. 그 전부터 가진 것과 따로 더 주는 것은 host_tickets 탭에 적는다.
+ *   신청은 관리 페이지 데이터 시트(events·applicants·guests)를 읽기만 한다. 신청 칸 ticket: '0' = 쓰지 않음, '1' = 꼭 사용.
+ *   결과는 ticket_uses 탭에도 적어 관리 페이지가 신청자 옆에 보여 준다. 대표는 우선권을 받지 않는다.
+ * ================================================================== */
+var TK_SHEET = 'host_tickets', TK_HEADERS = ['호스트 (Notion 표기)', '발급일', '장수', '화면에 보이는 이름', '메모'];
+var TK_OUT = 'ticket_uses', TK_OUT_HEADERS = ['모임ID', '신청 키', '상태', '갱신 시각'];
+var TK_FROM = '2026-12-30', TK_MONTHS = 6, TK_EVERY = 14 * 60e3;
+var GOURMET_DB_DEFAULT = '1FcltOPdGcQ95Hb8-kxitlX6K_qASlalic6DZkPUe3mo';   // 비공개 시트라 ID만으로는 열 수 없다(ATTEND_DB_DEFAULT와 같은 방식). 바꾸려면 속성 GOURMET_SHEET_ID
+
+function tkMonths_(d, n) {
+  var m = Number(d.slice(5, 7)) - 1 + n, y = Number(d.slice(0, 4)) + Math.floor(m / 12); m = m % 12;
+  var day = Math.min(Number(d.slice(8, 10)), new Date(Date.UTC(y, m + 1, 0)).getUTCDate());
+  return y + '-' + ('0' + (m + 1)).slice(-2) + '-' + ('0' + day).slice(-2);
+}
+function tkNext_(d) { return new Date(Date.parse(d + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10); }
+function tkRead_() {
+  var ss = SpreadsheetApp.openById(prop_('GOURMET_SHEET_ID') || GOURMET_DB_DEFAULT), out = {};
+  ['events', 'applicants', 'guests'].forEach(function (n) {
+    var v = ss.getSheetByName(n).getDataRange().getDisplayValues(), h = v[0];
+    out[n] = v.slice(1).map(function (r) { var o = {}; h.forEach(function (k, i) { o[k] = r[i]; }); return o; });
+  });
+  return out;
+}
+
+/* 호스트별 우선권. { by: {id: [{t, i, e, s, ut, ud, o}]}, out: [[모임ID, 키, 상태]], bad: [연결 안 된 이름] }
+   s: soon 발급 예정 · ok 사용 가능 · hold 사용 예정 · used 사용 완료 · lost 소멸 · exp 기간 만료 */
+function tkCalc_(st, G, given, today) {
+  var by = {}, bad = [], out = [], who = {}, ev = {}, onDay = {};
+  (st.report || []).forEach(function (r) { if (r.st === 'ok' && r.id !== st.ownerId) who[nkey_(r.label)] = r.id; });
+  G.events.forEach(function (e) { if (!e.id || (e.type && e.type !== '미식회') || e.date < TK_FROM) return; ev[e.id] = e; (onDay[e.date] = onDay[e.date] || []).push(e); });
+  var add = function (id, t) { (by[id] = by[id] || []).push(t); };
+  given.forEach(function (r) {
+    var L = nkey_(r[0]), d = r[1] instanceof Date ? ymd_(r[1]) : String(r[1] || '').slice(0, 10), n = Math.min(Number(r[2]) || 0, 20);
+    if (!L || !/^\d{4}-\d\d-\d\d$/.test(d) || n < 1) return;
+    if (!who[L]) { bad.push(String(r[0])); return; }
+    for (var i = 0; i < n; i++) add(who[L], { t: String(r[3] || '') || '기존 보유분', i: d, e: tkMonths_(d, TK_MONTHS), o: 1 });
+  });
+  Object.keys(st.recs || {}).forEach(function (id) {
+    if (id === OWNER_REC || id === st.ownerId) return;
+    st.recs[id].forEach(function (r) {
+      if (r.k !== '유스미식회' || r.d < TK_FROM) return;
+      var L = onDay[r.d] || [], mine = L.filter(function (e) { return who[nkey_(e.host)] === id; }); if (!mine.length && L.length === 1) mine = L;
+      if (mine.length && mine.every(function (e) { return e.status === '취소'; })) return;
+      var i = tkNext_(r.d); add(id, { t: r.t, i: i, e: tkMonths_(i, TK_MONTHS) });
+    });
+  });
+  /* 신청·참석을 신청한 순서로 하나씩. 같은 모임에 두 번 신청해도 한 장. */
+  var uses = [];
+  G.applicants.forEach(function (a) { if (ev[a.event_id] && a.name) uses.push({ e: ev[a.event_id], key: a.key, name: a.name, phone: a.phone, at: String(a.at || ''), st: a.status || '대기 중', tk: String(a.ticket || '') }); });
+  G.guests.forEach(function (g) { if (ev[g.event_id] && g.type !== '호스트' && String(g.ticket) === '1') uses.push({ e: ev[g.event_id], key: g.mid, name: g.name, phone: g.phone, at: Number(g.at) ? ymd_(new Date(Number(g.at))) : '', st: g.status, tk: '1' }); });
+  uses.sort(function (a, b) { return a.at < b.at ? -1 : a.at > b.at ? 1 : a.e.date < b.e.date ? -1 : a.e.date > b.e.date ? 1 : 0; });
+  var seen = {};
+  uses.forEach(function (u) {
+    var d = phoneDigits_(u.phone), id = d ? personId_(d) : '', force = u.tk === '1';
+    if (!by[id] && (force || !d)) id = who[nkey_(u.name)] || '';   // 번호로 못 찾으면, 번호가 없거나 관리자가 켠 경우에만 이름으로
+    if (who[nkey_(u.e.host)] && who[nkey_(u.e.host)] === id) return;
+    var dead = u.e.status === '취소' || u.st === '거절' || u.st === '불참 (환불)' || u.st === '불참', paid = u.st === '회비 납부 완료' || u.st === '면제', lost = u.st === '불참 (노쇼)';
+    if (dead || (!paid && !lost && u.e.date < today)) return;
+    if (id && seen[id + '|' + u.e.id]) return;
+    var day = u.at.slice(0, 10) || today;
+    var can = (by[id] || []).filter(function (t) { return !t.s && t.e >= day && (t.o || t.i <= (force ? u.e.date : day)); })
+      .filter(function (t) { return t.o || t.i <= today; }).sort(function (a, b) { return a.e < b.e ? -1 : a.e > b.e ? 1 : 0; });
+    if (u.tk === '0') { if (can.length) out.push([u.e.id, u.key, '사용 안 함']); return; }
+    if (!can.length) { if (force) out.push([u.e.id, u.key, '보유 없음']); return; }
+    seen[id + '|' + u.e.id] = 1;
+    can[0].s = paid ? 'used' : lost ? 'lost' : 'hold'; can[0].ut = u.e.name; can[0].ud = u.e.date;
+    out.push([u.e.id, u.key, paid ? '사용 완료' : lost ? '소멸' : '사용 예정']);
+  });
+  var rank = { soon: 0, hold: 1, ok: 1, used: 2, lost: 2, exp: 2 };
+  Object.keys(by).forEach(function (id) {
+    by[id].forEach(function (t) { if (!t.s) t.s = !t.o && t.i > today ? 'soon' : t.e < today ? 'exp' : 'ok'; });
+    by[id].sort(function (a, b) { return rank[a.s] - rank[b.s] || (rank[a.s] === 2 ? (a.i < b.i ? 1 : a.i > b.i ? -1 : 0) : (a.e < b.e ? -1 : a.e > b.e ? 1 : 0)); });
+  });
+  return { by: by, out: out, bad: bad };
+}
+
+function tkBuild_() {
+  var R = tkCalc_(hostState_(), tkRead_(), rowsOf_(TK_SHEET, TK_HEADERS).rows, ymd_(new Date()));
+  var o = { at: Date.now(), by: R.by, bad: R.bad };
+  bigPut_('tk', o);
+  /* 관리 페이지가 읽는 탭. 바뀐 것이 있을 때만 다시 쓴다. */
+  var sh = tab_(TK_OUT, TK_OUT_HEADERS), last = sh.getLastRow(), join = function (L) { return L.map(function (r) { return r.slice(0, 3).join('\t'); }).join('\n'); };
+  var old = last >= 2 ? join(sh.getRange(2, 1, last - 1, 3).getDisplayValues().filter(function (r) { return r[0]; })) : '', now = new Date();
+  if (old !== join(R.out)) {
+    var rows = R.out.map(function (r) { return r.concat([now]); });
+    while (rows.length < last - 1) rows.push(['', '', '', '']);
+    sh.getRange(2, 1, rows.length, 4).setValues(rows);
+  }
+  return o;
+}
+/* 5분 트리거에서 부르지만 시트 읽기를 줄이려고 약 15분에 한 번만 다시 계산한다. */
+function tkTick_() {
+  var hit = bigGet_('tk'); if (hit && Date.now() - hit.at < TK_EVERY) return;
+  try { tkBuild_(); if (prop_('TICKET_ERR')) PropertiesService.getScriptProperties().setProperty('TICKET_ERR', ''); }
+  catch (err) { PropertiesService.getScriptProperties().setProperty('TICKET_ERR', String(err && err.message || err).slice(0, 200)); }   // 지난 계산을 그대로 보인다
+}
+function tkAll_() { var hit = bigGet_('tk'); if (hit) return hit; try { return tkBuild_(); } catch (err) { return null; } }
+/* 한 사람의 우선권. HOST 기록이 없거나 대표이거나 계산하지 못했으면 null(화면에 넣지 않는다). */
+function myTk_(id) {
+  if (!hostRecs_(id).length || id === OWNER_REC || id === hostState_().ownerId) return null;
+  var A = tkAll_(); if (!A) return null;
+  var L = A.by[id] || [], n = function (s) { return L.filter(function (t) { return t.s === s; }).length; };
+  return { n: n('ok') + n('hold'), hold: n('hold'), list: L };
+}
+/* 관리자 화면용 요약. */
+function tkAdmin_() {
+  var A = tkAll_(), n = {}; if (!A) return { n: n, bad: [], err: prop_('TICKET_ERR') || '우선권을 계산하지 못했습니다.' };
+  Object.keys(A.by).forEach(function (id) { var t = myTk_(id); if (t) n[id] = t.n; });
+  return { n: n, bad: A.bad || [], err: prop_('TICKET_ERR') || '' };
 }

@@ -464,12 +464,12 @@
   .verify-note { margin: 1.2rem 0 0; font-size: 0.78rem; color: var(--text-2); }
   .foot { margin-top: 3rem; padding-top: 1.4rem; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 1rem; font-size: 0.75rem; color: var(--text-3); }
 </style>
-<link rel="stylesheet" href="assets/site.css?v=20261229a" />
+<link rel="stylesheet" href="assets/site.css?v=20261230a" />
 </head>
 <body>
 
 <div class="shell">
-  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261229a"></script>
+  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261230a"></script>
 
   <header class="masthead">
     <div class="masthead-top">
@@ -505,14 +505,14 @@
     </div>
   </main>
 
-  <footer class="foot"></footer><script src="assets/shell.js?v=20261229a"></script>
+  <footer class="foot"></footer><script src="assets/shell.js?v=20261230a"></script>
 </div>
 
 
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/site.js?v=20261229a"></script>
+<script src="assets/site.js?v=20261230a"></script>
 <script>
 (function () {
   "use strict";
@@ -1497,7 +1497,7 @@
     if (t === "events") return;
     if (PK) return PK.draw();
     if (showTab.on) return; showTab.on = 1;
-    var s = document.createElement("script"); s.src = "assets/picks.js?v=20261229a";
+    var s = document.createElement("script"); s.src = "assets/picks.js?v=20261230a";
     s.onload = function () { PK = window.YCLB_PICKS({ api: api, state: state, loggedIn: loggedIn, loginBox: loginBox, toast: toast }); PK.draw(); };
     s.onerror = function () { showTab.on = 0; toast("화면을 불러오지 못했습니다. 다시 눌러 주세요."); };
     document.body.appendChild(s);

@@ -86,6 +86,18 @@ window.YCLB_HOST = C => {
       }, "image/png"); });
     });
   }
+  /* ---------- 유스미식회 참여 우선권 ---------- 계산은 서버(tkCalc_). T 가 없으면(대표·계산 전) 그리지 않는다. */
+  const TK = { soon: "발급 예정", ok: "사용 가능", hold: "사용 예정", used: "사용 완료", lost: "소멸", exp: "기간 만료" };
+  function ticket(T) {
+    if (!T) return "";
+    const L = T.list || [], due = t => (t.o ? "" : dot(t.i) + " 발급 · ") + dot(t.e) + "까지";
+    const sub = t => t.s === "soon" ? dot(t.i) + " 발급" : t.ut ? `${dot(t.ud)} ${t.ut}에 사용` : due(t);
+    const row = t => `<div class="row${t.s === "ok" || t.s === "hold" ? "" : " off"}"><div>${esc(t.t)}<small>${esc(t.s === "lost" ? `${dot(t.ud)} ${t.ut} · 7일 안 취소 또는 불참` : sub(t))}</small></div><em>${TK[t.s] || ""}</em></div>`;
+    return `<div class="tk${T.n ? "" : " tk0"}" aria-label="유스미식회 참여 우선권"><div class="tkw">${T.n > 1 ? '<div class="back"></div>' : ""}<div class="tkc"><div class="l"><i>SEOUL YOUTH CLUB</i><b>유스미식회 참여 우선권</b>
+        <p>${T.n ? "다른 유스미식회에 참여할 때 자동으로 사용됩니다" : "지금 유스미식회를 호스팅하고 참여 우선권을 확보해보세요"}</p></div><div class="r"><b>${T.n}장</b><span>보유</span></div></div></div>
+      <p class="tkn">${T.hold ? `${T.n}장 중 ${T.hold}장은 신청한 모임에 사용 예정입니다. ` : ""}유스미식회를 호스팅한 다음 날 발급되며, 발급일로부터 6개월 동안 유효합니다.</p>
+      ${L.length ? `<details class="tkd"><summary>내역 보기<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 4.5l5 5 5-5"/></svg></summary>${L.map(row).join("")}</details>` : ""}</div>`;
+  }
   /* 화면을 그린 뒤: 버튼 연결, 메일·다른 화면에서 온 주소(#img-날짜 · #profile) 처리 */
   function wire() {
     const L = (C.my().host && C.my().host.list) || [], b = $("hpEdit"); if (b) b.addEventListener("click", edit);
@@ -93,5 +105,5 @@ window.YCLB_HOST = C => {
     const h = location.hash, r = /^#img-/.test(h) && L.find(x => x.d === h.slice(5));
     if (r || (h === "#profile" && b)) { history.replaceState(null, "", location.pathname + location.search); if (r) image(r); else edit(); }
   }
-  return { viewing, page, mine, wire };
+  return { viewing, page, mine, ticket, wire };
 };
