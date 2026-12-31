@@ -56,7 +56,9 @@ a:hover { color: var(--text); }
 .gate-form .msg:empty { display: none; }
 .gate-form .apply-note { margin-top: .3rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: .78rem; color: var(--text-3); }
 .gate-form .msg.err { color: var(--rust); }
-@media (max-width: 47.99rem) { .gate { grid-template-columns: 1fr; gap: 1.6rem; } }
+/* 휴대폰: 안내문보다 입력칸을 먼저. 로그인 버튼이 첫 화면에서 아래 고정 띠에 가리지 않게 */
+@media (max-width: 47.99rem) { .gate { grid-template-columns: 1fr; gap: 1.6rem; padding-top: 0; }
+  .gate-form { order: -1; border-top: 0; padding-top: 0; gap: .75rem; } .gate-copy { border-top: 1px solid var(--line); padding-top: 1.2rem; } }
 .notice { margin-top: 4rem; font-size: .76rem; line-height: 1.65; color: var(--text-3); display: flex; flex-direction: column; gap: .35rem; }
 @media (max-width: 47.99rem) { .notice { margin-top: 3rem; } }
 .foot { margin-top: 1.6rem; padding-top: 1.2rem; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 1rem; font-size: 0.75rem; color: var(--text-3); }

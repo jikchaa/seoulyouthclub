@@ -78,6 +78,15 @@ let b;
     if (pg !== 'admin') ok(!(await p.$('.foot-r a[href="admin"]')), (pg || 'index') + ': 회원 화면에 관리자 링크 없음');
   }
 
+  // 1-1) 로그인 화면: 작은 휴대폰(주소창 제외)에서도 입력칸과 로그인 버튼이 첫 화면에, 아래 고정 띠에 가리지 않는다
+  for (const h of [664, 640]) { const g = await b.newContext({ viewport: { width: h === 640 ? 360 : 390, height: h } }), q = await g.newPage(); q.on('pageerror', e => errs.push(q.url() + ' ' + e.message)); await q.route('**/*', route);
+    for (const pg of ['yclb-index', 'board', 'perks', 'host', 'my']) {
+      await q.goto('http://site.test/' + pg); await q.waitForSelector('#gateBtn', { state: 'visible' }); await wait(q, 300);
+      const m = await q.evaluate(() => ({ b: document.getElementById('gateBtn').getBoundingClientRect().bottom, d: document.querySelector('.dock').getBoundingClientRect().top, t: document.getElementById('gateBtn').textContent, a: ['g-name', 'g-email', 'g-tail'].map(i => document.getElementById(i).autocomplete).join(), w: document.documentElement.scrollWidth <= innerWidth }));
+      ok(m.b < m.d && m.w, pg + ' 로그인 버튼이 첫 화면에: ' + Math.round(m.b) + ' < ' + Math.round(m.d)); ok(m.t === '로그인' && m.a === 'name,email,off', pg + ' 버튼 이름·자동 완성');
+      if (h === 664) await q.screenshot({ path: path.join(OUT, 'gate-' + pg + '.png') });
+    } await g.close(); }
+
   // 2) 요청하기 대화상자
   await p.close(); p = await c.newPage(); p.on('pageerror', e => errs.push(p.url() + ' ' + e.message)); p.on('dialog', d => d.dismiss()); await p.route('**/*', route);
   await p.goto('http://site.test/yclb-index'); await wait(p, 2000);
