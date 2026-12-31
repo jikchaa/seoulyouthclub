@@ -62,6 +62,7 @@
 | 방문 통계(누구인지는 받지 않는다. 이름·토큰·검색어 전송 금지) | `assets/stats.js`, `assets/admin-hub.js`(`stat`) | `statAdd_`, `statSum_`. 시트 `site_stats` |
 | 레터 시안(조건이 되면 관리자에게만 메일. 회원 발송 기능은 아직 없음) | `assets/admin-hub.js`(`letter`) | `letterCheck_`, `letterDraft_`, `letterTick_`, 기준 `LETTER` |
 | 회원 간 요청하기 | `yclb-index.html`(`reqForm`), `respond.html` | 요청 블록: `reqSend_`, `reqPublic_`, `reqMail*_`, `reqAdmin_`(관리자 기록 메일) |
+| 신년 인사(로그인 없이 쓰기, 관리자가 승인한 글만 게시. 추천·순위는 두지 않는다. 철이 지나면 끈다) | `newyear.html`, `assets/newyear.js`, 승인 화면은 `admin.html`(`nyBox`)·`respond.html`(`?y=`) | `wishPost_`(op wishList·wishAdd·wishRev·wishSet), `wishTick_`(1시간에 한 번까지 알림 메일). 시트 `newyear_wishes` |
 | 페이지 켜기·끄기·문구 | `assets/site.js` | `siteGet_`, `siteSave_` |
 | 관리자 페이지 | `admin.html`, `assets/admin-hub.js` | `adminOk_`(INDEX_ADMIN_KEY) |
 | 메일 발송·양식 | — | 양식 `card_`(시안 1, 모든 안내 메일), 샘플 `mailSample`·`reqMailSample`, `mail_` → 클럽 계정 발송기 `apps-script/mail-relay/Code.gs` (DEPLOY.md D) |

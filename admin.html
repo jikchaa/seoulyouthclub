@@ -333,7 +333,7 @@
   .hub-find { display: inline-flex; gap: .3rem; flex: 1 1 16rem; }
   .hub-find input { flex: 1; min-width: 0; font: inherit; font-size: .8rem; padding: .3rem .5rem; background: transparent; color: inherit; border: 1px solid var(--line, #333); border-radius: 2px; }
 </style>
-<link rel="stylesheet" href="assets/site.css?v=20261231a" />
+<link rel="stylesheet" href="assets/site.css?v=20261231b" />
 </head>
 <body>
 
@@ -367,6 +367,7 @@
   </nav>
 
   <div id="hubEvents">
+    <details class="hub-sec" id="nySec" open><summary><b>신년 인사 승인</b></summary><div id="nyBox" style="margin-top:.6rem">불러오는 중…</div></details>
   <div class="toolbar">
     <button type="button" class="btn btn-primary" id="btnSave" disabled>게시</button>
     <span class="mode">
@@ -1648,6 +1649,7 @@
   else document.getElementById("gateInput").focus();
 })();
 </script>
-<script src="assets/admin-hub.js?v=20261231a"></script>
+<script src="assets/newyear.js?v=20261231b"></script>
+<script src="assets/admin-hub.js?v=20261231b"></script>
 </body>
 </html>

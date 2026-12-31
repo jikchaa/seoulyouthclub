@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<!-- 신년 인사. 로그인 없이 읽고 쓴다. 글은 이 파일에 없다(assets/newyear.js 가 서버에서 받아 온다). 철이 지나면 관리자 페이지에서 끈다. -->
+<meta name="robots" content="noindex, nofollow" />
+<meta name="color-scheme" content="dark" />
+<title>2027 신년 인사 · SEOUL YOUTH CLUB</title>
+<meta property="og:type" content="website" />
+<meta property="og:title" content="2027 신년 인사 · SEOUL YOUTH CLUB" />
+<meta property="og:description" content="새해 인사와 다짐을 남겨 주세요. 로그인 없이 누구나 쓸 수 있습니다." />
+<meta property="og:image" content="https://members.seoulyouthclub.com/assets/og-newyear.png" />
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="assets/icon.png" />
+<link rel="apple-touch-icon" href="assets/icon-180.png" />
+<style>@view-transition{navigation:auto}@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}</style>
+<link rel="stylesheet" href="assets/pretendard/pretendardvariable-dynamic-subset.css" />
+<link rel="stylesheet" href="assets/base.css?v=20261231b" />
+<style>
+  /* 신년 인사 페이지에만 있는 것. */
+  .ny-lead { margin: 0 0 1.4rem; font-size: 1rem; line-height: 1.7; color: var(--text-2); }
+  .ny { display: grid; gap: 2.6rem; }
+  .ny h2 { margin: 0; font-size: 1.15rem; letter-spacing: -.02em; }
+  .ny-form { display: grid; gap: .8rem; }
+  .ny-form label { display: block; font-size: .74rem; font-weight: 700; letter-spacing: .04em; color: var(--text-2); margin-bottom: .3rem; }
+  .ny-form label i { font-style: normal; font-weight: 400; color: var(--text-3); }
+  .ny-form .two { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+  .ny-form textarea { display: block; min-height: 7rem; resize: vertical; line-height: 1.6; }
+  .ny-form .btn { width: 100%; padding: .8rem 1rem; font-size: .9rem; }
+  .ny-form .btn:disabled { opacity: .6; cursor: default; }
+  .ny-form .web { position: absolute; left: -9999px; }
+  .ny-cnt { text-align: right; font-size: .72rem; color: var(--text-3); margin-top: .3rem; }
+  .ny-msg { font-size: .84rem; color: var(--rust); } .ny-msg:empty { display: none; }
+  .ny-fine { margin: 0; font-size: .74rem; line-height: 1.6; color: var(--text-3); }
+  .ny-done { border: 1px solid var(--line-strong); padding: 1.2rem 1.15rem; }
+  .ny-done p { margin: .4rem 0 1rem; font-size: .88rem; color: var(--text-2); }
+  .ny-done .go { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; font-size: .86rem; font-weight: 700; }
+  .ny-top { padding-bottom: .8rem; border-bottom: 1px solid var(--line-strong); }
+  .ny-item { padding: 1.25rem 0 1.1rem; border-bottom: 1px solid var(--line); }
+  .ny-item blockquote { margin: 0 0 .95rem; font-size: 1.02rem; line-height: 1.7; white-space: pre-wrap; }
+  .ny-by b { font-size: .9rem; } .ny-by span { font-size: .8rem; color: var(--text-2); margin-left: .45rem; } .ny-by time { display: block; font-size: .72rem; color: var(--text-3); margin-top: .1rem; }
+  .ny-me { margin: 0; font-size: .84rem; color: var(--text-2); } .ny-me b { color: var(--text); }
+  .ny-more { width: 100%; margin-top: 1rem; background: none; border: 1px solid var(--line-strong); color: var(--text); }
+  .ny-join { margin-top: 3rem; padding-top: 1.6rem; border-top: 2px solid var(--text); }
+  .ny-join h2 { margin: 0 0 .4rem; font-size: 1.3rem; line-height: 1.4; letter-spacing: -.02em; }
+  .ny-join > p { margin: 0 0 1.2rem; font-size: .9rem; color: var(--text-2); }
+  .ny-two { display: grid; gap: .8rem; }
+  .ny-two a { display: block; padding: 1rem 1.1rem; border: 1px solid var(--line-strong); text-decoration: none; color: var(--text); }
+  .ny-two a:hover { border-color: var(--text-2); }
+  .ny-two b { display: block; font-size: .98rem; } .ny-two span { display: block; margin-top: .25rem; font-size: .8rem; color: var(--text-2); }
+  .ny-two a.main { background: var(--accent-solid); border-color: var(--accent-solid); } .ny-two a.main span { color: #fff; }
+  @media (min-width: 48rem) {
+    .ny { grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); gap: 3.5rem; align-items: start; }
+    .ny-write { position: sticky; top: 1.5rem; } .ny-two { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+<link rel="stylesheet" href="assets/site.css?v=20261231b" />
+</head>
+<body data-page="newyear">
+<div class="shell">
+  <nav class="topbar" aria-label="메인 메뉴"></nav><script src="assets/shell.js?v=20261231b"></script>
+  <header class="masthead"><h1 data-edit="newyear.title">신년 인사</h1></header>
+  <main>
+    <p class="ny-lead" data-edit="newyear.lead">2027년을 맞이하며 나누고 싶은 인사와 다짐, 응원을 남겨 주세요. 로그인 없이 누구나 쓸 수 있습니다.</p>
+    <div class="ny">
+      <section class="ny-write" id="nyWrite">
+        <form class="ny-form" id="nyForm" novalidate>
+          <p class="ny-me" id="nyMe">Index 회원이라면 <a href="yclb-index?back=newyear">로그인하고 남기기</a></p>
+          <div id="nyName"><label for="ny-n">이름</label><input class="search" id="ny-n" maxlength="20" autocomplete="name" placeholder="홍길동"></div>
+          <div class="two">
+            <div><label for="ny-o">소속 <i>(선택)</i></label><input class="search" id="ny-o" maxlength="40" autocomplete="organization" placeholder="회사·학교·단체"></div>
+            <div><label for="ny-j">하는 일 <i>(선택)</i></label><input class="search" id="ny-j" maxlength="40" autocomplete="organization-title" placeholder="예) 마케터"></div>
+          </div>
+          <div><label for="ny-t">메시지</label><textarea class="search" id="ny-t" maxlength="300" placeholder="새해 인사나 올해의 다짐을 적어 주세요"></textarea><div class="ny-cnt" id="nyCnt">0 / 300</div></div>
+          <div class="web" aria-hidden="true"><label for="ny-w">비워 두세요</label><input id="ny-w" tabindex="-1" autocomplete="off"></div>
+          <button class="btn" type="submit" id="nySend">인사 남기기</button>
+          <div class="ny-msg" id="nyMsg" role="status"></div>
+          <p class="ny-fine" data-edit="newyear.fine">이름·소속·하는 일·메시지는 누구나 볼 수 있는 이 페이지에 공개되는 내용입니다. 수정이나 삭제는 seoulyouthclub@gmail.com으로 알려 주세요.</p>
+        </form>
+      </section>
+      <section aria-labelledby="nyH">
+        <div class="ny-top"><h2 id="nyH" data-edit="newyear.list">함께 나눈 인사</h2></div>
+        <div id="nyList"><p class="state">인사를 불러오는 중…</p></div>
+      </section>
+    </div>
+    <section class="ny-join">
+      <h2 data-edit="newyear.join.h">아직 유스클럽 사이트에 참여하지 않으셨나요?</h2>
+      <p data-edit="newyear.join.p">아래 링크로 신청해 주세요.</p>
+      <div class="ny-two">
+        <a class="main" href="https://forms.gle/X382yeoP3pL44kKF9" target="_blank" rel="noopener noreferrer"><b>Index 참여 신청 →</b><span>유스클럽 회원이라면. 회원 명부와 Board·Perks를 이용할 수 있습니다.</span></a>
+        <a href="https://docs.google.com/forms/d/e/1FAIpQLScQRZqVIFoFe7v7lJf1mkBA9GVmwUUlD245I3bt8csFH4weWg/viewform" target="_blank" rel="noopener noreferrer"><b>클럽 가입 신청 →</b><span>유스클럽이 처음이라면. 먼저 클럽 가입부터 신청해 주세요.</span></a>
+      </div>
+    </section>
+  </main>
+  <footer class="foot"></footer><script src="assets/shell.js?v=20261231b"></script>
+</div>
+<script src="assets/site.js?v=20261231b"></script>
+<script src="assets/newyear.js?v=20261231b"></script>
+</body>
+</html>
