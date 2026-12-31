@@ -1,7 +1,7 @@
 /* Index 신청 확인: 가입이 확인된 사람만 명부를 연다. 가상 회원만 쓴다. */
 const { ok, done } = require('./lib'), { make } = require('./server');
 const T = make([]), c = T.ctx, YES = '동의합니다';
-const IH = ['Timestamp', '이름 (실명)', '이메일', '휴대폰 번호', '소속 기업', '직책', '정보 공개 동의', '개인정보 수집'];
+const IH = ['Timestamp', '이름 (실명)', '이메일', '휴대폰 번호', '소속 기업', '직책', '정보 공개 동의', '개인정보 수집', '소스', 'Index 공개 범위'];
 const JH = ['Timestamp', '상태', '성함', '휴대폰 번호'];
 const row = (ts, n, e, p, y) => [new c.Date(ts), n, e, p, '가상회사', '팀장', y === undefined ? YES : y, YES];
 const OLD = '2026-10-11T03:00:00Z', NEW = '2027-01-05T03:00:00Z', NEW2 = '2027-01-06T03:00:00Z';
@@ -31,6 +31,9 @@ I.push(row(NEW2, '김기존', 'evil@x.com', '01011110001')); tick();
 ok(bag.indexPeople.find(p => p.name === '김기존')._email === 'old@x.com' && /이메일이 다릅니다/.test(bag.indexHeld.find(h => h._email === 'evil@x.com').why), '회원 번호에 다른 이메일: 원래 정보 유지'); ok(login('김기존', '0001', 'old@x.com').token && !login('김기존', '0001', 'evil@x.com').ok, '원래 이메일로만 로그인');
 I.push(row(NEW2, '이기존', 'lee@x.com', '01011110002')); I[I.length - 1][4] = '새회사'; tick(); ok(bag.indexPeople.find(p => p.name === '이기존').org === '새회사', '본인 수정본은 바로 반영');
 I.push(row(NEW2, '무동의', 'no@x.com', '01055550001', '')); tick(); ok(!/무동의/.test(names() + held()), '동의하지 않은 줄은 그대로 제외');
+const copy = (n, p, src, scope, st) => { I.push([new c.Date(NEW), n, n + '@x.com', p, '', '', '', '', src, scope]); J.push(['', st, n, p]); };
+copy('옮김공개', '01077770001', '가입 신청서', '전체 공개: 이름, 소속', '가입완료'); copy('옮김일부', '01077770002', '가입 신청서', '성·소속만 표시: 열람 권한 없음', '가입완료'); copy('소스없음', '01077770003', '', '전체 공개: 이름', '가입완료'); copy('옮김대기', '01077770004', '가입 신청서', '전체 공개: 이름', '신원확인중'); tick();
+ok(/옮김공개/.test(names()) && login('옮김공개', '0001', '옮김공개@x.com').token, '가입 신청서에서 전체 공개를 고르면 열림'); ok(!/옮김일부|소스없음/.test(names() + held()), '전체 공개가 아니면 그대로 제외'); ok(!/옮김대기/.test(names()) && /옮김대기:대기/.test(held()), '가입완료 전이면 확인을 기다림');
 // 승인 · 거절
 const k = n => bag.indexHeld.find(h => h.name === n).k; ok(c.indexPost_({ op: 'gateSet', adminKey: 'bad', k: k('외부인'), on: true }).adminFail && c.indexPost_({ op: 'gateSet', k: k('외부인'), on: true }).adminFail, '관리자만 처리');
 r = T.adm({ op: 'gateSet', k: k('오같음'), on: true }); ok(r.ok && /오같음/.test(names()) && T.built === 1 && login('오같음', '0001', 'oh@x.com').token, '승인하면 바로 로그인'); ok(!JSON.stringify(r).match(/out@x\.com|0104444/) && /\*\*\*@/.test(r.gate[0].em), '화면에는 이메일을 가려서');

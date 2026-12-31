@@ -549,13 +549,16 @@ function indexScan_() {
     org: colOf_(h, ['소속기업', '소속']), dept: colOf_(h, ['부서또는', '부서']), title: colOf_(h, ['직책']),
     ind: colOf_(h, ['산업/업종', '산업']), job: colOf_(h, ['직무분야', '직무']), work: colOf_(h, ['근무지']), home: colOf_(h, ['거주지']),
     li: colOf_(h, ['linkedin']), ig: colOf_(h, ['인스타그램']), want: colOf_(h, ['네트워킹하고']),
-    give: colOf_(h, ['도움이나가치', '도움']), c1: colOf_(h, ['정보공개동의']), c2: colOf_(h, ['개인정보수집'])
+    give: colOf_(h, ['도움이나가치', '도움']), c1: colOf_(h, ['정보공개동의']), c2: colOf_(h, ['개인정보수집']),
+    src: colOf_(h, ['소스']), scope: colOf_(h, ['공개범위'])
   };
   var g = function (r, k) { return C[k] >= 0 ? r[C[k]] : ''; };
   var list = [];
   data.rows.forEach(function (r) {
     var name = clean_(g(r, 'name'));
-    if (!name || !consented_(g(r, 'c1')) || !consented_(g(r, 'c2'))) return;
+    /* 가입 신청서에서 옮겨 온 줄은 동의 칸이 비어 있다. 거기서 '전체 공개'를 고른 것을 명부 공개 동의로 본다(2026-12 관리자 결정). */
+    var joined = String(g(r, 'src')).trim() === '가입 신청서' && String(g(r, 'scope')).trim().indexOf('전체 공개') === 0;
+    if (!name || !(joined || (consented_(g(r, 'c1')) && consented_(g(r, 'c2'))))) return;
     var phone = phoneDigits_(g(r, 'phone'));
     var email = String(g(r, 'email') || '').trim().toLowerCase();
     list.push({
