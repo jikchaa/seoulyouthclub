@@ -504,7 +504,7 @@ function readSheet_(id, withColors) {
   var sh = SpreadsheetApp.openById(id).getSheets().filter(function (s) {
     var n = s.getName();
     return [IDX_ORGMAP_SHEET, IDX_HOSTS_SHEET, IDX_PREFS_SHEET, IDX_INSIGHT_SHEET, IDX_HOSTLOG_SHEET,
-      IDX_OPEN_SHEET, BOARD_SHEET, REPLY_SHEET, PERK_SHEET, PROPOSE_SHEET, SITE_SHEET, REQ_SHEET, WAIT_SHEET, STAT_SHEET, TK_SHEET, TK_OUT].indexOf(n) < 0;
+      IDX_OPEN_SHEET, BOARD_SHEET, REPLY_SHEET, PERK_SHEET, PROPOSE_SHEET, SITE_SHEET, REQ_SHEET, WAIT_SHEET, STAT_SHEET, TK_SHEET, TK_OUT, GATE_SHEET].indexOf(n) < 0;
   })[0];
   if (!sh) return { head: [], rows: [] };
   var last = sh.getLastRow(), width = sh.getLastColumn();
@@ -538,10 +538,11 @@ function indexPeople_() {
   return people;
 }
 
-/* Index 신청서 응답 → 동의한 사람만, 같은 번호는 최신 응답으로. */
-function indexPeopleFromSheet_() {
+/* Index 신청서 응답 → 동의한 사람만, 같은 번호는 최신 응답으로. 확인 전 신청은 뺀다(gateScan_). */
+function indexPeopleFromSheet_() { return indexScan_().people; }
+function indexScan_() {
   var data = readSheet_(prop_('INDEX_SHEET_ID'));
-  if (!data) return [];
+  if (!data) return { people: [], held: [], auto: [] };
   var h = data.head, C = {
     ts: colOf_(h, ['timestamp', '타임스탬프']), name: colOf_(h, ['이름(실명)', '이름']),
     nick: colOf_(h, ['카카오톡닉네임']), email: colOf_(h, ['이메일']), phone: colOf_(h, ['휴대폰']),
@@ -551,16 +552,13 @@ function indexPeopleFromSheet_() {
     give: colOf_(h, ['도움이나가치', '도움']), c1: colOf_(h, ['정보공개동의']), c2: colOf_(h, ['개인정보수집'])
   };
   var g = function (r, k) { return C[k] >= 0 ? r[C[k]] : ''; };
-  var byKey = {};
+  var list = [];
   data.rows.forEach(function (r) {
     var name = clean_(g(r, 'name'));
     if (!name || !consented_(g(r, 'c1')) || !consented_(g(r, 'c2'))) return;
     var phone = phoneDigits_(g(r, 'phone'));
     var email = String(g(r, 'email') || '').trim().toLowerCase();
-    var key = phone || ('e:' + email);
-    var prev = byKey[key];
-    if (prev && new Date(prev._ts) > new Date(g(r, 'ts'))) return;
-    byKey[key] = {
+    list.push({
       _ts: g(r, 'ts'), at: day_(g(r, 'ts')), _phone: phone, _email: email,   // at: 등록·수정한 날(새 소식·NEW 표시)
       id: personId_(phone, 'e:' + email),
       name: name, nick: nick_(g(r, 'nick'), name), org: clean_(g(r, 'org')),
@@ -568,10 +566,104 @@ function indexPeopleFromSheet_() {
       ind: clean_(g(r, 'ind')) || '기타', job: clean_(g(r, 'job')) || '기타', work: clean_(g(r, 'work')),
       _home: clean_(g(r, 'home')),   // 밑줄로 시작하는 값은 그대로는 화면에 나가지 않는다
       li: linkedin_(g(r, 'li')), ig: igId_(g(r, 'ig')), want: multi_(g(r, 'want')), give: clean_(g(r, 'give'))
-    };
+    });
   });
-  return Object.keys(byKey).map(function (k) { return byKey[k]; });
+  return gateScan_(list);
 }
+
+/* ------------------------------------------------------------------ *
+ * Index 신청 확인: 가입이 확인된 사람만 명부를 연다(2026-12-31부터의 신청).
+ *   바로 통과: GATE_FROM 전에 낸 신청 / 이미 통과한 사람의 수정본(번호와 이메일이 같음) /
+ *             가입 신청서의 상태가 '가입완료'이고 이름·번호가 같은 사람.
+ *   나머지는 관리자 페이지 '회원 기록'에서 승인할 때까지 명부에 없는 것과 같다.
+ *   이미 있는 회원의 번호에 다른 이메일을 적은 신청도 기다린다. 그동안 원래 정보는 그대로 쓴다.
+ *   처리 기록은 index_gate 탭(신청 키 = 번호와 이메일의 HMAC). 마지막 줄이 지금 상태다.
+ * ------------------------------------------------------------------ */
+var GATE_FROM = '2026-12-31T20:30:00+09:00';
+var GATE_SHEET = 'index_gate', GATE_HEADERS = ['시각', '신청 키', '이름', '처리'];
+
+function gateLog_() {
+  var sh = tab_(GATE_SHEET, GATE_HEADERS), last = sh.getLastRow(), map = {};
+  if (last >= 2) sh.getRange(2, 1, last - 1, 4).getValues().forEach(function (r) { if (r[1]) map[String(r[1])] = String(r[3]); });
+  return map;
+}
+/* 가입 신청서: 번호 → 이름들과 마지막 상태, 이름 → 같은 이름의 신청(관리자가 판단할 때 보는 힌트). */
+function gateJoin_() {
+  var data = readSheet_(prop_('MEMBERS_SHEET_ID')), out = { phone: {}, name: {} };
+  if (!data) return out;
+  var cSt = colOf_(data.head, ['상태']), cName = colOf_(data.head, ['성함', '이름']), cPhone = colOf_(data.head, ['휴대폰']);
+  if (cSt < 0 || cName < 0 || cPhone < 0) return out;
+  data.rows.forEach(function (r) {
+    var n = normName_(r[cName]), d = phoneDigits_(r[cPhone]), st = String(r[cSt] || '').trim();
+    if (!n) return;
+    if (d) { var x = out.phone[d] = out.phone[d] || { names: {}, st: '' }; x.names[n] = 1; if (st) x.st = st; }
+    out.name[n] = { st: st || (out.name[n] || {}).st || '', tail: d.slice(-4) };
+  });
+  return out;
+}
+function gateScan_(list) {
+  var from = new Date(GATE_FROM).getTime(), byKey = {}, held = {}, auto = [], log = null, join = null, bad = false;
+  var at = function (p) { return new Date(p._ts).getTime() || 0; };
+  list.map(function (p, i) { return [p, i]; }).sort(function (a, b) { return at(a[0]) - at(b[0]) || a[1] - b[1]; }).forEach(function (x) {
+    var p = x[0], k = p._phone || ('e:' + p._email), cur = byKey[k];
+    if (at(p) < from || (cur && cur._email === p._email)) { byKey[k] = p; return; }
+    var gk = hmac_('g:' + p._phone + '|' + p._email).slice(0, 16), j = null, st = '', why = '';
+    try {   // 새 신청이 있을 때만 두 탭을 읽는다. 못 읽으면 열지 않고 다음 차례에 다시 본다
+      log = log || gateLog_(); st = log[gk] || '';
+      if (st !== '승인' && st !== '자동') { join = join || gateJoin_(); j = p._phone ? join.phone[p._phone] : null; }
+    } catch (err) { bad = true; }
+    var same = !!(j && j.names[normName_(p.name)]), nm = join && join.name[normName_(p.name)];
+    if (!bad && !st.replace('대기', '') && !cur && same && j.st === '가입완료') { auto.push({ k: gk, name: p.name }); st = '자동'; }
+    if (st === '승인' || st === '자동') { byKey[k] = p; delete held[gk]; return; }
+    if (cur) why = '이미 있는 회원(' + cur.name + ')과 번호가 같고 이메일이 다릅니다';
+    else if (j) why = (same ? '가입 신청 상태: ' + (j.st || '비어 있음') : '번호는 같고 이름이 다른 가입 신청이 있습니다') + (same ? '' : ' (상태: ' + (j.st || '비어 있음') + ')');
+    else if (nm) why = '번호가 같은 가입 신청이 없습니다. 같은 이름의 신청은 있습니다 (상태: ' + (nm.st || '비어 있음') + ', 뒷자리 ' + (nm.tail || '없음') + ')';
+    else why = '가입 신청 기록이 없습니다';
+    held[gk] = { k: gk, name: p.name, org: p.org, title: p.title || p.dept, at: p.at, tail: p._phone.slice(-4), _email: p._email, why: why, st: st === '거절' ? '거절' : '대기', seen: !!st };
+  });
+  return { people: Object.keys(byKey).map(function (k) { return byKey[k]; }), held: Object.keys(held).map(function (k) { return held[k]; }), auto: auto, bad: bad };
+}
+function gateWrite_(k, name, st) { tab_(GATE_SHEET, GATE_HEADERS).appendRow([new Date(), k, name, st]); }
+/* 명부를 다시 읽어 캐시에 넣는다. 확인 자료를 못 읽었으면 지난 명부를 그대로 쓴다. 잠금을 잡은 곳에서만 부른다. */
+function gateRefresh_() {
+  var sc = indexScan_();
+  if (sc.bad && bigGet_('indexPeople')) return sc;
+  bigPut_('indexPeople', sc.people); bigPut_('indexHeld', sc.held);
+  return sc;
+}
+/* 새 신청을 기록하고, 확인이 필요한 신청은 관리자에게 한 번 알린다. */
+function gateTick_(sc) {
+  if (sc.bad) return;
+  sc.auto.forEach(function (x) { gateWrite_(x.k, x.name, '자동'); });
+  sc.held.filter(function (h) { return !h.seen; }).forEach(function (h) {
+    gateWrite_(h.k, h.name, '대기');
+    var to = Session.getEffectiveUser().getEmail(); if (!to) return;
+    var title = h.name + ' 님의 Index 신청을 확인해 주세요', foot = '승인하기 전에는 이 신청으로 로그인할 수 없습니다.';
+    var rows = [['이름', h.name], ['소속', [h.org, h.title].filter(String).join(' · ') || '없음'], ['뒷자리', h.tail || '없음'], ['확인할 점', h.why]], btn = [['관리자 페이지에서 확인하기', SITE_URL + '/admin#rec', true]];
+    var m = { to: to, subject: '[YCLB Index] ' + title, body: reqText_(title, rows, '', btn, foot), htmlBody: reqHtml_(title, rows, '', btn, foot, '관리자 확인 · INDEX') };
+    if (!mail_(m)) try { MailApp.sendEmail(m); } catch (err) { /* 관리자 페이지에는 남아 있다 */ }
+  });
+}
+/* 관리자 화면용: 이메일은 가려서 보낸다. */
+function gateList_(held) {
+  return (held || bigGet_('indexHeld') || indexScan_().held).map(function (h) {
+    return { k: h.k, name: h.name, org: h.org, title: h.title, at: h.at, tail: h.tail, em: maskEmail_(h._email), why: h.why, st: h.st };
+  });
+}
+function gateSet_(body) {
+  if (!adminOk_(body.adminKey)) return json_(ADMIN_FAIL);
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var hit = indexScan_().held.filter(function (h) { return h.k === String(body.k || ''); })[0];
+    if (!hit) return json_({ ok: false, error: '이미 처리했거나 없는 신청입니다. 새로고침해 주세요.' });
+    gateWrite_(hit.k, hit.name, body.on ? '승인' : '거절');
+    SpreadsheetApp.flush();
+    var sc = gateRefresh_();
+    if (body.on) buildIndexPayload_();
+    return json_({ ok: true, gate: gateList_(sc.held), note: hit.name + ' 님의 신청을 ' + (body.on ? '승인했습니다. 지금부터 로그인할 수 있습니다.' : '거절했습니다.') });
+  } finally { lock.releaseLock(); }
+}
+
 
 function orgMap_() {
   var sh = tab_(IDX_ORGMAP_SHEET, IDX_ORGMAP_HEADERS);
@@ -982,6 +1074,7 @@ function indexPost_(body) {
     if (!adminOk_(body.adminKey)) return json_(ADMIN_FAIL);
     var lc = letterCheck_(); return json_({ ok: true, letter: lc, sent: body.send ? letterDraft_(lc) : false, picks: body.send ? undefined : picksAdmin_() });
   }
+  if (op === 'gateSet') return gateSet_(body);   // 관리자: Index 신청 승인·거절
   if (op === 'statAdmin') return json_(adminOk_(body.adminKey) ? { ok: true, stat: statReport_(Number(body.days) || 28) } : ADMIN_FAIL);
 
   if (op === 'login') {
@@ -998,6 +1091,9 @@ function indexPost_(body) {
       if (normName_(p.name) === name && last4_(p._phone) === tail && p._email === email) me = p;
     });
     if (!me) {
+      var hv = (bigGet_('indexHeld') || []).filter(function (h) { return normName_(h.name) === name && h.tail === tail && h._email === email; })[0];
+      if (hv) return json_({ ok: false, held: true, error: hv.st === '거절' ? '이 신청으로는 Index를 이용할 수 없습니다. 궁금한 점은 관리자에게 문의해 주세요.'
+        : 'Index 신청이 접수되어 관리자가 확인하고 있습니다. 확인이 끝나면 같은 정보로 로그인할 수 있습니다.' });
       bump_('idxFail:' + name, 900); bump_('idxFailAll', 600);
       return json_({ ok: false, error: 'Index 신청서의 정보와 일치하지 않습니다. 신청서에 적은 이름, 뒷자리, 이메일을 확인해 주세요.' });
     }
@@ -1115,7 +1211,7 @@ function indexPost_(body) {
       /* 이 사람의 가장 최근 응답 줄을 찾아 복사한다. */
       var best = -1, bestTs = -Infinity;
       rows.forEach(function (r, i) {
-        var same = pS._phone ? phoneDigits_(r[CS.phone]) === pS._phone : String(r[CS.email] || '').trim().toLowerCase() === pS._email;
+        var same = phoneDigits_(r[CS.phone]) === pS._phone && String(r[CS.email] || '').trim().toLowerCase() === pS._email;
         var t = new Date(r[CS.ts]).getTime() || 0;
         if (same && t >= bestTs) { best = i; bestTs = t; }
       });
@@ -1125,7 +1221,7 @@ function indexPost_(body) {
       row[CS.ts] = new Date();
       shS.appendRow(row);
       SpreadsheetApp.flush();
-      bigPut_('indexPeople', indexPeopleFromSheet_());
+      gateRefresh_();
       buildIndexPayload_();
     } finally { lockS.releaseLock(); }
     bump_('profile:' + uidS, 86400);
@@ -1154,7 +1250,8 @@ function indexPost_(body) {
         var dataA = indexPayload_(), att = { on: false }, refA = [];
         try { att = attAdmin_(); } catch (err) { att = { on: false, err: String(err && err.message || err) }; }
         try { refA = referrals_(indexPeople_()).report; } catch (err) { /* 없으면 빈 목록 */ }
-        return json_(withClub_({ ok: true, data: dataA, hostAdmin: hostAdmin_(), att: att, refs: refA }, '', true, T0));
+        var gateA = null; try { gateA = gateList_(); } catch (err) { /* 화면에 못 불러왔다고 나온다 */ }
+        return json_(withClub_({ ok: true, data: dataA, hostAdmin: hostAdmin_(), att: att, refs: refA, gate: gateA }, '', true, T0));
       }
       return json_(ADMIN_FAIL);   // 관리자 실패를 '로그인 만료'로 보내면 화면이 회원 로그인까지 지운다
     } else {
@@ -1275,7 +1372,8 @@ function refreshIndexCache() {
     try { hostTick_(); } catch (err) { /* 다음 날 다시 */ }
     try { statTrim_(); } catch (err) { /* 다음 날 다시 */ }
     if (prop_('NOTION_TOKEN')) syncHostLog();
-    bigPut_('indexPeople', indexPeopleFromSheet_());
+    var sc = gateRefresh_();
+    try { gateTick_(sc); } catch (err) { /* 다음 차례에 다시 */ }
     /* 참석 DB: 하루 한 번 신청 시트를 모두 다시 읽는다(이름 칸 색·sources 탭에 추가한 행사 반영). 그 사이엔 집계만. */
     try {
       var builtAt = prop_('ATTEND_BUILT_AT');

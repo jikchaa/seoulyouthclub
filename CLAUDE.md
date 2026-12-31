@@ -50,6 +50,7 @@
 |---|---|---|
 | 이벤트 목록·신청 | `index.html`, `data/events.json` | `doGet`(인원수), `doPost`(action 'signup') |
 | Index 로그인·명부·CORE/HOST 배지 | `yclb-index.html` | `indexPost_`, `indexPeople_`, `hostState_`, `SHOW_CORE`, `refreshIndexCache` |
+| Index 신청 확인(가입완료가 아닌 새 신청은 관리자가 승인해야 명부가 열린다. `GATE_FROM` 전 신청은 그대로) | `assets/admin-hub.js`(`gate`) | `gateScan_`(규칙), `gateTick_`(알림), `gateSet_`. 시트 `index_gate` |
 | My Page(내 정보·기록, 이메일 가림) | `my.html` | `profileOf_`, `maskEmail_`, 참석 DB 블록(`ATT_COUNT`) |
 | Board·Perks·HOST 제안 | `board.html`, `perks.html`, `host.html`, `assets/club.js` | `clubPost_`(op: open·post·postEdit·reply·boardDel·perkSave·perkDel·propose) |
 | 대기 신청(마감 모임, Index 회원, 최대 4명) | `index.html`(`buildWait`), `respond.html`(`showWait`), `admin.html`(`renderWaits`) | 대기 블록: `waitPost_`, `waitOfferNext_`, `waitDue_`, `waitTick_`. 시트 `event_waitlist` |

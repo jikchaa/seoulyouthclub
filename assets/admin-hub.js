@@ -85,15 +85,31 @@ function recRows(list) {
 }
 function rec() {
   const box = $("hubRec");
-  box.innerHTML = `<div class="hub-sec" id="hrNames"><h2>참석 이름 확인</h2><div class="hub-state">불러오는 중…</div></div><div class="hub-sec" id="hrQ"><h2>명부 품질</h2><div class="hub-state">불러오는 중…</div></div><div class="hub-sec" id="hrHost"><h2>HOST 이름 연결</h2><div class="hub-state">불러오는 중…</div></div><div class="hub-sec" id="hrAtt"><h2>참석 DB</h2><div class="hub-state">불러오는 중…</div></div>
+  box.innerHTML = `<div class="hub-sec" id="hrGate"><h2>Index 신청 확인</h2><div class="hub-state">불러오는 중…</div></div><div class="hub-sec" id="hrNames"><h2>참석 이름 확인</h2><div class="hub-state">불러오는 중…</div></div><div class="hub-sec" id="hrQ"><h2>명부 품질</h2><div class="hub-state">불러오는 중…</div></div><div class="hub-sec" id="hrHost"><h2>HOST 이름 연결</h2><div class="hub-state">불러오는 중…</div></div><div class="hub-sec" id="hrAtt"><h2>참석 DB</h2><div class="hub-state">불러오는 중…</div></div>
     <p class="hub-rule">카드마다 HOST·MENTOR 표시와 참여 횟수는 <a href="yclb-index">Index를 관리자로 보기</a>에서 바로 체크합니다.</p>`;
   call({ op: "attNames" }).then(res => names(res.names, res.error)).catch(err => { $("hrNames").querySelector(".hub-state").textContent = err.message; });
   call({ op: "data" }).then(res => {
     if (!res || !res.ok) throw new Error((res && res.error) || "불러오지 못했습니다.");
     MEMBERS = (res.data && res.data.members) || [];
+    gate(res.gate);
     quality(MEMBERS, res.att || null);
     host(res.hostAdmin || null); att(res.att || null, res.refs || []);
   }).catch(err => { box.querySelectorAll(".hub-state").forEach(x => { x.textContent = err.message; }); });
+}
+/* Index 신청 확인: 가입이 확인되지 않은 신청. 승인하기 전에는 명부가 열리지 않는다. */
+function gate(L, msg) {
+  const box = $("hrGate"); if (!L) { box.querySelector(".hub-state").textContent = "불러오지 못했습니다. 새로고침해 주세요."; return; }
+  const wait = L.filter(x => x.st !== "거절"), no = L.filter(x => x.st === "거절");
+  const row = x => `<div class="hub-q"><div><span class="st ${x.st === "거절" ? "none" : "dup"}">${x.st === "거절" ? "거절함" : "확인 필요"}</span><b>${esc(x.name)}</b><small>${esc([x.org, x.title].filter(Boolean).join(" · "))}</small></div>
+    <div class="al">${esc(x.why)}<br>신청 ${esc(x.at)} · 뒷자리 ${esc(x.tail || "없음")} · ${esc(x.em || "이메일 없음")}</div>
+    <div class="hub-fix"><button type="button" class="btn btn-sm btn-primary" data-gk="${esc(x.k)}" data-on="1">승인</button>${x.st === "거절" ? "" : `<button type="button" class="btn btn-sm" data-gk="${esc(x.k)}">거절</button>`}</div></div>`;
+  box.innerHTML = `<h2>Index 신청 확인</h2><p class="hub-sum">확인할 신청 ${wait.length}건</p>
+    <p class="hub-rule">가입 상태가 '가입완료'이고 이름과 번호가 같으면 바로 열립니다. 나머지 신청은 여기서 승인해야 로그인할 수 있습니다. 승인해도 신청한 분께 알림은 가지 않습니다.</p>
+    <div class="hub-list">${wait.map(row).join("")}</div>${no.length ? `<details><summary>거절한 신청 ${no.length}건</summary><div class="hub-list">${no.map(row).join("")}</div></details>` : ""}<span class="hub-msg" id="gtMsg" role="status">${esc(msg || "")}</span>`;
+  box.querySelectorAll("[data-gk]").forEach(b => b.addEventListener("click", () => {
+    box.querySelectorAll("button").forEach(x => { x.disabled = true; }); $("gtMsg").textContent = "저장 중…";
+    call({ op: "gateSet", k: b.dataset.gk, on: !!b.dataset.on }).then(res => { if (!res.ok) throw new Error(res.error); gate(res.gate, res.note); }).catch(e => gate(L, e.message || "저장하지 못했습니다."));
+  }));
 }
 /* 참석 이름 확인: 카톡 명단의 이름 → 회원. 회원이 먼저 답한 것이 위로 오고, 후보를 누르면 바로 확정된다. */
 let NM_ALL = false;

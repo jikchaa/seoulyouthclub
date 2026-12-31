@@ -22,6 +22,7 @@ const waits = () => ({ waits: { full: WT }, max: 4 });
 const SUM = { days: 28, daily: Array.from({ length: 28 }, (_, i) => { const v = Math.round(3 + 2 * Math.sin(i / 3) + i / 6); return { d: day(i - 27), v, b: Math.floor(v * i / 60), s: v + 1, l: 1, p: { events: v, index: Math.floor(v / 2) } }; }), visitors: 42, visits: 80, returning: 17, login: 20, mobile: 60, sec: 75, one: 30, pages: [{ p: 'events', n: 70, v: 40, sec: 40, dep: 63, start: 60, exit: 35 }, { p: 'index', n: 30, v: 20, sec: 95, dep: 40, start: 10, exit: 20 }], flows: [['events>index', 14]],
   sources: [['kakao', 50], ['direct', 30]], features: [{ k: 'form', n: 12, v: 10 }, { k: 'gate', n: 9, v: 9 }], funnel: { gate: 9, login: 6, form: 12, wait: 3, rqOpen: 2, rqSend: 1 }, weeks: [{ w: 1, v: 20, back: 5 }, { w: 0, v: 30, back: 9 }] };
 let wrows = [{ id: 'w1', ev: 'full', title: '가상 와인 모임', name: '한서연', org: '누리컨설팅', nick: 'yuna', phone: '010-0000-0000', at: Date.now(), st: '대기', due: 0 }];
+let GATE = [{ k: 'g1', name: '정<b>가상', org: '새봄상사', title: '팀장', at: day(0), tail: '7777', em: 'ne***@x.com', why: '가입 신청 기록이 없습니다', st: '대기' }, { k: 'g2', name: '최거절', org: '', title: '', at: day(0), tail: '8888', em: 'no***@x.com', why: '가입 신청 상태: 철회·거절', st: '거절' }];
 const LIMIT = '요청은 하루 1건까지 보낼 수 있습니다.';
 async function route(r) {
   const u = new URL(r.request().url());
@@ -42,6 +43,8 @@ async function route(r) {
     if (pd.op === 'pickVote') { PICKS.ideas[0] = Object.assign({}, PICKS.ideas[0], { my: pd.on, n: pd.on ? 8 : 7 }); out = { ok: true, picks: PICKS }; }
     if (pd.op === 'pickAdd') { if (pd.kind === 'IDEA') PICKS.ideas.push({ id: 'i3', t: pd.title, w: pd.when, ts: Date.now(), n: 1, own: true, my: true }); out = { ok: true, picks: PICKS }; }
     if (pd.op === 'attMine') out = { ok: true, note: '', att: { list: [{ d: ASK[0].d, t: ASK[0].t, k: '모임', s: 'self' }], from: '2023-12-01', ask: [] } };
+    if (pd.op === 'data' && pd.adminKey) out = Object.assign({}, res, { gate: GATE });
+    if (pd.op === 'gateSet') { GATE = GATE.filter(x => x.k !== pd.k); out = { ok: true, gate: GATE, note: '승인했습니다.' }; }
     if (pd.op === 'attNames') out = { ok: true, names: NAMES };
     if (pd.op === 'attSet' || pd.op === 'attAdd') { if (pd.op === 'attSet') NAMES = Object.assign({}, NAMES, { rows: NAMES.rows.slice(1) }); out = { ok: true, names: NAMES, note: '저장했습니다.' }; }
     if (pd.op === 'post') out = { ok: true, board: [{ id: 'n1', a: 'f0', n: '나', kind: 'ASK', title: pd.title, body: '', tag: '', ts: Date.now(), re: [] }].concat(res.board || []) };
@@ -230,6 +233,8 @@ let b;
   ok(/을지로 노포/.test(await T(a, '#picksBox')) && /박서연, 이도윤/.test(await T(a, '#picksBox')), '관리자: 아이디어와 누른 사람');
   await a.click('[data-hub=rec]'); await wait(a, 800);
   ok(/겹침/.test(await T(a, '#hrNames .hub-list .hub-q:first-child')) && /본인이 답한 1개/.test(await T(a, '#nmSelf')), '관리자: 겹침이 맨 위'); await a.click('#nmNew'); await a.fill('#nmTxt', '📌 참석자 명단 (3/8)\n1. 김도윤 ✅\n2. 서연(+1)\n3) Leo\n- 민재, 하늘'); ok(/^5명: 김도윤, 서연\(\+1\), Leo, 민재, 하늘$/.test(await T(a, '#nmPrev')), '카톡 명단 정리: ' + await T(a, '#nmPrev'));
+  ok(/확인할 신청 1건/.test(await T(a, '#hrGate')) && /정<b>가상/.test(await T(a, '#hrGate')) && /거절한 신청 1건/.test(await T(a, '#hrGate')), '관리자: Index 신청 확인'); await a.locator('#hrGate').screenshot({ path: path.join(OUT, 'admin-gate.png') });
+  await a.click('#hrGate [data-gk=g1][data-on]'); await wait(a, 300); ok(sent.some(x => x.op === 'gateSet' && x.k === 'g1' && x.on === true) && /확인할 신청 0건/.test(await T(a, '#hrGate')), '관리자: 신청 승인');
   await a.locator('#hrNames').screenshot({ path: path.join(OUT, 'admin-names.png') }); await a.click('#hrNames [data-pick=a]'); await wait(a, 300); ok(sent.some(x => x.op === 'attSet' && x.id === 'a' && x.row === 5) && !/겹침/.test(await T(a, '#hrNames .hub-list')), '관리자: 눌러서 확정');
   ok(errs.length === 0, '페이지 오류: ' + errs.join(' | '));
   await b.close(); done('화면');
