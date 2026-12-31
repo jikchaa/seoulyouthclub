@@ -33,7 +33,6 @@
   var hit = function (k) { x[k] = (x[k] || 0) + 1; };
 
   var HITS = [
-    ["#nySend", "ny_send"], [".ny-join a", "ny_join"],
     ['[data-wait="join"]', "wait"], ["[data-wait]", "wait_answer"], [".cal-add a", "cal"], [".cal-sub", "cal_sub"], [".news a", "news"], [".row-more", "ev_more"],
     [".apply-note a", "index_apply"], ['a[href*="forms.gle"], a[href*="docs.google.com/forms"]', "form"], ["details.notice > summary", "notice"], [".row-btn", "ev_open"],
     ['[data-tab="ideas"]', "idea_tab"], ['[data-tab="places"]', "place_tab"], ["[data-vote]", "idea_vote"], ["#pkIdeaNew", "idea_new"], [".pk-host, [data-idea]", "idea_host"], ["#pkPlaceNew", "place_new"], [".pk-map a", "place_map"],

@@ -32,7 +32,7 @@ function show(t) {
 }
 
 /* ---------- 사이트 · 문구 ---------- */
-const PAGES = [["events", "Events", "./"], ["index", "Index", "yclb-index"], ["board", "Board", "board"], ["perks", "Perks", "perks"], ["host", "Host", "host"], ["my", "My Page", "my"], ["about", "About", "about"], ["newyear", "신년 인사", "newyear"]];
+const PAGES = [["events", "Events", "./"], ["index", "Index", "yclb-index"], ["board", "Board", "board"], ["perks", "Perks", "perks"], ["host", "Host", "host"], ["my", "My Page", "my"], ["about", "About", "about"]];
 /* 문구 편집 목록에는 Host 탭도 넣는다(켜기·끄기는 서버 설정 목록에 없어 늘 켜짐). */
 const TEXT_PAGES = PAGES;
 function site() {
@@ -53,7 +53,6 @@ const SUB = {
   host: "Host 탭 문구 · HOST 가이드 자료(링크는 [이름](주소) 형식)",
   my: "My Page 문구",
   about: "About 본문(문단 추가·삭제 가능)",
-  newyear: "신년 인사 제목·안내 문구. 글 승인은 [이벤트 · 공지] 탭. 철이 지나면 여기서 끕니다",
 };
 function pages(cur) {
   const on = p => cur[p] !== false;
@@ -253,9 +252,9 @@ function picksBox(L) {
 
 /* ---------- 이용 현황 ----------
  * assets/stats.js가 모은 숫자의 요약(서버 op 'statAdmin'). 누구인지는 없다. 기기·브라우저가 다르면 다른 방문자로 센다. */
-const PG = { events: "Events", index: "Index", board: "Board", perks: "Perks", host: "Host", my: "My Page", about: "About", newyear: "신년 인사", respond: "메일 답변 화면" };
+const PG = { events: "Events", index: "Index", board: "Board", perks: "Perks", host: "Host", my: "My Page", about: "About", respond: "메일 답변 화면" };
 const FROM = { direct: "주소 직접·즐겨찾기", kakao: "카카오톡", instagram: "인스타그램", mail: "메일", search: "검색", calendar: "캘린더", other: "기타" };
-const FEAT = { ny_send: "신년 인사 남기기 누르기", ny_join: "신년 인사에서 신청 폼 열기", gate: "로그인 화면을 봄", login: "로그인 성공", form: "구글폼 열기", ev_open: "모임 신청·대기 칸 열기", ev_more: "모임 상세 보기", wait: "대기 신청", wait_answer: "대기 답변·취소", cal: "일정을 캘린더에 추가",
+const FEAT = { gate: "로그인 화면을 봄", login: "로그인 성공", form: "구글폼 열기", ev_open: "모임 신청·대기 칸 열기", ev_more: "모임 상세 보기", wait: "대기 신청", wait_answer: "대기 답변·취소", cal: "일정을 캘린더에 추가",
   cal_sub: "캘린더 구독 열기", news: "새 소식 누르기", notice: "공지 펼치기", index_apply: "Index 참여 신청 열기", search: "Index 검색", facet: "Index 보기 기준 바꾸기", filter: "Index 필터", map: "Index 지도 펼치기", give_more: "회원 카드 더 보기",
   sns: "회원 SNS 열기", rq_open: "요청하기 열기", rq_send: "요청 보내기", bd_open: "Board 글 펼치기", bd_write: "Board 글쓰기 열기", bd_reply: "Board 답변·신청", pk_link: "혜택 링크 열기", pk_verify: "회원 인증 화면", pk_new: "혜택 등록 열기",
   idea_tab: "모임 아이디어 탭", idea_vote: "열리면 갈게요", idea_new: "아이디어 올리기 열기", idea_host: "아이디어로 모임 열어 보기", place_tab: "장소 탭", place_new: "장소 추천 열기", place_map: "지도 앱 열기",
@@ -349,7 +348,6 @@ window.YCLB_HUB = {
     if (started) return; started = true;
     document.querySelectorAll("[data-hub]").forEach(b => b.addEventListener("click", () => show(b.dataset.hub)));
     show(location.hash.slice(1)); letter();
-    window.YCLB_NY.review($("nyBox"), call, ["btn btn-primary", "btn"]).catch(e => { $("nyBox").textContent = e.message; });
   },
 };
 /* 이미 로그인된 탭이면 admin.html 이 이 파일보다 먼저 boot()를 부른다. */

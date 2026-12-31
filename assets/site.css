@@ -69,8 +69,8 @@ html { scrollbar-gutter: stable; }   /* 스크롤바가 있는 페이지와 없�
 .topbar .nav li[hidden] { display: none; }
 @media (max-width: 47.99rem) {
   .topbar { flex-wrap: wrap; row-gap: .9rem; }
-  .topbar .nav { width: 100%; justify-content: flex-end; gap: clamp(.4rem, 2.5vw, 1.4rem); }   /* 메뉴 7개가 360px 화면에서도 한 줄 */
-  .topbar .nav a { font-size: clamp(.68rem, 3.2vw, .84rem); letter-spacing: 0; white-space: nowrap; }
+  .topbar .nav { width: 100%; justify-content: flex-end; gap: clamp(.9rem, 4.2vw, 1.4rem); }
+  .topbar .nav a { font-size: .84rem; white-space: nowrap; }
 }
 
 /* 페이지 제목: 모든 페이지가 같은 크기·글꼴·줄 간격. 위(메뉴 줄)와 아래 두 줄 사이에 두고,

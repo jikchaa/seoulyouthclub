@@ -22,9 +22,6 @@ const waits = () => ({ waits: { full: WT }, max: 4 });
 const SUM = { days: 28, daily: Array.from({ length: 28 }, (_, i) => { const v = Math.round(3 + 2 * Math.sin(i / 3) + i / 6); return { d: day(i - 27), v, b: Math.floor(v * i / 60), s: v + 1, l: 1, p: { events: v, index: Math.floor(v / 2) } }; }), visitors: 42, visits: 80, returning: 17, login: 20, mobile: 60, sec: 75, one: 30, pages: [{ p: 'events', n: 70, v: 40, sec: 40, dep: 63, start: 60, exit: 35 }, { p: 'index', n: 30, v: 20, sec: 95, dep: 40, start: 10, exit: 20 }], flows: [['events>index', 14]],
   sources: [['kakao', 50], ['direct', 30]], features: [{ k: 'form', n: 12, v: 10 }, { k: 'gate', n: 9, v: 9 }], funnel: { gate: 9, login: 6, form: 12, wait: 3, rqOpen: 2, rqSend: 1 }, weeks: [{ w: 1, v: 20, back: 5 }, { w: 0, v: 30, back: 9 }] };
 let wrows = [{ id: 'w1', ev: 'full', title: '가상 와인 모임', name: '한서연', org: '누리컨설팅', nick: 'yuna', phone: '010-0000-0000', at: Date.now(), st: '대기', due: 0 }];
-const WISH = [['김도윤', '한빛랩스', '프로덕트 매니저', '새해에는 더 자주 만나고, 더 깊이 이야기하고 싶습니다.\n모두 건강한 한 해 보내세요!'], ['한서연', '누리컨설팅', '컨설턴트', '올해 목표는 <b>하프 마라톤</b> 완주입니다. 같이 뛰실 분 환영합니다.'], ['이서울', '', '', '새해 복 많이 받으세요.'], ['박준호', '가상와인컴퍼니', '대표', '작년 한 해 좋은 분들을 많이 만났습니다. 2027년에도 서로의 일을 응원하는 사이가 되면 좋겠습니다.'], ['최가상', '새봄디자인', '브랜드 디자이너', '더 단단해지는 한 해 되시길 바랍니다.']]
-  .map((x, i) => ({ id: 'n' + i, n: x[0], o: x[1], j: x[2], t: x[3], ts: Date.now() - i * 36e5 }));
-const REV = { wait: [Object.assign({}, WISH[0], { id: 'q1', n: '<i>대기</i>가상' }), Object.assign({}, WISH[1], { id: 'q2' })], on: [WISH[2]], off: [] };
 const LIMIT = '요청은 하루 1건까지 보낼 수 있습니다.';
 async function route(r) {
   const u = new URL(r.request().url());
@@ -51,8 +48,6 @@ async function route(r) {
     if (pd.op === 'hostPage') out = pd.id === 'none' ? { ok: false, error: '공개된 호스트 프로필이 없습니다.' } : { ok: true, own: pd.id === 'f0', on: true, n: 2, p: { id: pd.id, name: '이도윤', org: '가상와인컴퍼니', title: '대표', ig: 'dan01', li: '', line: '스페인 와인을 <b>수입</b>합니다', url: 'javascript:alert(1)' }, list: [{ d: '2099-01-10', t: '신년 모임' }, { d: '2026-06-20', t: '가상 북클럽' }, { d: '2026-03-14', t: '가상 와인 모임' }] };
     if (pd.op === 'hostSave') { res.hprof = { line: pd.line, url: '', on: pd.on }; out = { ok: true, hprof: res.hprof }; }
     if (pd.op === 'boardDel') out = { ok: true, board: res.board || [] };
-    if (pd.op === 'wishList') out = { ok: true, wishes: WISH, me: pd.token ? { n: '김도윤', o: '한빛랩스', j: '프로덕트 매니저' } : null }; if (pd.op === 'wishAdd') out = pd.n === '오류' ? { ok: false, error: '잠시 뒤 다시 눌러 주세요.' } : { ok: true };
-    if (pd.op === 'wishRev') out = pd.s === 'bad' ? { ok: false, error: '링크 기한이 지났습니다.' } : { ok: true, rev: REV }; if (pd.op === 'wishSet') { const w = REV.wait.shift(); (pd.act === 'ok' ? REV.on : REV.off).push(w); out = { ok: true, rev: REV }; }
     if (pd.op === 'site') out = { ok: true, pages: {}, texts: {} };
     if (pd.op === 'request') { if (mode === 'down') return r.abort(); out = mode === 'limit' ? { ok: false, limit: true, error: LIMIT } : mode === 'err' ? { ok: false, error: '이 회원에게 보낸 요청이 아직 답을 기다리고 있습니다.' } : { ok: true, mailed: true }; }
     if (pd.op === 'reqView') out = { ok: true, req: Object.assign({}, R, { status: pd.r }) };
@@ -74,7 +69,7 @@ let b;
   let p = await c.newPage(); p.on('pageerror', e => errs.push(p.url() + ' ' + e.message)); p.on('dialog', d => d.dismiss()); await p.route('**/*', route);
 
   // 1) 모든 페이지: 오류 없이 열리고, 메뉴가 그려지고, 로그인이 유지된다
-  for (const pg of ['', 'yclb-index', 'board', 'perks', 'host', 'my', 'about', 'newyear', 'admin']) {
+  for (const pg of ['', 'yclb-index', 'board', 'perks', 'host', 'my', 'about', 'admin']) {
     await p.goto('http://site.test/' + pg); await wait(p, 1200);
     if (pg !== 'admin') ok(await p.$$eval('.topbar a', a => a.length) > 3, (pg || 'index') + ': 상단 메뉴'); /* 관리자 페이지는 자체 화면 */
     ok(await p.evaluate(() => !!localStorage.getItem('yclb-index-token')), (pg || 'index') + ': 로그인 유지');
@@ -91,23 +86,6 @@ let b;
       ok(m.b < m.d && m.w, pg + ' 로그인 버튼이 첫 화면에: ' + Math.round(m.b) + ' < ' + Math.round(m.d)); ok(m.t === '로그인' && m.a === 'name,email,off', pg + ' 버튼 이름·자동 완성');
       if (h === 664) await q.screenshot({ path: path.join(OUT, 'gate-' + pg + '.png') });
     } await g.close(); }
-
-  // 1-2) 신년 인사: 로그인 없이 읽고 쓰기, 메뉴 맨 왼쪽, 작은 화면에서도 메뉴 한 줄, 승인 화면
-  { const g = await b.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }), q = await g.newPage(); q.on('pageerror', e => errs.push(q.url() + ' ' + e.message)); await q.route('**/*', route);
-    for (const w of [320, 360, 390, 430]) { await q.setViewportSize({ width: w, height: 740 }); await q.goto('http://site.test/newyear'); await q.waitForSelector('.ny-item'); await wait(q, 200);
-      const m = await q.evaluate(() => { const a = [...document.querySelectorAll('.topbar .nav a')], t = a.map(x => x.getBoundingClientRect()); return { first: a[0].textContent, n: a.length, row: new Set(t.map(x => Math.round(x.top))).size, l: t[0].left, r: t[6].right, over: document.documentElement.scrollWidth - innerWidth, gap: Math.min(...t.slice(1).map((x, i) => x.left - t[i].right)) }; });
-      ok(m.first === '신년 인사' && m.n === 7 && m.row === 1 && m.l >= 0 && m.over <= 0 && m.gap >= 6, w + 'px 메뉴 한 줄 ' + JSON.stringify(m)); }
-    ok(await q.$$eval('.ny-item', x => x.length) === 5 && !(await q.$('.ny-item blockquote b')), '글 목록, HTML은 글자로'); ok(!/승인|검수|확인 후|검토 후/.test(await q.textContent('main')), '안내 문구');
-    ok(!/공감|추천|순위|TOP/.test(await q.textContent('main')), '추천·순위 없음');
-    await q.setViewportSize({ width: 390, height: 844 }); await q.screenshot({ path: path.join(OUT, 'newyear-m.png'), fullPage: true });
-    await q.click('#nySend'); ok(/이름/.test(await q.textContent('#nyMsg')) && !sent.some(x => x.op === 'wishAdd'), '빈 칸 안내'); await q.fill('#ny-n', '오류'); await q.fill('#ny-t', '새해 인사'); await q.click('#nySend'); await wait(q, 300); ok(/잠시 뒤/.test(await q.textContent('#nyMsg')) && await q.inputValue('#ny-t') === '새해 인사', '실패해도 적은 내용 유지');
-    await q.fill('#ny-n', '김가상'); await q.fill('#ny-o', '가상회사'); await q.click('#nySend'); await q.waitForSelector('.ny-done'); ok(sent.some(x => x.op === 'wishAdd' && x.n === '김가상' && x.o === '가상회사' && x.web === '' && !x.token), '글 남기기'); ok(await q.$$eval('.ny-two a', a => a.map(x => x.hostname).join()) === 'forms.gle,docs.google.com', '신청 링크'); await q.screenshot({ path: path.join(OUT, 'newyear-done.png') });
-    await q.goto('http://site.test/newyear'); await q.click('#nyMe a'); await q.waitForSelector('#gateBtn'); await q.fill('#g-name', '김도윤'); await q.fill('#g-tail', '1234'); await q.fill('#g-email', 'a@x.com'); await q.click('#gateBtn'); await q.waitForURL('**/newyear'); await q.waitForSelector('#nyMe b');
-    ok(/김도윤 님으로/.test(await q.textContent('#nyMe')) && !(await q.isVisible('#ny-n')) && await q.inputValue('#ny-o') === '한빛랩스' && await q.inputValue('#ny-j') === '프로덕트 매니저', 'Index 회원: 로그인하고 돌아와 자동으로 채움'); await q.screenshot({ path: path.join(OUT, 'newyear-member.png') });
-    await q.fill('#ny-t', '회원 인사'); await q.click('#nySend'); await q.waitForSelector('.ny-done'); ok(sent.some(x => x.op === 'wishAdd' && x.t === '회원 인사' && x.token), '회원 글에 토큰'); await q.evaluate(() => localStorage.clear());
-    await q.goto('http://site.test/respond?y=1&s=bad'); await wait(q, 500); ok(/기한이 지났/.test(await q.textContent('#rs')), '지난 승인 링크'); await q.goto('http://site.test/respond?y=1&s=good'); await q.waitForSelector('#rs .nr'); ok(/확인할 글 2건/.test(await q.textContent('#rs')) && !(await q.$('#rs .nr i')), '메일 링크로 승인 화면'); await q.screenshot({ path: path.join(OUT, 'newyear-review.png') });
-    await q.click('#rs [data-act=ok]'); await wait(q, 300); ok(/올렸습니다. 확인할 글 1건/.test(await q.textContent('#rs')) && sent.some(x => x.op === 'wishSet' && x.y === '1' && x.s === 'good' && x.act === 'ok' && x.id === 'q1'), '승인');
-    await q.setViewportSize({ width: 1200, height: 900 }); await q.goto('http://site.test/newyear'); await q.waitForSelector('.ny-item'); await wait(q, 300); await q.screenshot({ path: path.join(OUT, 'newyear-pc.png'), fullPage: true }); await g.close(); }
 
   // 2) 요청하기 대화상자
   await p.close(); p = await c.newPage(); p.on('pageerror', e => errs.push(p.url() + ' ' + e.message)); p.on('dialog', d => d.dismiss()); await p.route('**/*', route);
@@ -242,7 +220,6 @@ let b;
   const a = await mk(e); await a.goto('http://site.test/admin'); await wait(a, 1500);
   await a.evaluate(() => { const h = [...document.querySelectorAll('.item')].find(x => /가상 와인/.test(x.innerText)); (h.querySelector('button') || h).click(); }); await wait(a, 400);
   ok(/한서연/.test(await T(a, '#waitList')) && await a.$eval('#f_wait', x => x.checked), '관리자: 대기 명단'); await a.click('#btnOffer'); await wait(a, 400); ok(/메일을 보냈/.test(await T(a, '#waitMsg')) && /안내함/.test(await T(a, '#waitList')), '관리자: 자리 났음 안내');
-  ok(/확인할 글 1건/.test(await T(a, '#nyBox')), '관리자 페이지 신년 인사 승인'); await a.locator('#nySec').screenshot({ path: path.join(OUT, 'admin-ny.png') });
   await a.locator('#waitBox').screenshot({ path: path.join(OUT, 'admin-wait.png') });
   await a.selectOption('#f_status', 'soon'); await wait(a, 200); ok(await a.$eval('#openAtField', x => !x.hidden), '모집 예정을 고르면 시작일 칸');
   await a.click('[data-hub=stat]'); await wait(a, 500); ok(/40%/.test(await T(a, '#hubStat')) && /Events → Index/.test(await T(a, '#hubStat')), '이용 현황 요약'); ok((await a.$$('#hubStat .tr')).length === 3 && (await a.$$('#hubStat .tr:first-of-type .tr-c')).length >= 28, '추이 그래프'); await a.hover('#hubStat .tr .tr-c:nth-of-type(20)'); ok(/처음 온 방문자/.test(await T(a, '#hubStat .tr-tip')), '그래프 값 표시');

@@ -504,7 +504,7 @@ function readSheet_(id, withColors) {
   var sh = SpreadsheetApp.openById(id).getSheets().filter(function (s) {
     var n = s.getName();
     return [IDX_ORGMAP_SHEET, IDX_HOSTS_SHEET, IDX_PREFS_SHEET, IDX_INSIGHT_SHEET, IDX_HOSTLOG_SHEET,
-      IDX_OPEN_SHEET, BOARD_SHEET, REPLY_SHEET, PERK_SHEET, PROPOSE_SHEET, SITE_SHEET, REQ_SHEET, WAIT_SHEET, STAT_SHEET, TK_SHEET, TK_OUT, WISH_SHEET].indexOf(n) < 0;
+      IDX_OPEN_SHEET, BOARD_SHEET, REPLY_SHEET, PERK_SHEET, PROPOSE_SHEET, SITE_SHEET, REQ_SHEET, WAIT_SHEET, STAT_SHEET, TK_SHEET, TK_OUT].indexOf(n) < 0;
   })[0];
   if (!sh) return { head: [], rows: [] };
   var last = sh.getLastRow(), width = sh.getLastColumn();
@@ -977,7 +977,6 @@ function indexPost_(body) {
   if (op === 'attNames' || op === 'attAdd' || op === 'attSet' || op === 'attSelfAll' || op === 'attMine') return attPost_(op, body);
   if (op === 'reqView' || op === 'reqAnswer') return reqPublic_(op, body);
   if (op === 'stat') return statAdd_(body);
-  if (String(op).indexOf('wish') === 0) return wishPost_(op, body);
   if (op === 'home' || String(op).indexOf('wait') === 0) return waitPost_(op, body);
   if (op === 'letterAdmin') {   // 관리자: 레터 조건 확인. send 면 조건과 상관없이 시안을 관리자 메일로 보낸다
     if (!adminOk_(body.adminKey)) return json_(ADMIN_FAIL);
@@ -1275,7 +1274,6 @@ function refreshIndexCache() {
     try { letterTick_(); } catch (err) { /* 다음 날 다시 */ }
     try { hostTick_(); } catch (err) { /* 다음 날 다시 */ }
     try { statTrim_(); } catch (err) { /* 다음 날 다시 */ }
-    try { wishTick_(); } catch (err) { /* 다음 차례에 */ }
     if (prop_('NOTION_TOKEN')) syncHostLog();
     bigPut_('indexPeople', indexPeopleFromSheet_());
     /* 참석 DB: 하루 한 번 신청 시트를 모두 다시 읽는다(이름 칸 색·sources 탭에 추가한 행사 반영). 그 사이엔 집계만. */
@@ -1340,7 +1338,7 @@ function personOf_(id) { var me = null; indexPeople_().forEach(function (p) { if
  *   text.<키>    바꾼 문구        **굵게**, 줄바꿈 가능. 지우면 원래 문구로 돌아간다.
  * ------------------------------------------------------------------ */
 var SITE_SHEET = 'site_settings', SITE_HEADERS = ['키', '값', '수정 시각'];
-var SITE_PAGES = ['events', 'index', 'board', 'perks', 'host', 'my', 'about', 'newyear'];
+var SITE_PAGES = ['events', 'index', 'board', 'perks', 'host', 'my', 'about'];
 function siteGet_() {
   var cache = CacheService.getScriptCache(), c = cache.get('site');
   if (c) { try { return JSON.parse(c); } catch (err) { /* 다시 읽는다 */ } }
@@ -2551,7 +2549,7 @@ function calendarIcs_() {
  * 원본은 site_stats 탭에 180일 두고 지운다.
  * ================================================================== */
 var STAT_SHEET = 'site_stats', STAT_HEADERS = ['시각', '브라우저 번호', '방문 번호', '페이지', '들어온 곳', '처음', '머문 초', '스크롤 %', '로그인', '기기', '기능'];
-var STAT_PAGES = { events: 1, index: 1, board: 1, perks: 1, host: 1, my: 1, about: 1, respond: 1, newyear: 1 };
+var STAT_PAGES = { events: 1, index: 1, board: 1, perks: 1, host: 1, my: 1, about: 1, respond: 1 };
 var STAT_FROM = { direct: 1, kakao: 1, instagram: 1, mail: 1, search: 1, calendar: 1, other: 1 };
 var STAT_DAYS = 180, STAT_DAY_MAX = 5000;
 function statRow_(b) {
@@ -3031,90 +3029,4 @@ function tkAdmin_() {
   var A = tkAll_(), n = {}; if (!A) return { n: n, bad: [], err: prop_('TICKET_ERR') || '우선권을 계산하지 못했습니다.' };
   Object.keys(A.by).forEach(function (id) { var t = myTk_(id); if (t) n[id] = t.n; });
   return { n: n, bad: A.bad || [], err: prop_('TICKET_ERR') || '' };
-}
-
-/* ================================================================== *
- * 신년 인사(newyear): 로그인 없이 누구나 글을 남기는 페이지. 이 페이지의 op만 로그인 없이 쓴다.
- *   wishList  게시된 글(로그인했으면 내 이름·소속·직함도)       wishAdd  글 남기기(상태 '대기'로 저장)
- *   Index에 로그인한 회원은 이름이 회원 이름으로 고정되고 회원ID가 남는다. 추천·순위는 두지 않는다(2026-12 관리자 결정).
- *   wishRev · wishSet  관리자 확인·게시. 관리자 비밀번호 또는 알림 메일의 서명 링크(respond?y=만료&s=서명, 7일)로 연다.
- * 새 글은 5분마다 보고 1시간에 한 번까지 모아 관리자 메일로 보낸다(wishTick_).
- * 시트 newyear_wishes: 글을 고치려면 시트에서 고친다(5분 안에 반영). 글ID 칸은 건드리지 않는다.
- * 철이 지나면 관리자 페이지에서 페이지를 끈다. 끄면 글도 받지 않는다.
- * ================================================================== */
-var WISH_SHEET = 'newyear_wishes', WISH_HEADERS = ['글ID', '작성 시각', '이름', '소속', '하는 일', '메시지', '상태', '회원ID', '처리 시각', '알림 시각'];
-var WISH_SHOW = 300, WISH_EVERY = 3600e3, WISH_LINK_DAYS = 7;
-function wishRows_() {
-  return rowsOf_(WISH_SHEET, WISH_HEADERS).rows.map(function (r, i) {
-    return { row: i + 2, id: String(r[0] || ''), ts: ms_(r[1]), n: String(r[2] || ''), o: String(r[3] || ''), j: String(r[4] || ''), t: String(r[5] || ''),
-      st: String(r[6] || '대기').trim(), uid: String(r[7] || ''), told: !!r[9] };
-  }).filter(function (w) { return w.id && w.t; });
-}
-function wishView_(w) { return { id: w.id, n: w.n, o: w.o, j: w.j, t: w.t, ts: w.ts }; }
-function wishNew_(a, b) { return b.ts - a.ts; }
-function wishBuild_(rows) {
-  var l = (rows || wishRows_()).filter(function (w) { return w.st === '게시'; }).sort(wishNew_).slice(0, WISH_SHOW).map(wishView_);
-  bigPut_('wishes', l); return l;
-}
-function wishSig_(exp) { return hmac_('wish:' + exp).slice(0, 22); }
-function wishCan_(b) {
-  var exp = String(b.y || '');
-  return (/^\d{13}$/.test(exp) && Number(exp) > Date.now() && String(b.s || '') === wishSig_(exp)) || adminOk_(b.adminKey);
-}
-function wishRev_(rows) {
-  rows = (rows || wishRows_()).sort(wishNew_);
-  var of = function (st) { return rows.filter(function (w) { return w.st === st; }).map(function (w) { return Object.assign(wishView_(w), { m: !!w.uid }); }); };
-  return { wait: of('대기'), on: of('게시'), off: of('내림').slice(0, 30) };
-}
-function wishPost_(op, b) {
-  var uid = (op === 'wishList' || op === 'wishAdd') && b.token ? checkToken_(b.token) : null, me = uid ? personOf_(uid) : null;
-  if (op === 'wishList') return json_({ ok: true, wishes: bigGet_('wishes') || wishBuild_(), me: me ? { n: me.name, o: me.org || '', j: me.title || '' } : null });
-  if (op === 'wishRev' || op === 'wishSet') {
-    if (!wishCan_(b)) return json_(b.y ? { ok: false, error: '링크 기한이 지났습니다. 관리자 페이지에서 확인해 주세요.' } : ADMIN_FAIL);
-    if (op === 'wishRev') return json_({ ok: true, rev: wishRev_() });
-  }
-  if (op === 'wishAdd') {
-    if (b.web) return json_({ ok: true });   // 사람에게는 안 보이는 칸. 자동 등록 프로그램만 채운다
-    if (siteGet_().pages.newyear === false) return json_({ ok: false, error: '지금은 글을 받지 않습니다.' });
-    var n = line_(me ? me.name : b.n, 20), o = line_(b.o, 40), j = line_(b.j, 40), t = txt_(b.t, 300).replace(/\n{3,}/g, '\n\n');
-    if (n.length < 2) return json_({ ok: false, error: '이름을 두 글자 이상 적어 주세요.' });
-    if (t.length < 2) return json_({ ok: false, error: '메시지를 적어 주세요.' });
-    if (tooMany_('wishAdd', 40) || tooMany_('wishDay', 400)) return json_({ ok: false, error: '지금 글이 많이 몰리고 있습니다. 10분 뒤 다시 눌러 주세요. 적은 내용은 그대로 남아 있습니다.' });
-  } else if (op !== 'wishSet') return json_({ ok: false, error: 'unknown op' });
-
-  var lock = LockService.getScriptLock();
-  try { lock.waitLock(20000); } catch (err) { return json_({ ok: false, error: '잠시 뒤 다시 눌러 주세요.' }); }
-  try {
-    var R = wishRows_(), sh = tab_(WISH_SHEET, WISH_HEADERS), w = null;
-    if (op === 'wishAdd') {
-      if (R.some(function (x) { return x.n === n && x.t === t; })) return json_({ ok: true });   // 두 번 누른 경우
-      bump_('wishAdd', 600); bump_('wishDay', 86400);
-      sh.appendRow([newId_('w'), new Date(), cell_(n), cell_(o), cell_(j), cell_(t), '대기', me ? uid : '', '', '']);
-      return json_({ ok: true });
-    }
-    R.forEach(function (x) { if (x.id === String(b.id || '')) w = x; });
-    if (!w) return json_({ ok: false, error: '글을 찾지 못했습니다.' });
-    w.st = b.act === 'ok' ? '게시' : '내림';
-    sh.getRange(w.row, 7, 1, 1).setValues([[w.st]]); sh.getRange(w.row, 9, 1, 1).setValues([[new Date()]]);
-    wishBuild_(R);
-    return json_({ ok: true, rev: wishRev_(R) });
-  } finally { lock.releaseLock(); }
-}
-/* 5분마다(refreshIndexCache 안, 이미 잠금 안에서 돈다). 시트에서 고친 글을 반영하고, 새 글이 있으면 1시간에 한 번까지 관리자에게 메일. */
-function wishTick_() {
-  if (siteGet_().pages.newyear === false) return;
-  var R = wishRows_(); wishBuild_(R);
-  var wait = R.filter(function (w) { return w.st === '대기'; }).sort(wishNew_), fresh = wait.filter(function (w) { return !w.told; });
-  if (!fresh.length || Date.now() - Number(prop_('WISH_MAIL_AT') || 0) < WISH_EVERY) return;
-  var to = Session.getEffectiveUser().getEmail(); if (!to) return;
-  var exp = String(Date.now() + WISH_LINK_DAYS * 864e5), link = SITE_URL + '/respond?y=' + exp + '&s=' + wishSig_(exp);
-  var title = '신년 인사 새 글 ' + fresh.length + '건', older = wait.length - fresh.length;
-  var rows = fresh.slice(0, 20).map(function (w) { return [w.n + (w.uid ? ' (회원)' : ''), [[w.o, w.j].filter(function (x) { return x; }).join(' · ') || '소속·하는 일 안 적음', w.t].join('\n')]; });
-  var text = '아래 버튼에서 글마다 승인하거나 거절할 수 있습니다. 승인하면 바로 페이지에 올라갑니다.' + (fresh.length > 20 ? '\n메일에는 20건까지만 적었습니다. 나머지는 버튼을 누르면 보입니다.' : '') + (older ? '\n전에 알려 드린 글 중 아직 확인 전인 글 ' + older + '건도 함께 보입니다.' : '');
-  var btns = [['확인하고 승인하기', link, true]], foot = '관리자에게만 가는 메일입니다. 링크는 ' + WISH_LINK_DAYS + '일 동안 열립니다. 이 메일을 다른 사람에게 전달하지 마세요.';
-  MailApp.sendEmail({ to: to, name: 'SEOUL YOUTH CLUB 신년 인사', subject: '[YCLB] ' + title + ': ' + fresh.slice(0, 3).map(function (w) { return w.n; }).join(', '),
-    body: reqText_(title, rows, text, btns, foot), htmlBody: reqHtml_(title, rows, text, btns, foot, '신년 인사') });
-  PropertiesService.getScriptProperties().setProperty('WISH_MAIL_AT', String(Date.now()));
-  var sh = tab_(WISH_SHEET, WISH_HEADERS), now = new Date();
-  fresh.forEach(function (w) { sh.getRange(w.row, 10, 1, 1).setValues([[now]]); });
 }
